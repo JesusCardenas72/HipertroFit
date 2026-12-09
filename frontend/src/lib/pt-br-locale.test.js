@@ -27,8 +27,9 @@ describe('Brazilian Portuguese locale', () => {
       .sort(byCodeUnit)
     const fingerprint = createHash('sha256').update(JSON.stringify(inherited)).digest('hex')
 
-    // 1059 own overrides + 475 AI Coach strings (pt-BR translations from openGym 1.4.5).
-    expect(Object.keys(PT_BR_OVERRIDES)).toHaveLength(1534)
+    // 1059 own overrides + 475 AI Coach strings (pt-BR translations from openGym 1.4.5)
+    // + 31 for the star ratings and the overload check ("Next time" came with the Coach).
+    expect(Object.keys(PT_BR_OVERRIDES)).toHaveLength(1565)
     expect(inherited).toHaveLength(572)
     // If this fails, review the changed keys and wording before accepting a new hash. From
     // frontend/: node scripts/pt-br-inheritance-fingerprint.mjs --list

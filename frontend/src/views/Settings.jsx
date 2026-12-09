@@ -311,6 +311,11 @@ export default function Settings() {
           Termux), on the home network, or a provider with your own key (views/CoachSetup.jsx). */}
       {MOBILE && isOn(S, 'coach') && <Row icon="wrench" iconTint="var(--green)" title={t('Set up the Coach on this phone')}
         accessory="chevron" onClick={() => nav('/coach/setup')} />}
+      {/* The last session's RIR and ratings speed up, hold or back off the next step of each
+          exercise (lib/overload-check.js feelOverloadOn). */}
+      <Row icon="rocket" iconTint="var(--green)" title={t('Adjust weight and reps with your feedback and RIR')}>
+        <Switch checked={S.feelOverload !== false} onChange={v => update(s => { s.feelOverload = v })} />
+      </Row>
     </Section>
 
     {/* ---------- training volume ---------- */}

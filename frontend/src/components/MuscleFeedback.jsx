@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Icon from './Icon.jsx'
-import { Button, Segmented } from './ui.jsx'
+import { Button, StarRating } from './ui.jsx'
 import { useStore } from '../store/useStore.js'
 import { t, exerciseNameFor } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
@@ -8,7 +8,7 @@ import { EXIDX } from '../lib/exercises.js'
 import { VOLUME_GROUPS } from '../lib/volume.js'
 import { glyphOfMuscle } from '../lib/glyphs.js'
 import { mesoReportSheet } from './MesoReport.jsx'
-import { feedbackGroups, normalizeFeedback, feedbackPlan, rampOn, FEEDBACK_FIELDS } from '../lib/muscle-feedback.js'
+import { feedbackGroups, normalizeFeedback, feedbackPlan, rampOn, feelLabel, FEEDBACK_FIELDS, FEEL_NEUTRAL } from '../lib/muscle-feedback.js'
 
 // The two ends of the per-group feedback (lib/muscle-feedback.js): the questions asked when a
 // session ends, and the set changes they add up to when the microcycle closes.
@@ -18,16 +18,13 @@ export const feedbackOn = S => !!S && S.muscleFeedback !== false
 /** Whether closing a microcycle proposes set changes at all: from the answers, or the volume ramp. */
 export const adjustmentsOn = S => feedbackOn(S) || rampOn(S)
 
-const FIELD = {
-  pump: { q: 'Pump', a: ['Low', 'Good', 'Great'] },
-  work: { q: 'Workload', a: ['Easy', 'About right', 'Too much'] },
-  sore: { q: 'Soreness coming in', a: ['Not sore', 'Healed in time', 'Still sore'] },
-}
-// The "why" behind a proposed step, one short phrase per answer that pushed it.
+const FIELD = { pump: 'Pump', work: 'Workload', sore: 'Soreness coming in' }
+// The "why" behind a proposed step, one short phrase per rating that pushed it: `low` is below the
+// neutral three stars, `high` above (muscle-feedback.js groupSignal).
 const REASON = {
-  pump: ['low pump', null, 'great pump'],
-  work: ['easy workload', null, 'too much work'],
-  sore: ['no soreness', null, 'still sore'],
+  pump: { low: 'low pump', high: 'great pump' },
+  work: { low: 'easy workload', high: 'too much work' },
+  sore: { low: 'no soreness', high: 'still sore' },
 }
 
 const groupGlyph = g => {
@@ -38,16 +35,18 @@ const groupOf = key => VOLUME_GROUPS.find(g => g.key === key)
 
 /* ---------- asked when a session ends ---------- */
 
-// Every answer starts on the middle option — the neutral one — so a group that felt as expected
-// costs no taps; only what was different needs touching.
+// Every rating starts on three stars — the neutral answer — so a group that felt as expected costs
+// no touches; only what was different needs a drag. Ratings go to `w.feel` (half-stars 1–10), never
+// to the old `w.feedback` (muscle-feedback.js).
 function MuscleFeedback({ w, close, then }) {
   const update = useStore(s => s.update)
   const groups = feedbackGroups(w)
-  const [answers, setAnswers] = useState(() => Object.fromEntries(groups.map(g => [g.key, { pump: 1, work: 1, sore: 1 }])))
+  const [answers, setAnswers] = useState(() => Object.fromEntries(groups.map(g =>
+    [g.key, { pump: FEEL_NEUTRAL, work: FEEL_NEUTRAL, sore: FEEL_NEUTRAL }])))
   const set = (key, f, v) => setAnswers(a => ({ ...a, [key]: { ...a[key], [f]: v } }))
   const save = () => {
-    const fb = normalizeFeedback(answers)
-    update(s => { const x = (s.workouts || []).find(y => y.id === w.id); if (x) x.feedback = fb })
+    const feel = normalizeFeedback(answers)
+    update(s => { const x = (s.workouts || []).find(y => y.id === w.id); if (x) x.feel = feel })
     close(); then()
   }
   return <div style={{ padding: '4px 0' }}>
@@ -55,7 +54,7 @@ function MuscleFeedback({ w, close, then }) {
       <div style={{ fontSize: 40, display: 'flex', justifyContent: 'center', color: 'var(--acc)' }}><Icon name="target" /></div>
       <h3 style={{ margin: '8px 0' }}>{t('How did each muscle respond?')}</h3>
       <div className="muted small" style={{ marginBottom: 14, lineHeight: 1.5 }}>
-        {t('When the microcycle closes, your answers adjust its sets: more where you recover with room to spare, fewer where you arrive still sore.')}
+        {t('Drag across the stars to rate, in half stars. Your ratings adjust the sets when the microcycle closes and, with your reps and RIR, the weight and reps of the next session of each exercise.')}
       </div>
     </div>
     {groups.map(g => {
@@ -66,11 +65,15 @@ function MuscleFeedback({ w, close, then }) {
           <b style={{ flex: 1 }}>{t(g.name)}</b>
           <span className="small dim">{t('{0} sets', fmtNum(g.sets))}</span>
         </div>
-        {FEEDBACK_FIELDS.map(f => <div key={f} style={{ marginBottom: 6 }}>
-          <div className="small dim" style={{ marginBottom: 4 }}>{t(FIELD[f].q)}</div>
-          <Segmented options={FIELD[f].a.map((label, v) => ({ value: v, label: t(label) }))}
-            value={answers[g.key][f]} onChange={v => set(g.key, f, v)} />
-        </div>)}
+        {FEEDBACK_FIELDS.map(f => {
+          const v = answers[g.key][f]
+          const word = feelLabel(f, v)
+          return <div key={f} style={{ marginBottom: 2 }} data-testid={'fb-' + g.key + '-' + f}>
+            <div className="small dim">{t(FIELD[f])}</div>
+            <StarRating value={v} onChange={n => set(g.key, f, n)} text={word ? t(word) : ''}
+              label={t(g.name) + ' · ' + t(FIELD[f])} />
+          </div>
+        })}
       </div>
     })}
     <Button variant="primary" icon="check" onClick={save}>{t('Save')}</Button>
@@ -134,7 +137,7 @@ export function FeedbackAdjustments({ S, skip, setSkip }) {
           {plan.groups.map(g => {
             const on = !g.skipped && !g.capped
             const why = SOURCE[g.source] ? t(SOURCE[g.source])
-              : g.signal.reasons.map(r => REASON[r.f][r.v]).filter(Boolean).map(x => t(x)).join(' · ')
+              : g.signal.reasons.map(r => REASON[r.f] && REASON[r.f][r.v]).filter(Boolean).map(x => t(x)).join(' · ')
             return <div key={g.key} className="item" role="checkbox" aria-checked={on} aria-disabled={g.capped}
               onClick={() => !g.capped && toggle(g.key)} style={{ alignItems: 'flex-start', opacity: g.capped ? 0.6 : 1 }}>
               <div className="grow">

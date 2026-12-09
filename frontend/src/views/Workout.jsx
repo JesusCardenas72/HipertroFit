@@ -16,7 +16,8 @@ import { startFlow, exercisePicker, exConfigSheet, topWeightSheet, finishWorkout
 import { resumableOf } from '../lib/paused-workout.js'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
-import { nextPrescription, applyPrescription, loadScaleFor } from '../lib/progression.js'
+import { applyPrescription, loadScaleFor } from '../lib/progression.js'
+import { prescriptionFor } from '../lib/overload-check.js'
 import { ladderOf, snapLoad } from '../lib/load-scale.js'
 import { applyProgressionChoice } from '../lib/double-progress.js'
 import { progressionSheet } from '../components/DoubleProgress.jsx'
@@ -30,7 +31,7 @@ import { dropActiveWorkoutEntry, moveActiveWorkoutUnitTo } from '../lib/active-w
 import { withSetKind, followDrop, DROP_PCT } from '../lib/set-kind.js'
 import WorkoutDock from '../components/WorkoutDock.jsx'
 import { DeloadStatus, DeloadSessionBand } from '../components/Deload.jsx'
-import { isDeloadWorkout, withRirGoal } from '../lib/mesocycle.js'
+import { isDeloadWorkout } from '../lib/mesocycle.js'
 import { goalLabel } from '../lib/effort.js'
 import { seedTargets } from '../lib/set-reference.js'
 import { swipeLock, rowArmed, navDirection, navCommit } from '../lib/swipe.js'
@@ -543,7 +544,7 @@ function ActiveWorkout() {
       const step = loadScaleFor(full, s.unit)
       // A config without a set count keeps the rows the session already has.
       if (!(full.sets > 0)) full.sets = activeEntry.sets.filter(x => !isWarmupRow(x)).length || 1
-      const plan = withRirGoal(nextPrescription(s, full, activeRoutine), s.active.rirGoal)
+      const plan = prescriptionFor(s, full, activeRoutine, s.active.rirGoal)
       // The sheet edits sets, reps, weight and warm-ups as well as the rule — so the rows are
       // rebuilt from the new config the way the session was, and only what you already logged
       // is kept in place (done warm-ups first, then done work sets, then the fresh remainder).
@@ -615,7 +616,7 @@ function ActiveWorkout() {
     const seed = freestyle ? freestyleConfig(S, { id: ex.id, ...defaultConfig(ex.id) }) : null
     exConfigSheet(ex, null, cfg => update(s => {
       const full = { ...cfg, id: ex.id }
-      const plan = freestyle ? null : withRirGoal(nextPrescription(s, full, s.routines.find(r => r.id === s.active.routineId)), s.active.rirGoal)
+      const plan = freestyle ? null : prescriptionFor(s, full, s.routines.find(r => r.id === s.active.routineId), s.active.rirGoal)
       const step = loadScaleFor(full, s.unit)
       const sets = buildSets(s, full, { step, ...(freestyle ? { preferLast: true } : {}) })
       const progressed = freestyle ? sets : seedTargets(applyPrescription(sets, plan, step),

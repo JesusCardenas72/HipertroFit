@@ -10,6 +10,7 @@ import { modeOf, repStep, rerampWarmups } from './history.js'
 import { isWarmupRow } from './workout-model.js'
 import { normalizeRepRange } from './rep-range.js'
 import { nextPrescription, policyFor, sessionsFor, stallCount, judgeDouble, DELOAD_AFTER } from './progression.js'
+import { adjustForFeel } from './overload-check.js'
 
 const round1 = v => Math.round(v * 10) / 10
 
@@ -45,11 +46,16 @@ export function doubleProgressExercises(S) {
  *   deload  — stalled long enough that the weight comes down
  *   bodyweight — no load to add; the engine grows reps and sets instead
  *
+ * `state` is the engine's own read and stays so for every reader (Stats, the AI digest). `feel`
+ * is what the last session's RIR and ratings made of it (lib/overload-check.js) when they moved
+ * it — `{ verdict: 'accelerate' | 'brake' | 'backoff', plan }` — or null: the step the next
+ * session takes is `feel.plan`, and the meter says so instead of the engine's reason.
+ *
  * `progress` (0–1) is how far through the range the planned sets are, every set weighing the
  * same and a missing set counting as the bottom. `sessionsLeft` is the engine's own pace — one
  * rep more on the weakest set per clean session — so it is an estimate, not a promise.
  */
-export function doubleProgressStatus(S, cfg, routine) {
+export function doubleProgressStatus(S, cfg, routine, rirGoal = null) {
   const step = repStep(cfg)
   const range = normalizeRepRange(cfg.reps || 10, cfg.repsMin, step)
   const top = range.reps
@@ -59,7 +65,10 @@ export function doubleProgressStatus(S, cfg, routine) {
   const last = sessions[sessions.length - 1] || null
   // Sets follow the exercise, not the routine: last session's count, from whichever routine.
   const planned = Math.max(1, (last && last.setCount) || cfg.sets || 1)
-  const base = { id: cfg.id, top, bottom, planned, plan, last }
+  const adjusted = adjustForFeel(S, cfg, plan, rirGoal)
+  const verdict = adjusted.feel && adjusted.feel.verdict
+  const feel = verdict && verdict !== 'normal' ? { verdict, plan: adjusted } : null
+  const base = { id: cfg.id, top, bottom, planned, plan, last, feel }
   if (!last) return { ...base, state: 'first', weight: cfg.weight || 0, reps: [], progress: 0, repsLeft: null, sessionsLeft: null, history: [] }
 
   const weight = last.weight
