@@ -80,6 +80,7 @@ Ten read-only tools:
 | `estimate_1rm` | All-time best 1RM for an exercise + the trend, or a PR table across all exercises. |
 | `muscle_balance` | Which muscles I've trained this week/month/all-time, ranked + which I've neglected. |
 | `training_analysis` | The app's own analysis — the digest *Analyze with AI* sends: microcycle and deload state, effective-set volume per group vs 10–20, double-progression status, 1RM trends, and the app's `findings`. |
+| `training_export` | The full-history file *Full history for an AI* saves: a coaching prompt plus CSV tables — sessions, effective and hard sets per group and microcycle against each group's band, frequency per group and week, exercises, and every work set with RIR and e1RM. `weeks` sets the range (0 = everything). |
 | `suggested_changes` | The concrete changes the app would propose for those findings (a deload, or ±sets on named routine exercises). Never applied from here — the user applies them in the app after reviewing. |
 
 Each tool returns JSON the LLM can format as it likes; structured fields (sets, dates, levels)

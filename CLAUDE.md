@@ -63,7 +63,10 @@ signed Android APK, and deploys the demo/docs site. The Gitea and GitHub workflo
 
 - **`store/useStore.js`** — single Zustand store holding the entire client-side app state (`S`),
   persisted to `localStorage` (`gym_state_v1`) and debounce-pushed to the server when signed in
-  (`pushState`, see `lib/api.js`). On the Capacitor mobile build it's also mirrored to a file via
+  (`pushState`, see `lib/api.js`). Multi-device sync is a three-way merge (`lib/sync-merge.js`)
+  against a fingerprint of the last state agreed with the server (`gym_sync_base`); `PUT
+  /api/data` carries `baseRev` and answers 409 with the current state when another device saved
+  first. Signed-in devices pull on foreground/focus and every minute. On the Capacitor mobile build it's also mirrored to a file via
   `lib/mobile.js` (`nativeSave`), since WebView storage can be evicted. `store/useUI.js` holds
   ephemeral UI state (modals, active sheet, etc.) separately from persisted data.
 - **`lib/`** — pure, framework-free helpers, each paired with a same-directory `*.test.js`. This
@@ -108,6 +111,9 @@ them in step. `frontend/src/lib/ai-actions.js` turns findings/suggestions into r
 (schedule a deload, ±sets on routine exercises to bring planned volume into 10–20) — computed by the
 app, never from model text, applied only after confirmation and refused if the plan changed. The MCP
 server exposes the digest (`training_analysis`) and proposals (`suggested_changes`), read-only.
+`frontend/src/lib/ai-export.js` is the long version: the whole history in a range as one Markdown
+file (coaching prompt + context + CSV tables per session, microcycle, week, exercise and set),
+saved from *Analyze with AI* and exposed by the MCP server as `training_export`.
 `docker compose --profile ai` adds an optional local Ollama. Web Push (`web-push`, VAPID keys
 auto-generated into `data/vapid.json`) drives rest-timer-over and day-reminder notifications.
 
