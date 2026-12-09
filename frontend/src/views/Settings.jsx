@@ -301,6 +301,11 @@ export default function Settings() {
       <Row icon="heart" iconTint="var(--red)" title={t('Ask how each muscle responded')}>
         <Switch checked={S.muscleFeedback !== false} onChange={v => update(s => { s.muscleFeedback = v })} />
       </Row>
+      {/* The last session's RIR and ratings speed up, hold or back off the next step of each
+          exercise (lib/overload-check.js feelOverloadOn). */}
+      <Row icon="rocket" iconTint="var(--green)" title={t('Adjust weight and reps with your feedback and RIR')}>
+        <Switch checked={S.feelOverload !== false} onChange={v => update(s => { s.feelOverload = v })} />
+      </Row>
     </Section>
 
     {/* ---------- training volume ---------- */}

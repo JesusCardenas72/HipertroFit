@@ -75,6 +75,16 @@ describe('doubleProgressStatus', () => {
     expect(st.reps).toEqual([12, 12, 0])
     expect(st.state).toBe('climbing')
   })
+
+  it('carries what the last session’s RIR made of the step, leaving the engine’s state alone', () => {
+    const S = state([[40, 10, 10, 10]])
+    expect(doubleProgressStatus(S, cfg).feel).toBeNull()                 // no RIR logged: nothing to read
+    S.workouts[0].rirGoal = 2
+    S.workouts[0].entries[0].sets.forEach(s => { s.rir = 0 })            // closer to failure than planned
+    const st = doubleProgressStatus(S, cfg, null, 2)
+    expect(st.state).toBe('climbing')
+    expect(st.feel).toMatchObject({ verdict: 'brake', plan: { kind: 'hold', weight: 40, reps: 10 } })
+  })
 })
 
 describe('applyProgressionChoice', () => {

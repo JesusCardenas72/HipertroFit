@@ -6,6 +6,7 @@ import { burst, step, alive } from '../lib/confetti.js'
 import { Button, Segmented, Stepper } from './ui.jsx'
 import { t } from '../lib/i18n.js'
 import { fmtNum, fmtDate } from '../lib/format.js'
+import { feelNotes } from './NextTime.jsx'
 
 // How each state of lib/double-progress.js reads: label, colour and icon.
 export const DP_STATE = {
@@ -15,6 +16,13 @@ export const DP_STATE = {
   fatigue: { label: 'Fatigue — no overload', color: 'var(--orange)', icon: 'bolt' },
   deload: { label: 'Deload', color: 'var(--red)', icon: 'arrowDown' },
   bodyweight: { label: 'Bodyweight', color: 'var(--teal)', icon: 'figureStrength' },
+}
+// When the last session's RIR and ratings moved the step (status.feel), the meter says that
+// instead: the engine's "reps fell" or "stalled" would contradict the target below it.
+const FEEL_STATE = {
+  accelerate: { label: 'Faster: reps to spare', color: 'var(--green)', icon: 'rocket' },
+  brake: { label: 'Held back by your feedback', color: 'var(--orange)', icon: 'pause' },
+  backoff: { label: 'Backed off', color: 'var(--orange)', icon: 'arrowDown' },
 }
 
 // Share of the range one set covers: the bottom rep already counts as a step in, so a set at
@@ -27,7 +35,10 @@ const fill = (r, bottom, top) => (r < bottom ? 0 : Math.min(1, (r - bottom + 1) 
  */
 export function DoubleProgressMeter({ status, unit, compact = false, live = false }) {
   if (!status) return null
-  const look = DP_STATE[status.state] || DP_STATE.climbing
+  // A faster step at the top of the range is still the engine's question, just a bigger jump.
+  const fv = status.feel && status.state !== 'first' && status.state !== 'bodyweight'
+    && !(status.feel.verdict === 'accelerate' && status.state === 'ready') ? status.feel.verdict : null
+  const look = (fv && FEEL_STATE[fv]) || DP_STATE[status.state] || DP_STATE.climbing
   const { top, bottom, reps, weight } = status
   const segs = top - bottom + 1
   return <div className={'dpm' + (compact ? ' compact' : '')} style={{ '--dp': look.color }}>
@@ -51,6 +62,7 @@ export function DoubleProgressMeter({ status, unit, compact = false, live = fals
           ))}
         </div>
         <div className="dpm-foot small">
+          {fv ? feelNotes(status.feel.plan) : <>
           {status.state === 'ready' && (live ? t('Top of the range in every set — this session decides what to add.') : t('Top of the range in every set — the next session asks what to add.'))}
           {status.state === 'fatigue' && (live ? t('Reps fell set to set last time: today repeats the aim, no more reps or weight.') : t('Reps fell set to set: the next session repeats the aim, no more reps or weight.'))}
           {status.state === 'deload' && t('Stalled {0} sessions — the weight comes down.', status.stalls)}
@@ -58,6 +70,7 @@ export function DoubleProgressMeter({ status, unit, compact = false, live = fals
           {status.state === 'climbing' && <>
             {t('{0} reps to the top', status.repsLeft)} · <b>{t('~{0} sessions to add weight', status.sessionsLeft)}</b>
             {status.stalls > 0 && <> · <span style={{ color: 'var(--orange)' }}>{t('stalled {0} of {1}', status.stalls, status.deloadAt)}</span></>}
+          </>}
           </>}
         </div>
         {!compact && status.history.length > 1 && <div className="dpm-climb" aria-label={t('Sessions at this weight')}>

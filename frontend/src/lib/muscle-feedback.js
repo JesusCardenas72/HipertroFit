@@ -2,14 +2,25 @@
 //
 // The volume band (volume.js) is a population figure: 12–20 sets of chest suits most people, not
 // necessarily you, and not in every week of a mesocycle. What tells the two apart is how the
-// muscle responds. So, when a session ends, each group it trained gets three quick answers:
+// muscle responds. So, when a session ends, each group it trained gets three quick ratings, each
+// on five stars in half-star steps — stored as whole numbers 1–10 (half-stars; 6 = 3★ = neutral):
 //
-//   pump  — how congested the muscle got:        0 low · 1 good · 2 great
-//   work  — how the session's workload felt:     0 easy · 1 about right · 2 too much
-//   sore  — how it arrived at this session:      0 not sore · 1 recovered just in time · 2 still sore
+//   pump  — how congested the muscle got:        1 none … 6 good … 10 huge
+//   work  — how the session's workload felt:     1 very easy … 6 about right … 10 too much
+//   sore  — how it arrived at this session:      1 never sore … 6 healed just in time … 10 very sore
 //
-// They are stored on the finished workout (`w.feedback = { chest: { pump, work, sore } }`), and
-// when the microcycle closes the answers of its sessions are read back per group into a step:
+// The workload rating is a session RPE for the muscle (the same 1–10 span as the CR-10 scale the
+// session-RPE method uses); soreness is a recovery signal, not a growth one — DOMS tracks neither
+// damage nor hypertrophy — so it weighs on the volume here and never lowers a load on its own
+// (overload-check.js).
+//
+// They are stored on the finished workout (`w.feel = { chest: { pump, work, sore } }`). Workouts
+// from before the stars carry the old three-option answers (`w.feedback`, 0·1·2) instead; those are
+// read through LEGACY_SCALE, which puts each old option on the star it meant, so old sessions keep
+// the exact score they always had. A new rating never goes into `w.feedback`: an older app would read
+// a 1 or a 2 there as "good" or "too much".
+//
+// When the microcycle closes the answers of its sessions are read back per group into a step:
 // more sets when the muscle recovers early and the work feels easy, fewer when it arrives still
 // sore or the work was too much. The step becomes a proposal on the routines' set counts
 // (ai-actions.js nudgeProposal), shown and applied only on the user's say-so.
@@ -31,19 +42,55 @@ import { nudgeProposal, nudgeBlocker, applyProposal } from './ai-actions.js'
 
 export const FEEDBACK_FIELDS = ['pump', 'work', 'sore']
 
-/** Points each answer adds to a session's score: positive asks for more sets, negative for fewer. */
+/** The rating scale: half-stars 1–10 (★ = value / 2), 6 — three stars — being the neutral answer. */
+export const FEEL_MIN = 1
+export const FEEL_MAX = 10
+export const FEEL_NEUTRAL = 6
+/** Half-stars → stars, for display (7 → 3.5). */
+export const starsOf = v => v / 2
+
+/**
+ * Points each rating adds to a session's score (index = value − 1): positive asks for more sets,
+ * negative for fewer. Monotonic, 0 at the neutral three stars, and equal to the old three-option
+ * points at the stars LEGACY_SCALE puts those options on — so an old session scores as it did.
+ * Recovery and workload weigh above pump: a great pump says the dose already works; a muscle still
+ * sore when it is trained again says the dose is beyond what it recovers from.
+ */
 export const FEEDBACK_POINTS = {
-  pump: [0.5, 0, -0.5],
-  work: [1, 0, -1.5],
-  sore: [1, 0, -1.5],
+  pump: [0.75, 0.6, 0.5, 0.35, 0.15, 0, -0.15, -0.3, -0.5, -0.6],
+  work: [1.5, 1.25, 1, 0.6, 0.3, 0, -0.5, -1, -1.5, -2],
+  sore: [1.25, 1, 0.75, 0.5, 0.25, 0, -0.75, -1.5, -2, -2.5],
 }
+
+/** Where each old three-option answer (0·1·2, `w.feedback`) sits on the star scale. */
+export const LEGACY_SCALE = {
+  pump: [3, 6, 9],
+  work: [3, 6, 9],
+  sore: [2, 6, 8],
+}
+
+/**
+ * The word shown beside a rating, one per whole star (1–5). Keys are the English source strings
+ * the caller translates — chosen apart from look-alikes used elsewhere ("Hard", "None"), whose
+ * translations agree with other nouns. The middle and the ends reuse the old options' words.
+ */
+export const FEEL_LABELS = {
+  pump: ['Barely any', 'Mild', 'Good', 'Very good', 'Great'],
+  work: ['Very easy', 'Easy', 'About right', 'Tough', 'Too much'],
+  sore: ['Not sore', 'Slight', 'Healed in time', 'Still sore', 'Very sore'],
+}
+/** The whole star (1–5) a half-star value falls in: 7 (3.5★) reads as the fourth. */
+export const zoneOf = v => Math.min(5, Math.max(1, Math.ceil(v / 2)))
+/** The untranslated label for a field's rating, or null when it is not one. */
+export const feelLabel = (f, v) => (FEEL_LABELS[f] && clean(v) != null ? FEEL_LABELS[f][zoneOf(v) - 1] : null)
 
 // Below this many sets a group was only brushed by the session: asking about its pump is noise.
 export const MIN_FEEDBACK_SETS = 1
 
-const clean = v => (v === 0 || v === 1 || v === 2 ? v : null)
+const clean = v => (Number.isInteger(v) && v >= FEEL_MIN && v <= FEEL_MAX ? v : null)
+const groupKeys = () => new Set(VOLUME_GROUPS.map(g => g.key))
 
-/** One group's answers, tidied: each field 0–2 or left out. Null when nothing is left. */
+/** One group's ratings, tidied: each field a whole 1–10 or left out. Null when nothing is left. */
 export function normalizeAnswer(a) {
   if (!a || typeof a !== 'object') return null
   const out = {}
@@ -51,17 +98,41 @@ export function normalizeAnswer(a) {
   return Object.keys(out).length ? out : null
 }
 
-/** A workout's feedback, tidied: unknown groups and empty answers dropped. */
-export function normalizeFeedback(fb) {
+/** One group's old three-option answers (0·1·2) on the star scale. Null when nothing is left. */
+export function legacyAnswer(a) {
+  if (!a || typeof a !== 'object') return null
+  const out = {}
+  for (const f of FEEDBACK_FIELDS) {
+    const v = a[f]
+    if (v === 0 || v === 1 || v === 2) out[f] = LEGACY_SCALE[f][v]
+  }
+  return Object.keys(out).length ? out : null
+}
+
+// Keep the known groups of a { group: answer } map, each answer read by `read`.
+function tidy(fb, read) {
   const out = {}
   if (!fb || typeof fb !== 'object') return out
-  const keys = new Set(VOLUME_GROUPS.map(g => g.key))
+  const keys = groupKeys()
   for (const k in fb) {
     if (!keys.has(k)) continue
-    const a = normalizeAnswer(fb[k])
+    const a = read(fb[k])
     if (a) out[k] = a
   }
   return out
+}
+
+/** A workout's ratings, tidied: unknown groups and empty answers dropped. */
+export const normalizeFeedback = fb => tidy(fb, normalizeAnswer)
+
+/**
+ * What a finished workout says about each group, on the star scale: its star ratings (`w.feel`),
+ * or — a workout from before them — its old answers (`w.feedback`) put on the stars.
+ */
+export function feelOf(w) {
+  if (!w) return {}
+  if (w.feel && typeof w.feel === 'object') return normalizeFeedback(w.feel)
+  return tidy(w.feedback, legacyAnswer)
 }
 
 /**
@@ -75,14 +146,18 @@ export function feedbackGroups(w) {
     .map(g => ({ key: g.key, name: g.name, sets: Math.round(groups[g.key] * 10) / 10 }))
 }
 
-/** One session's answers for one group → its score. Unanswered fields count as neutral. */
+/** One session's ratings for one group → its score. Unanswered fields count as neutral. */
 export function answerScore(a) {
   const n = normalizeAnswer(a)
   if (!n) return null
   let s = 0
-  for (const f of FEEDBACK_FIELDS) if (n[f] != null) s += FEEDBACK_POINTS[f][n[f]]
-  return s
+  for (const f of FEEDBACK_FIELDS) if (n[f] != null) s += FEEDBACK_POINTS[f][n[f] - 1]
+  return Math.round(s * 100) / 100
 }
+
+// A field's average points across sessions must reach this to be named as a reason: half a set's
+// worth, which a lone "slightly" rating never is.
+const REASON_POINTS = 0.5
 
 /** Average score → sets to add or remove next microcycle (−2…+2). */
 export function stepOf(score) {
@@ -95,20 +170,20 @@ export function stepOf(score) {
 }
 
 /**
- * What the answers of a run of workouts say about one group: how many sessions answered, the
- * average score, the step it asks for, and the answers that pushed it (for the "why" line) —
- * each field's most frequent answer when it is not the neutral one.
+ * What the ratings of a run of workouts say about one group: how many sessions answered, the
+ * average score, the step it asks for, and the ratings that pushed it (for the "why" line) — each
+ * field whose average points reach REASON_POINTS, as `low` (below the neutral three stars: an easy
+ * workload, no soreness, a low pump) or `high` (above it).
  */
 export function groupSignal(workouts, key) {
-  const answers = (workouts || []).map(w => normalizeFeedback(w && w.feedback)[key]).filter(Boolean)
+  const answers = (workouts || []).map(w => feelOf(w)[key]).filter(Boolean)
   if (!answers.length) return { sessions: 0, score: null, step: 0, reasons: [] }
   const score = Math.round(answers.reduce((s, a) => s + answerScore(a), 0) / answers.length * 100) / 100
   const reasons = []
   for (const f of FEEDBACK_FIELDS) {
-    const count = [0, 0, 0]
-    for (const a of answers) if (a[f] != null) count[a[f]]++
-    const top = count.indexOf(Math.max(...count))
-    if (count[top] > 0 && top !== 1) reasons.push({ f, v: top })
+    // Averaged over every answer: a field left out of one counts as neutral there.
+    const pts = answers.reduce((s, a) => s + (a[f] != null ? FEEDBACK_POINTS[f][a[f] - 1] : 0), 0) / answers.length
+    if (Math.abs(pts) >= REASON_POINTS) reasons.push({ f, v: pts > 0 ? 'low' : 'high' })
   }
   return { sessions: answers.length, score, step: stepOf(score), reasons }
 }

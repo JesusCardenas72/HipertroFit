@@ -11,7 +11,7 @@ import FreePlanVolume from './components/FreePlanVolume.jsx'
 import PickerGaps from './components/PickerGaps.jsx'
 import { usePersistedToggle } from './lib/use-persisted-toggle.js'
 import { freePlanItem, freePlanVolume, stepFreeSets, freePlanProjection, freePlanEntries, freePlanDraft, toggleFreeLink, linkedToNext, removeFreeItem, lastFreePlan } from './lib/free-plan.js'
-import { mesoState, setDeloadPct, isDeloadWorkout, DELOAD_PCT, carriedBase, rirGoalOf, withRirGoal } from './lib/mesocycle.js'
+import { mesoState, setDeloadPct, isDeloadWorkout, DELOAD_PCT, carriedBase, rirGoalOf } from './lib/mesocycle.js'
 import { DeloadBadge } from './components/Deload.jsx'
 import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, setsDone, setsDoneActive, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, modeOf, effortOf, EFFORT, stepEffort, capEffort, isBw, isPerSide, sideReps, applyIntensifierPlan, MAX_PLANNED_WARMUPS, NOTE_MAX } from './lib/history.js'
 import { seedTargets } from './lib/set-reference.js'
@@ -30,7 +30,8 @@ import { rowHsl } from './components/routineMagnets.js'
 import { dockItems } from './lib/workout-dock.js'
 import { buildPlanBundle, parsePlan, mergePlan, printPlan } from './lib/plan-share.js'
 import { estimate1RM, best1RM, REP_CAP } from './lib/onerm.js'
-import { nextPrescription, applyPrescription, policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS } from './lib/progression.js'
+import { applyPrescription, policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS } from './lib/progression.js'
+import { prescriptionFor } from './lib/overload-check.js'
 import { normalizeRepRange } from './lib/rep-range.js'
 import { ladderOf, snapLoad, topOf, withAdjustable } from './lib/load-scale.js'
 import { routineExerciseConfig, classifyExercise, CLASS_NAME, CLASS_REP_RANGE } from './lib/exercise-class.js'
@@ -533,7 +534,7 @@ export function swapActiveWorkoutExercise(index) {
     // prescription — swapping barbell for dumbbell bench must not start you at an empty bar.
     const freestyle = !st.active?.routineId
     const step = defaultIncrement(ex.id, st.unit)
-    const plan = freestyle ? null : withRirGoal(nextPrescription(st, full, st.routines.find(r => r.id === st.active.routineId)), st.active.rirGoal)
+    const plan = freestyle ? null : prescriptionFor(st, full, st.routines.find(r => r.id === st.active.routineId), st.active.rirGoal)
     const built = buildSets(st, full, { step, ...(freestyle ? { preferLast: true } : {}) })
     const replacement = {
       id: ex.id,

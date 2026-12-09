@@ -22,6 +22,7 @@ import { Button, Check, NumberField, Segmented, SelectRow, SelectSheet } from '.
 import { loadScaleFor } from '../lib/progression.js'
 import { ladderOf, stepLoad, snapLoad, stepOf } from '../lib/load-scale.js'
 import { progressionGuidance } from '../lib/progression-copy.js'
+import { whyText } from '../components/NextTime.jsx'
 import { doubleProgressStatus } from '../lib/double-progress.js'
 import { DoubleProgressMeter } from '../components/DoubleProgress.jsx'
 import { isWarmupRow, isDropSet, isRestPauseSet, dropsOf, clustersOf, addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps } from '../lib/workout-model.js'
@@ -171,7 +172,7 @@ export function ExerciseBlock({ entryIdx, compact, drum, table, aims = false, na
   const workSetCount = entry.sets.filter(x => !isWarmupRow(x)).length
   // Weight goes first so its cascade to the rows below happens before the reps land.
   const applySuggestion = (i, sug) => { Object.keys(sug).forEach(f => onField(i, f, sug[f])) }
-  const dpStatus = doubleTrack && !compact ? doubleProgressStatus(S, cfg, S.routines.find(r => r.id === S.active.routineId)) : null
+  const dpStatus = doubleTrack && !compact ? doubleProgressStatus(S, cfg, S.routines.find(r => r.id === S.active.routineId), S.active.rirGoal ?? null) : null
   // Uses the shared stepper markup so a set row picks up the same control styling
   // as every other +/- field in the app.
   const cell = (s, i, col, cls) => (
@@ -564,6 +565,7 @@ function AimCards({ entryIdx, best, onProgressionSettings, onField }) {
   const nextAim = ni >= 0 ? { ...entry.sets[ni], ...(aimAt(ni) || {}) } : null
   const guidance = progressionGuidance(plan)
   const dir = plan?.kind === 'up' ? 'arrowUp' : plan?.kind === 'deload' ? 'arrowDown' : null
+  const feelMoved = !!plan?.feel && plan.feel.verdict !== 'normal' && !!plan.why
   return <div className="st-cards">
     <div className="st-card rec">
       <div className="st-k">{t('Record')}</div>
@@ -572,6 +574,8 @@ function AimCards({ entryIdx, best, onProgressionSettings, onField }) {
     <button type="button" className="st-card aim" onClick={onProgressionSettings} aria-label={t('Open progression settings')}>
       <div className="st-k">{dir && <Icon name={dir} />}{t('Overload target')}{guidance && <span> · {t(guidance.policyLabel)}</span>}</div>
       <div className="st-v">{nextAim ? setLabel(entry.id, nextAim, cfg) : t('Done')}</div>
+      {/* The last session's RIR and star ratings moved the step: say how (lib/overload-check.js). */}
+      {feelMoved && <div className="st-n">{whyText(plan.why)}</div>}
     </button>
   </div>
 }
@@ -815,7 +819,7 @@ export function DrumHero({ chamber, members, onToggle, onToggleDrop, onOpenSet, 
         </>}
         {ref && (moved.length
           ? moved.map(m => <span className="dh-delta" key={m.f}>{deltaLabel(m)}</span>)
-          : <span className="dh-delta none">{t(plan?.fatigue ? 'No overload — accumulated fatigue' : 'No overload')}</span>)}
+          : <span className="dh-delta none">{t(plan?.feel?.verdict === 'brake' ? 'No overload — your feedback says hold' : plan?.fatigue ? 'No overload — accumulated fatigue' : 'No overload')}</span>)}
         {sug && <button type="button" className="chip add nocap dh-apply" onClick={() => Object.keys(sug).forEach(f => set(f, sug[f]))}
           aria-label={t('Use the suggested weight and reps')} title={t('Use the suggested weight and reps')}>
           <Icon name="sparkles" />{setLabel(entry.id, { ...s, ...sug }, cfg)}</button>}

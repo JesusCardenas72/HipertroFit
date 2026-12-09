@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   normalizeAnswer, normalizeFeedback, feedbackGroups, answerScore, stepOf, groupSignal, feedbackPlan, mesoStartPlan, rampOn,
+  legacyAnswer, feelOf, feelLabel, zoneOf, starsOf, FEEDBACK_POINTS, FEEDBACK_FIELDS, LEGACY_SCALE, FEEL_NEUTRAL,
 } from './muscle-feedback.js'
 import { nudgeProposal, applyProposal, MAX_STEP } from './ai-actions.js'
 import { plannedVolume } from './volume.js'
@@ -19,17 +20,26 @@ const fullBody = (ex, workouts = [], extra = {}) => ({
   workouts, meso: null, volumeRamp: false,
   ...extra,
 })
+// `feedback`: the old three-option answers (0·1·2, w.feedback) — most of these tests run on them,
+// which is also what keeps old sessions scoring as they always did.
 const session = (d, feedback, entries = [{ ...bench(), sets: done(3) }]) =>
   ({ id: 'w' + d, d, start: Date.parse(d + 'T10:00:00'), routineId: 'A', entries, ...(feedback ? { feedback } : {}) })
+// `feel`: star ratings (half-stars 1–10, w.feel).
+const rated = (d, feel, entries) => ({ ...session(d, null, entries), feel })
 
 const EASY = { pump: 0, work: 0, sore: 0 }       // under-dosed: +2.5
 const FINE = { pump: 1, work: 1, sore: 1 }       // right where it should be: 0
 const WRECKED = { pump: 2, work: 2, sore: 2 }    // over-dosed: −3.5
+// The same three on the stars.
+const S_EASY = { pump: 3, work: 3, sore: 2 }
+const S_FINE = { pump: 6, work: 6, sore: 6 }
+const S_WRECKED = { pump: 9, work: 9, sore: 8 }
 
-describe('answers', () => {
-  it('keeps only 0–2 values of the known fields', () => {
-    expect(normalizeAnswer({ pump: 2, work: 5, sore: '1', x: 1 })).toEqual({ pump: 2 })
-    expect(normalizeAnswer({ work: 3 })).toBeNull()
+describe('the star scale', () => {
+  it('keeps only whole half-star values 1–10 of the known fields', () => {
+    expect(normalizeAnswer({ pump: 7, work: 11, sore: '4', x: 1 })).toEqual({ pump: 7 })
+    expect(normalizeAnswer({ work: 0 })).toBeNull()
+    expect(normalizeAnswer({ work: 6.5 })).toBeNull()
     expect(normalizeAnswer(null)).toBeNull()
   })
 
@@ -37,21 +47,72 @@ describe('answers', () => {
     expect(normalizeFeedback({ chest: { pump: 1 }, wings: { pump: 2 }, biceps: {} })).toEqual({ chest: { pump: 1 } })
   })
 
+  it('starts at three stars, the neutral answer, which scores nothing', () => {
+    expect(FEEL_NEUTRAL).toBe(6)
+    expect(starsOf(FEEL_NEUTRAL)).toBe(3)
+    for (const f of FEEDBACK_FIELDS) expect(FEEDBACK_POINTS[f][FEEL_NEUTRAL - 1]).toBe(0)
+  })
+
+  it('scores more stars as fewer sets, step by step', () => {
+    for (const f of FEEDBACK_FIELDS) {
+      const pts = FEEDBACK_POINTS[f]
+      expect(pts).toHaveLength(10)
+      for (let i = 1; i < pts.length; i++) expect(pts[i]).toBeLessThan(pts[i - 1])
+    }
+  })
+
+  it('labels a rating by the whole star it falls in', () => {
+    expect([1, 2, 3, 6, 7, 10].map(zoneOf)).toEqual([1, 1, 2, 3, 4, 5])
+    expect(feelLabel('work', 6)).toBe('About right')
+    expect(feelLabel('work', 7)).toBe('Tough')
+    expect(feelLabel('sore', 10)).toBe('Very sore')
+    expect(feelLabel('pump', 0)).toBeNull()
+  })
+})
+
+describe('old three-option answers', () => {
+  it('sit on the star each option meant', () => {
+    expect(legacyAnswer(EASY)).toEqual(S_EASY)
+    expect(legacyAnswer(FINE)).toEqual(S_FINE)
+    expect(legacyAnswer(WRECKED)).toEqual(S_WRECKED)
+    expect(legacyAnswer({ pump: 3, work: '1' })).toBeNull()
+  })
+
+  it('keep the exact score every old answer had', () => {
+    const OLD = { pump: [0.5, 0, -0.5], work: [1, 0, -1.5], sore: [1, 0, -1.5] }
+    for (const f of FEEDBACK_FIELDS) {
+      for (const v of [0, 1, 2]) expect(FEEDBACK_POINTS[f][LEGACY_SCALE[f][v] - 1]).toBe(OLD[f][v])
+    }
+  })
+
+  it('are read from w.feedback when a workout has no star ratings, which win otherwise', () => {
+    expect(feelOf(session('2026-09-02', { chest: EASY, wings: FINE }))).toEqual({ chest: S_EASY })
+    expect(feelOf({ feel: { chest: { work: 8 } }, feedback: { chest: EASY } })).toEqual({ chest: { work: 8 } })
+    expect(feelOf(null)).toEqual({})
+  })
+})
+
+describe('answers', () => {
   it('weighs recovery and workload above pump', () => {
-    expect(answerScore(EASY)).toBe(2.5)
-    expect(answerScore(FINE)).toBe(0)
-    expect(answerScore(WRECKED)).toBe(-3.5)
+    expect(answerScore(S_EASY)).toBe(2.5)
+    expect(answerScore(S_FINE)).toBe(0)
+    expect(answerScore(S_WRECKED)).toBe(-3.5)
     // A great pump alone does not cut volume; still being sore does.
-    expect(stepOf(answerScore({ pump: 2, work: 1, sore: 1 }))).toBe(0)
-    expect(stepOf(answerScore({ pump: 1, work: 1, sore: 2 }))).toBe(-1)
+    expect(stepOf(answerScore({ pump: 9, work: 6, sore: 6 }))).toBe(0)
+    expect(stepOf(answerScore({ pump: 6, work: 6, sore: 8 }))).toBe(-1)
     // Recovered early and the work felt easy: two more sets.
-    expect(stepOf(answerScore({ pump: 1, work: 0, sore: 0 }))).toBe(2)
+    expect(stepOf(answerScore({ pump: 6, work: 3, sore: 2 }))).toBe(2)
     // Only recovered early: one more.
-    expect(stepOf(answerScore({ pump: 1, work: 1, sore: 0 }))).toBe(1)
+    expect(stepOf(answerScore({ pump: 6, work: 6, sore: 2 }))).toBe(1)
+  })
+
+  it('reads half a star either side of neutral as a nudge, not a step', () => {
+    expect(stepOf(answerScore({ pump: 7, work: 7, sore: 5 }))).toBe(0)
+    expect(stepOf(answerScore({ work: 10, sore: 10 }))).toBe(-2)
   })
 
   it('treats unanswered fields as neutral', () => {
-    expect(answerScore({ sore: 0 })).toBe(1)
+    expect(answerScore({ sore: 2 })).toBe(1)
     expect(answerScore({})).toBeNull()
     expect(stepOf(null)).toBe(0)
   })
@@ -77,8 +138,15 @@ describe('groupSignal', () => {
     expect(sig.sessions).toBe(2)
     expect(sig.score).toBe(1.25)
     expect(sig.step).toBe(1)
-    // Each field's most frequent answer — ties go to the first — when it is not the neutral one.
-    expect(sig.reasons).toEqual([{ f: 'pump', v: 0 }, { f: 'work', v: 0 }, { f: 'sore', v: 0 }])
+    // A field is named when its average reaches half a set: the pump's +0.25 does not.
+    expect(sig.reasons).toEqual([{ f: 'work', v: 'low' }, { f: 'sore', v: 'low' }])
+  })
+
+  it('reads star ratings and old answers side by side', () => {
+    const ws = [rated('2026-09-02', { chest: S_WRECKED }), session('2026-09-04', { chest: WRECKED })]
+    const sig = groupSignal(ws, 'chest')
+    expect(sig).toMatchObject({ sessions: 2, score: -3.5, step: -2 })
+    expect(sig.reasons).toEqual([{ f: 'pump', v: 'high' }, { f: 'work', v: 'high' }, { f: 'sore', v: 'high' }])
   })
 
   it('is empty for a group nobody answered', () => {

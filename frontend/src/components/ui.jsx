@@ -18,6 +18,7 @@ import Icon from './Icon.jsx'
 import { t, dateLocale } from '../lib/i18n.js'
 import { dateOrder, formatDay, parseDay } from '../lib/date-input.js'
 import { stepLoad } from '../lib/load-scale.js'
+import { fmtNum } from '../lib/format.js'
 
 /* ============================ text ============================ */
 
@@ -286,6 +287,106 @@ export function Slider({ value, min = 0, max = 100, step = 1, onChange, classNam
     >
       <span className="sld-track"><span className="sld-fill" style={{ width: pct + '%' }} /></span>
       <span className="sld-knob" style={{ left: pct + '%' }} />
+    </div>
+  )
+}
+
+/* ============================ star rating ============================ */
+
+// Five stars in half-star steps: `value` is a whole number 1–10 (half-stars, ★ = value / 2), null
+// for "not rated". A rating slider in the W3C APG sense — role="slider", arrows move half a star,
+// Page Up/Down a whole one, Home/End the ends — so it reads and steers like the Slider above.
+//
+// Dragging along the stars rates live, and `text` (the caller's word for the value: "Hard") sits
+// beside the number while you drag. A finger that lands on the stars and moves sideways rates; one
+// that moves up or down is scrolling the sheet (touch-action: pan-y hands it to the browser, which
+// cancels the pointer), so a touch only commits once it is clearly horizontal — or on lift, a tap.
+// A mouse commits on press, as there is no scroll to tell apart.
+export const STAR_MAX = 10
+export function StarRating({ value, onChange, text = '', label, className = '' }) {
+  const ref = useRef(null)
+  const [drag, setDrag] = useState(false)
+  // pending: a touch still deciding between rating and scrolling, with where it started;
+  // active: a press that is rating as it moves.
+  const g = useRef({ pending: false, active: false, x: 0, y: 0 })
+  const live = useRef({ value, onChange })
+  live.current = { value, onChange }
+  const v = value >= 1 && value <= STAR_MAX ? Math.round(value) : null
+
+  const at = clientX => {
+    const r = ref.current?.getBoundingClientRect()
+    if (!r || !r.width) return live.current.value
+    return Math.min(STAR_MAX, Math.max(1, Math.ceil(((clientX - r.left) / r.width) * STAR_MAX)))
+  }
+  const pick = n => {
+    if (n == null || n === live.current.value) return
+    live.current.onChange(n)
+    // A tick per half-star where the device can (Android); nothing elsewhere.
+    try { navigator.vibrate?.(5) } catch { /* not allowed here */ }
+  }
+  const end = () => { g.current.pending = false; g.current.active = false; setDrag(false) }
+
+  const key = e => {
+    const cur = v ?? 0
+    const to = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? cur + 1
+      : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? cur - 1
+        : e.key === 'PageUp' ? cur + 2
+          : e.key === 'PageDown' ? cur - 2
+            : e.key === 'Home' ? 1
+              : e.key === 'End' ? STAR_MAX : null
+    if (to == null) return
+    e.preventDefault()
+    pick(Math.min(STAR_MAX, Math.max(1, to)))
+  }
+
+  const pct = v ? (v / STAR_MAX) * 100 : 0
+  const stars = icon => Array.from({ length: 5 }, (_, i) => <span key={i} className="star-c"><Icon name={icon} /></span>)
+  const shown = v ? fmtNum(v / 2) : '–'
+  return (
+    <div className={'stars-w ' + className}>
+      <div
+        ref={ref}
+        className={'stars' + (drag ? ' dragging' : '')}
+        role="slider"
+        tabIndex={0}
+        aria-label={label}
+        aria-valuemin={1} aria-valuemax={STAR_MAX} aria-valuenow={v ?? undefined}
+        aria-valuetext={v ? t('{0} of 5 stars', shown) + (text ? ', ' + text : '') : t('Not rated')}
+        data-nodrag                                  /* keeps the sheet from swipe-dismissing */
+        onKeyDown={key}
+        onPointerDown={e => {
+          if (e.button != null && e.button > 0) return
+          // Capture can be refused (a pointer that is already gone): the rating still works on it.
+          try { e.currentTarget.setPointerCapture?.(e.pointerId) } catch { /* no capture */ }
+          if (e.pointerType === 'mouse') {
+            g.current = { pending: false, active: true, x: e.clientX, y: e.clientY }
+            setDrag(true)
+            pick(at(e.clientX))
+            return
+          }
+          g.current = { pending: true, active: false, x: e.clientX, y: e.clientY }
+        }}
+        onPointerMove={e => {
+          const s = g.current
+          if (s.pending) {
+            const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y)
+            if (dx < 4 || dx <= dy) return
+            s.pending = false
+            s.active = true
+            setDrag(true)
+          }
+          if (s.active) pick(at(e.clientX))
+        }}
+        onPointerUp={e => { if (g.current.pending) pick(at(e.clientX)); end() }}
+        onPointerCancel={end}
+        onLostPointerCapture={end}
+      >
+        <span className="stars-row stars-base" aria-hidden="true">{stars('star')}</span>
+        <span className="stars-fill" aria-hidden="true" style={{ width: pct + '%' }}>
+          <span className="stars-row">{stars('starFill')}</span>
+        </span>
+      </div>
+      <span className="stars-v" aria-hidden="true"><b>{shown}</b>{text && <span className="stars-t">{text}</span>}</span>
     </div>
   )
 }

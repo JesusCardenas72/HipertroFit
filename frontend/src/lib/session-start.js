@@ -4,8 +4,9 @@
 // Imports both history.js and progression.js (which itself imports history.js); nothing in
 // either imports this file, so there is no cycle.
 import { buildSets, applyIntensifierPlan, sessionSetCount, lastEntryFor, modeOf, effortOf } from './history.js'
-import { nextPrescription, applyPrescription, loadScaleFor } from './progression.js'
-import { applyDeload, withRirGoal, rirGoalOf, DELOAD_RIR } from './mesocycle.js'
+import { applyPrescription, loadScaleFor } from './progression.js'
+import { prescriptionFor } from './overload-check.js'
+import { applyDeload, rirGoalOf, DELOAD_RIR } from './mesocycle.js'
 import { seedTargets } from './set-reference.js'
 import { isWarmupRow } from './workout-model.js'
 
@@ -30,7 +31,7 @@ export function buildSessionEntries(st, r, { deload = 0, rirGoal = null } = {}) 
   // reduced numbers must not be read back as a stall, nor become the base to progress from.
   const excluded = r?.excludeFromProgression === true || deload > 0
   const entries = (r ? r.ex : []).map(cfg => {
-    const plan = excluded ? { policy: 'off', kind: 'off' } : withRirGoal(nextPrescription(st, cfg, r), rirGoal)
+    const plan = excluded ? { policy: 'off', kind: 'off' } : prescriptionFor(st, cfg, r, rirGoal)
     const step = loadScaleFor(cfg, st.unit)
     const built = prescribedSets(st, cfg, plan, { useTarget: excluded })
     const sets = deload > 0 ? applyDeload(built, deload, step) : built
@@ -76,7 +77,7 @@ export function undeloadActiveSession(active, st) {
   const rirGoal = goal === DELOAD_RIR ? null : goal
   const entries = (active.entries || []).map(e => {
     const cfg = { ...(e.target || {}), id: e.id }
-    const plan = keepOut ? { policy: 'off', kind: 'off' } : withRirGoal(nextPrescription(st, cfg, r), rirGoal)
+    const plan = keepOut ? { policy: 'off', kind: 'off' } : prescriptionFor(st, cfg, r, rirGoal)
     const fresh = prescribedSets(st, cfg, plan, { useTarget: keepOut })
     const sets = e.sets || []
     const doneWarm = sets.filter(x => x.done && isWarmupRow(x))

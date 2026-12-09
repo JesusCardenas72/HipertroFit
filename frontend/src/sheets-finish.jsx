@@ -23,6 +23,7 @@ import { restExLabel } from './lib/rest-between.js'
 import { isWarmupRow } from './lib/workout-model.js'
 import { backfillEnd, completeBackfill } from './lib/backfill.js'
 import { maybeMuscleFeedback } from './components/MuscleFeedback.jsx'
+import NextTime from './components/NextTime.jsx'
 import { confirmSheet } from './sheets.jsx'
 
 const S = () => useStore.getState().S
@@ -64,6 +65,8 @@ function FinishSummary({ w, prs, e1prs = [], close }) {
       {prs.map(id => <div key={id} className="small accent capitalize row" style={{ gap: 5 }}><Icon name="trophy" style={{ fontSize: 13 }} />{t('New PR:')} {EXIDX[id] ? exerciseNameFor(EXIDX[id]) : id}</div>)}
       {e1prs.map(p => <div key={p.id} className="small accent capitalize row" style={{ gap: 5 }}><Icon name="chartLine" style={{ fontSize: 13 }} />{t('Best estimated 1RM:')} {EXIDX[p.id] ? exerciseNameFor(EXIDX[p.id]) : p.id} · {fmtNum(p.est)} {st.unit}</div>)}
     </div>}
+    {/* What each exercise earned for the next time it comes up (lib/overload-check.js). */}
+    <NextTime w={w} />
     <h4 className="sec" style={{ textAlign: 'left' }}>{t('What you just trained')}</h4>
     <BodyMap load={loadOfWorkouts([w])} body={st.body} />
     <div style={{ height: 14 }} />
