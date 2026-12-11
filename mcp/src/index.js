@@ -1,16 +1,13 @@
 #!/usr/bin/env node
-/* openGym MCP server — stdio transport. The LLM client (Claude Desktop, Cursor, …) spawns
-   this process locally, talks JSON-RPC over stdin/stdout, tears it down when the session ends.
-   No extra container, no new outbound network — your data stays in a folder you control. */
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+/* openGym MCP server. Two transports, same read-only tools:
+   - stdio (default): the LLM client (Claude Desktop, Cursor, Muse Code…) spawns this process
+     locally, talks JSON-RPC over stdin/stdout, tears it down when the session ends.
+   - http (`--http` or MCP_TRANSPORT=http): a remote endpoint for cloud agents such as the
+     Meta Muse app, which cannot spawn a local process. Needs MCP_TOKEN. See src/http.js. */
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import { TOOLS } from './tools.js'
+import { buildServer } from './server.js'
 import { init, getUser } from './state.js'
-
-const server = new McpServer({
-  name: 'opengym',
-  version: '0.1.0'
-})
+import { startHttp } from './http.js'
 
 // Fail fast on bad config so a misnamed OPENGYM_DATA doesn't silently answer every call with
 // the no-state sentinel. Always register every tool so the LLM sees the full list at
@@ -25,26 +22,17 @@ try {
   // env and restarting.
 }
 
-for (const t of TOOLS) {
-  server.tool(
-    t.name,
-    t.description,
-    t.schema,
-    async (params) => {
-      try {
-        const result = t.handler(params || {})
-        return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] }
-      } catch (err) {
-        const code = err.code || 'ERROR'
-        return {
-          isError: true,
-          content: [{ type: 'text', text: `${code}: ${err.message}` }]
-        }
-      }
-    }
-  )
-}
+const useHttp = process.argv.includes('--http') || (process.env.MCP_TRANSPORT || '').toLowerCase() === 'http'
 
-const transport = new StdioServerTransport()
-await server.connect(transport)
-// Process stays alive serving JSON-RPC over stdio until the LLM client disconnects.
+if (useHttp) {
+  try {
+    startHttp()
+  } catch (e) {
+    console.error(`[opengym-mcp] ${e.message}`)
+    process.exit(1)
+  }
+} else {
+  const transport = new StdioServerTransport()
+  await buildServer().connect(transport)
+  // Process stays alive serving JSON-RPC over stdio until the LLM client disconnects.
+}
