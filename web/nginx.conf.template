@@ -37,6 +37,24 @@ server {
         proxy_set_header CF-Connecting-IP "${CF_CONNECTING_IP}";
     }
 
+    # Optional remote MCP endpoint (the `mcp` compose profile) for cloud AI agents. The upstream
+    # goes through a variable + Docker's resolver so nginx still starts when that container is
+    # not running — /mcp then simply answers 502. `^~` for the same reason as /api/ above.
+    # No access log here: some connector UIs can only send the token inside the URL.
+    location ^~ /mcp {
+        access_log off;
+        resolver 127.0.0.11 valid=30s ipv6=off;
+        set $mcp_upstream http://${MCP_BACKEND}:${MCP_PORT};
+        proxy_pass $mcp_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+        client_max_body_size 1m;
+    }
+
     # SPA fallback
     location / {
         try_files $uri $uri/ /index.html;

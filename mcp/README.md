@@ -65,6 +65,48 @@ For Cursor and other MCP-compatible clients, see the client's MCP docs — the s
 Restart the client; you should see the openGym tools appear with "serving profile \<name\>" on
 the server's stderr.
 
+## Remote access over HTTP (Meta Muse app and other cloud agents)
+
+Agents that run in someone else's cloud — the Meta Muse app's custom connectors, for one —
+cannot spawn a process on your machine. For them the same tools are served over **Streamable
+HTTP**, opt-in, as a fourth container behind the `web` nginx:
+
+```bash
+# .env
+MCP_TOKEN=$(openssl rand -hex 32)     # paste the value; at least 32 characters
+OPENGYM_UID=                          # only needed if the instance has several profiles
+
+docker compose --profile mcp up -d --build
+```
+
+The endpoint is `https://<your-domain>/mcp` — it needs the public HTTPS origin you already
+have for passkeys. Authenticate either way, whichever the client's form allows:
+
+| Client asks for…            | Give it                                             |
+|-----------------------------|-----------------------------------------------------|
+| URL + API key / bearer token | `https://<your-domain>/mcp` and the `MCP_TOKEN` value |
+| URL only                     | `https://<your-domain>/mcp/<MCP_TOKEN>`             |
+
+The header form is preferable; nginx keeps no access log for `/mcp` either way, so the URL form
+does not end up in the logs. In Muse: *Settings → Connectors → Add custom connector*, paste the
+URL (or ask Muse in chat to add it, depending on the app version), then ask it to analyse your
+training.
+
+What to know before turning it on:
+
+- **Your training data leaves your server** — to whichever provider runs the agent. Only the
+  data of the one profile `OPENGYM_UID` names (or the only one there is) is exposed, and only
+  through the read-only tools below; no passkeys, secrets or other users.
+- **Read-only.** `./data` is mounted `:ro` into the container; there is no write tool.
+- **Anyone with the token can read the profile.** Rotate it by changing `MCP_TOKEN` and
+  `docker compose --profile mcp up -d`.
+- Stateless: every request builds a fresh server, so there are no sessions and `GET /mcp`
+  answers 405. `GET /health` (inside the compose network) answers `{ "ok": true }`.
+- No OAuth yet. If a client accepts only OAuth, it cannot connect to this endpoint for now.
+
+Locally, without Docker: `MCP_TOKEN=… OPENGYM_DATA=../data node src/index.js --http`
+(listens on `MCP_PORT`, default 8787).
+
 ## Tools
 
 Ten read-only tools:
@@ -101,10 +143,11 @@ dependencies landed in `frontend/`, no public exports changed.
 ## Design constraints honoured
 
 - **One runtime dependency beyond the MCP SDK:** none. No database driver, no HTTP framework.
-- **No new container.** stdio transport is spawned by the LLM client; nothing to add to
-  `docker-compose.yml`.
-- **No new auth.** The filesystem is the boundary — same as `docker compose` running on the
-  user's box. No passkey material, VAPID keys, or session secrets ever cross it.
+- **No new container by default.** stdio transport is spawned by the LLM client; the HTTP
+  container exists only under the opt-in `mcp` compose profile.
+- **No new auth for stdio.** The filesystem is the boundary — same as `docker compose` running
+  on the user's box. HTTP adds a single shared token (`MCP_TOKEN`). No passkey material, VAPID
+  keys, or session secrets ever cross either.
 - **No telemetry, no network.** Reads `./data/*.json` and exits when the LLM client
   disconnects.
 
@@ -130,8 +173,8 @@ their own 92 tests in `frontend/src/lib/*.test.js`.
   admin dashboard (new `./data/tokens.json`) and a write-lock against the web UI's read-modify-
   write of `state-<uid>.json`. Tools: `log_workout`, `add_bodyweight`, `edit_routine`,
   `assign_weekday`, `override_day`.
-- **Phase 3:** Streamable HTTP transport, opt-in 4th container in `docker-compose.yml`. Same
-  tool implementations, second transport — the MCP SDK supports both behind one tool registration.
+- **Done (Phase 3):** Streamable HTTP transport, opt-in 4th container (`--profile mcp`), shared
+  bearer token. Next: OAuth for clients that accept nothing else.
 
 ## License
 
