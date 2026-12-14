@@ -688,6 +688,26 @@ describe('training_analysis', () => {
   })
 })
 
+/* ---------- training_export ---------- */
+
+describe('training_export', () => {
+  test('returns the in-app export file, with names, every table and nothing that identifies the user', () => {
+    const r = call('training_export', { weeks: 0 })
+    expect(r.sessions).toBeGreaterThan(0)
+    expect(r.sets).toBeGreaterThan(0)
+    for (const h of ['## context', '## microcycle_volume', '## week_groups', '## exercises', '## sets']) expect(r.markdown).toContain(h)
+    expect(r.markdown).not.toContain('test-uid')
+    const sets = r.markdown.split('## sets')[1]
+    expect(sets).not.toMatch(/\n\d{4}-\d{2}-\d{2},\d{4},/)   // exercise names, not catalogue ids
+  })
+
+  test('honours the weeks window', () => {
+    const all = call('training_export', { weeks: 0 })
+    const narrow = call('training_export', { weeks: 1 })
+    expect(narrow.sessions).toBeLessThanOrEqual(all.sessions)
+  })
+})
+
 /* ---------- suggested_changes ---------- */
 
 describe('suggested_changes', () => {

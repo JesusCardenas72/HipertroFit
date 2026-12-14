@@ -8,10 +8,11 @@ import { t, exerciseNameFor, getLang } from '../lib/i18n.js'
 import { fmtNum, fmtDate, todayISO } from '../lib/format.js'
 import { EXIDX } from '../lib/exercises.js'
 import { VOLUME_GROUPS } from '../lib/volume.js'
-import { MOBILE } from '../lib/mobile.js'
+import { MOBILE, shareExport } from '../lib/mobile.js'
 import { api } from '../lib/api.js'
 import { buildDigest } from '../lib/ai-digest.js'
 import { buildPrompt, approxTokens } from '../lib/ai-prompt.js'
+import { buildExport, exportFileName, EXPORT_DEFAULT } from '../lib/ai-export.js'
 import { reportOf, addReport, removeReport, aiErrorKey, providerNotice, actionKey } from '../lib/ai-report.js'
 import { loadByok, byokReady, callProvider, hostOf } from '../lib/ai-provider.js'
 import { aiProviderSheet } from './AiProviderSheet.jsx'
@@ -63,6 +64,19 @@ async function copyText(text) {
   ta.remove()
   return ok
 }
+
+// The full-history file (lib/ai-export.js). WKWebView can't download blob URLs, so the native
+// build hands it to the share sheet, as the backup export does.
+async function saveFile(text, name) {
+  if (MOBILE) { await shareExport(text, name); return }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
+  a.download = name
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+const EXPORT_LABEL = [[12, '3M'], [26, '6M'], [52, '1Y'], [0, 'All']]
 
 async function shareText(text) {
   if (MOBILE) {
@@ -171,6 +185,8 @@ function AiAnalysisSheet() {
   const toast = m => useUI.getState().toast(m)
   const digest = useMemo(() => buildDigest(S, { nameOf }), [S])
   const prompt = useMemo(() => buildPrompt(digest, { lang: getLang(), focus }), [digest, focus])
+  const [range, setRange] = useState(EXPORT_DEFAULT)
+  const exported = useMemo(() => buildExport(S, { weeks: range, nameOf, lang: getLang() }), [S, range])
   const canShare = MOBILE || typeof navigator.share === 'function'
   const findings = digest.findings.map(f => FINDING[f.type] && [...FINDING[f.type](f), f]).filter(Boolean)
   const reports = Array.isArray(S.aiReports) ? S.aiReports : []
@@ -256,6 +272,22 @@ function AiAnalysisSheet() {
       {preview ? t('Hide data') : t('See exactly what is shared')} · ~{fmtNum(approxTokens(prompt))} tokens
     </Button>
     {preview && <pre className="small" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', maxHeight: 280, overflow: 'auto', background: 'var(--surface-2)', padding: 10, borderRadius: 10, margin: '8px 0 14px' }}>{prompt}</pre>}
+
+    <h4 className="sec">{t('Full history for an AI')}</h4>
+    <Segmented className="seg-range" value={range} onChange={setRange}
+      options={EXPORT_LABEL.map(([value, label]) => ({ value, label: value ? label : t(label) }))} />
+    <Note icon="info">{t('One file with every work set, the volume of each microcycle, weekly frequency and effort, plus a coaching prompt. Attach it to an assistant that reads files (ChatGPT, Gemini, Claude…). No name, account or notes.')}</Note>
+    <Note icon="chartLine">{t('The assistant answers with an interactive report: in Claude, ChatGPT or Gemini it shows in the chat; anywhere else, save it as .html and open it in your browser.')}</Note>
+    <div style={{ height: 8 }} />
+    <Button icon="download" disabled={!exported.sessions}
+      onClick={() => saveFile(exported.text, exportFileName(todayISO())).then(() => toast(t('File exported'))).catch(() => { /* share sheet dismissed */ })}>
+      {t('Download file')}
+    </Button>
+    <div className="small dim" style={{ marginTop: 6 }}>
+      {exported.sessions
+        ? t('{0} sessions · {1} sets · ~{2} tokens', exported.sessions, exported.sets, fmtNum(approxTokens(exported.text)))
+        : t('No sessions in this range.')}
+    </div>
 
     <div style={{ height: 8 }} />
     <PastReports S={S} update={update} reports={reports.filter(r => r.id !== fresh)} onDelete={id => update(s => { s.aiReports = removeReport(s.aiReports, id) })} />

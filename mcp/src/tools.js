@@ -17,6 +17,7 @@ import {
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.js'
 import { policyFor } from '../../frontend/src/lib/progression.js'
 import { buildDigest, DIGEST_WEEKS } from '../../frontend/src/lib/ai-digest.js'
+import { buildExport, EXPORT_DEFAULT } from '../../frontend/src/lib/ai-export.js'
 import { proposalFor } from '../../frontend/src/lib/ai-actions.js'
 import { VOLUME_TARGET } from '../../frontend/src/lib/volume.js'
 
@@ -432,6 +433,22 @@ export const trainingAnalysis = {
   }
 }
 
+/** training_export — the full-history file the in-app "Full history for an AI" button saves. */
+export const trainingExport = {
+  name: 'training_export',
+  description: `The app's full-history export — the exact Markdown file its "Full history for an AI" button saves: a coaching prompt (volume, frequency and intensity), the app's context (rules, each muscle group's own target band, mesocycle state, double progression, findings) and CSV tables: sessions, microcycles, effective and hard sets per muscle group and microcycle, weeks, frequency per muscle group and week, exercises (class, group credit, e1RM trend) and every completed work set (load, reps, RIR, e1RM, % of the previous best). Use it for an exhaustive coaching review; use training_analysis for a quick one. Anonymous: no name, account, ids or notes.`,
+  schema: {
+    weeks: z.number().int().min(0).max(520).optional().describe(`look-back in weeks, 0 = the whole history (default ${EXPORT_DEFAULT})`),
+    report: z.enum(['html', 'text']).optional().describe('what the embedded prompt asks for: an interactive HTML dashboard (default) or a written review')
+  },
+  handler: ({ weeks, report }) => {
+    const S = getState()
+    if (!S) return noState()
+    const out = buildExport(S, { weeks: weeks ?? EXPORT_DEFAULT, nameOf: digestName(S), lang: S.lang || 'en', report: report || 'html' })
+    return { sessions: out.sessions, sets: out.sets, markdown: out.text }
+  }
+}
+
 /** suggested_changes — the concrete routine changes the app would propose for its findings. */
 export const suggestedChanges = {
   name: 'suggested_changes',
@@ -466,7 +483,7 @@ export const suggestedChanges = {
 
 export const TOOLS = [
   listRoutines, getRoutine, getWeekPlan, listWorkouts, getWorkout, getBodyweight, estimate1rm, muscleBalance,
-  trainingAnalysis, suggestedChanges
+  trainingAnalysis, trainingExport, suggestedChanges
 ]
 
 function noState() {

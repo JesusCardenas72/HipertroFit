@@ -71,6 +71,16 @@ const stateFile = uid => path.join(DATA, 'state-' + uid.replace(/[^a-zA-Z0-9_-]/
 function readState(uid) {
   try { return JSON.parse(fs.readFileSync(stateFile(uid), 'utf8')); } catch { return null; }
 }
+// Revision of each account's saved state (bumped on every PUT /api/data), cached so a push
+// doesn't re-read the whole file just to compare one number. null = nothing saved yet.
+const stateRevs = new Map();
+function revOf(uid) {
+  if (!stateRevs.has(uid)) {
+    const S = readState(uid);
+    stateRevs.set(uid, S ? (S._rev || 0) : null);
+  }
+  return stateRevs.get(uid);
+}
 
 /* ---------- push notifications (Web Push / VAPID) ---------- */
 const vapidFile = path.join(DATA, 'vapid.json');
@@ -751,20 +761,32 @@ const routes = {
   'GET /api/data': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
-    try {
-      const state = JSON.parse(fs.readFileSync(stateFile(user.id), 'utf8'));
-      json(res, 200, { state });
-    } catch { json(res, 200, { state: null }); }
+    const state = readState(user.id);
+    if (state) { state._rev = state._rev || 0; stateRevs.set(user.id, state._rev); }
+    json(res, 200, { state });
   },
 
+  // Optimistic concurrency: a client sends the revision its copy is based on (`baseRev`, null
+  // when it never synced with this account). If another device saved since, nothing is written
+  // and the current state comes back with a 409 for the client to merge (lib/sync-merge.js) and
+  // retry. A body without `baseRev` (an older client) is still written as before.
   'PUT /api/data': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     const body = await readBody(req);
     if (!body.state || typeof body.state !== 'object') return json(res, 400, { error: 'state required' });
+    const cur = revOf(user.id);
+    if ('baseRev' in body && cur !== null && body.baseRev !== cur) {
+      const state = readState(user.id);
+      if (state) state._rev = cur;
+      return json(res, 409, { error: 'conflict', rev: cur, state });
+    }
     delete body.state.active;              // in-progress workouts stay device-local
+    const rev = (cur || 0) + 1;
+    body.state._rev = rev;
     atomicWrite(stateFile(user.id), JSON.stringify(body.state));
-    json(res, 200, { ok: true, ts: body.state._ts || null });
+    stateRevs.set(user.id, rev);
+    json(res, 200, { ok: true, ts: body.state._ts || null, rev });
   },
 
   'GET /api/ai/config': async (req, res) => {

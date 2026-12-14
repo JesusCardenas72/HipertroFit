@@ -1,0 +1,101 @@
+/* Plan ▸ microcycle builder (components/PlanBuilder.jsx). Built on the shared pieces: .card, .chip,
+   .lrow-i, the zoned volume bar (.zbar) and its legend swatches. */
+
+.pb{margin-bottom:18px}
+.pb .sec{margin:14px 0 8px}
+.pb-split{margin-bottom:2px}
+
+/* the strip of days */
+.pb-strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px;scroll-snap-type:x proximity}
+.pb-day{flex:none;width:78px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 7px;
+  border:0;border-radius:14px;background:var(--surface);box-shadow:var(--lift);color:var(--label);
+  scroll-snap-align:start;transition:transform .14s ease-out,box-shadow .18s ease-out}
+.pb-day:active{transform:scale(.98)}
+.pb-day .n{font-size:11px;color:var(--label-2);display:flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}
+.pb-day .n .rp{width:11px;height:11px}
+.pb-day .r{font-size:12px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-day .s{font-size:11px;color:var(--label-2);min-height:13px}
+.pb-day.sel{box-shadow:var(--lift),inset 0 0 0 1.5px var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--surface))}
+.pb-day.repeat{background:transparent;box-shadow:inset 0 0 0 1px var(--sep);border:1px dashed var(--label-3)}
+.pb-day.repeat.sel{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.pb-day.repeat .r,.pb-day.empty .r{color:var(--label-2);font-weight:500}
+.pb-day.empty{background:transparent;box-shadow:none;border:1px dashed var(--label-3)}
+.pb-day.add{background:transparent;box-shadow:none;border:1px dashed var(--acc);color:var(--acc);justify-content:center}
+.pb-day.add .r{color:var(--acc)}
+.pb-hint{margin:4px 0 12px}
+.pb-seed{gap:8px;flex-wrap:wrap;margin-bottom:14px}
+
+/* the block's volume: kept in view while the session below is edited */
+.pb-vol{margin-bottom:12px;padding-top:10px;padding-bottom:10px}
+.pb-vol-hd{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:0;color:var(--label);text-align:left}
+.pb-vol-hd .grow{display:flex;flex-direction:column;gap:1px}
+.pb-vol-hd .tt{font-weight:600}
+.pb-legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--label-2);margin:8px 0 6px}
+.pb-legend span{display:inline-flex;align-items:center;gap:5px}
+.pb-legend i{display:inline-block;width:16px;height:8px;border-radius:3px}
+.pb-legend i.plan{background:repeating-linear-gradient(-45deg,var(--label-3) 0 2px,transparent 2px 5px)}
+.pb-legend i.add{background:var(--blue)}
+.pb-legend i.zone.ok{background:color-mix(in srgb,var(--green) 28%,var(--surface-2))}
+.pb-rows{display:flex;flex-direction:column;gap:2px}
+.pb-row{display:grid;grid-template-columns:78px minmax(0,1fr) 76px;align-items:center;gap:8px;padding:4px 2px;border-radius:8px}
+.pb-row.sub{padding-left:10px;grid-template-columns:70px minmax(0,1fr) 76px}
+.pb-row.tap{cursor:pointer}
+.pb-row.tap:active{background:var(--surface-2)}
+.pb-row.moved{animation:pb-moved 1.2s ease-out}
+@keyframes pb-moved{0%{background:color-mix(in srgb,var(--acc) 26%,transparent)}100%{background:transparent}}
+.pb-row .nm{display:flex;align-items:center;gap:4px;min-width:0;font-size:13px}
+.pb-row .nm .vol-glyph{width:20px;height:20px;margin:0;order:0}
+.pb-row .nm .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-row .dl{font-size:11px;font-weight:600;color:var(--acc);flex:none}
+.pb-row .zbar{height:12px}
+.pb-row .fig{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;font-size:12px;font-variant-numeric:tabular-nums}
+.pb-row .fig .rng{color:var(--label-3);font-size:11px}
+.pb-row .fig b{font-weight:600}
+.pb-row .say{font-size:11px;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.pb-row .say .find{width:11px;height:11px}
+.pb .vol-group-h{display:block;font-size:11px;color:var(--label-2);margin:6px 0 0 4px}
+@media (prefers-reduced-motion:reduce){.pb-row.moved{animation:none}}
+
+/* the session */
+.pb-session-hd{gap:10px;margin-bottom:8px}
+.pb-session-hd .tt{font-weight:600}
+.pb-times{display:flex;align-items:center;gap:6px;color:var(--acc);margin:0 0 8px}
+.pb-times svg,.pb-times img{width:14px;height:14px;flex:none}
+.pb-ex{margin-bottom:10px}
+.pb-exr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:var(--hair) solid var(--sep)}
+.pb-exr .tt{font-size:14px;line-height:1.25}
+.pb-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.pb-chip{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--surface-2);color:var(--label)}
+.pb-chip.minor{background:transparent;box-shadow:inset 0 0 0 1px var(--sep);color:var(--label-2)}
+.pb-step{display:flex;align-items:center;gap:6px;flex:none}
+.pb-step .iconbtn{width:32px;height:32px}
+.pb-step .v{min-width:18px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.pb-ex-empty{padding:10px 0;border-top:var(--hair) solid var(--sep)}
+
+/* the day sheet */
+.pb-sheet .prog-add{display:flex;flex-wrap:wrap;gap:6px}
+.pb-sheet-actions{gap:8px;margin-top:16px;flex-wrap:wrap}
+
+/* Plan ▸ the routines outside the builder, folded under one header */
+.plan-loose-hd{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:6px 0;color:var(--label);text-align:left;margin-top:8px}
+.plan-loose-hd .grow{display:flex;flex-direction:column}
+
+/* the session's own strip of the block's volume, stuck to the top while its exercises are stepped */
+.pb-session{overflow:visible}
+.pb-mini{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:4px;margin:-4px -6px 10px;padding:6px;
+  border-radius:12px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.pb-pill{position:relative;display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border:0;border-radius:8px;
+  font-size:11px;color:var(--label);background:var(--surface-2);font-variant-numeric:tabular-nums}
+.pb-pill b{font-weight:600}
+.pb-pill .gap{font-weight:600;display:inline-flex}
+.pb-pill .gap svg,.pb-pill .gap img{width:11px;height:11px}
+.pb-pill.low{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--orange) 55%,transparent)}
+.pb-pill.low .gap{color:var(--orange)}
+.pb-pill.ok .gap{color:var(--green)}
+.pb-pill.high{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 60%,transparent)}
+.pb-pill.high .gap{color:var(--red)}
+.pb-pill .dl{position:absolute;top:-9px;right:-2px;font-size:10px;font-weight:700;color:var(--acc);
+  background:var(--surface);border-radius:6px;padding:0 3px;animation:pb-dl 1.4s ease-out forwards}
+.pb-pill.moved{animation:pb-moved 1.2s ease-out}
+@keyframes pb-dl{0%{opacity:0;transform:translateY(4px)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.pb-pill.moved,.pb-pill .dl{animation:none}}

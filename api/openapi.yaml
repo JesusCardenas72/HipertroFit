@@ -475,8 +475,9 @@ paths:
       summary: Pull the account's app state
       description: >-
         Returns the caller's entire app state as one JSON blob, or `{"state": null}`
-        if nothing has been synced yet. Sync conflict resolution happens client-side
-        (last-writer-wins by the client-set `_ts` timestamp).
+        if nothing has been synced yet. The state carries `_rev`, the revision the
+        server stamped on it; clients send it back as `baseRev` on the next push.
+        Conflicts are merged client-side (frontend/src/lib/sync-merge.js).
       responses:
         '200':
           description: The stored state, or null.
@@ -498,6 +499,9 @@ paths:
         Replaces the stored state wholesale (atomic write; there is no merge on the
         server). The `active` field — an in-progress workout — is stripped before
         saving: a running session belongs to the device running it. Body limit 5 MiB.
+        With `baseRev`, the write only happens if it matches the stored revision;
+        otherwise the server answers 409 with the current state for the client to
+        merge and retry. Without `baseRev` (older clients) it is written unconditionally.
       requestBody:
         required: true
         content:
@@ -507,6 +511,9 @@ paths:
               required: [state]
               properties:
                 state: { $ref: '#/components/schemas/State' }
+                baseRev:
+                  oneOf: [{ type: integer }, { type: 'null' }]
+                  description: Revision the pushed state is based on; null if this device never synced.
       responses:
         '200':
           description: Saved.
@@ -519,6 +526,20 @@ paths:
                   ts:
                     oneOf: [{ type: number }, { type: 'null' }]
                     description: Echo of the pushed state's `_ts`, if present.
+                  rev: { type: integer, description: New revision of the stored state. }
+        '409':
+          description: Another device saved since `baseRev`; nothing was written.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string, const: conflict }
+                  rev: { type: integer }
+                  state:
+                    oneOf:
+                      - $ref: '#/components/schemas/State'
+                      - type: 'null'
         '400':
           description: '`state` missing or not an object.'
           content:

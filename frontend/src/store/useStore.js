@@ -9,6 +9,7 @@ import { guestAllowed } from '../lib/guest.js'
 import { MOBILE, initReminderSync, nativeLoad, nativeSave, syncReminder, writeAutoBackup } from '../lib/mobile.js'
 import { loadRemote, chooseLocal, forgetRemote, connect } from '../lib/remote.js'
 import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/coach-device.js'
+import { changedSince, fingerprint, mergeState } from '../lib/sync-merge.js'
 
 const KEY = 'gym_state_v1'
 export const DEF = {
@@ -111,19 +112,52 @@ function loadState() {
 
 const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length)
 
-// Decide whether a pulled account state may replace the local saved state. A local active workout
-// is deliberately carried forward: the server stores completed/saved state, while the in-progress
-// session belongs to the device that is currently running it.
-export function restoredStateFor(local, remote, dirty = false) {
-  if (!remote || (hasData(local) && (dirty || (remote._ts || 0) < (local._ts || 0)))) return null
-  const next = Object.assign(clone(DEF), remote)
-  if (local.active) next.active = local.active
-  return next
+// Fingerprint of the state this device last agreed on with the server (lib/sync-merge.js), per
+// account: what a pull or a rejected push merges against, so neither device's changes are lost.
+const BASE_KEY = 'gym_sync_base'
+function loadBase(uid) {
+  try {
+    const b = JSON.parse(localStorage.getItem(BASE_KEY))
+    return b && uid && b.uid === uid ? b : null
+  } catch { return null }
 }
+function saveBase(uid, fp) {
+  try { localStorage.setItem(BASE_KEY, JSON.stringify({ uid, ...fp })) } catch { /* quota — next sync merges without it */ }
+}
+
+// The server's copy overlaid on the defaults, the way every loaded state is, with its revision
+// taken out (it lives in the base, not in the app state).
+function normalizeRemote(remote) {
+  const R = Object.assign(clone(DEF), remote)
+  const rev = R._rev || 0
+  delete R._rev
+  delete R.active
+  return { R, rev }
+}
+
+// What a device should hold after seeing the server's state: the server's copy outright if this
+// device has nothing of its own since the last sync, otherwise both merged. The local in-progress
+// workout is always carried over — it belongs to the device running it.
+export function reconcile(local, remote, base) {
+  const { R, rev } = normalizeRemote(remote)
+  const next = !hasData(local) || (base && !changedSince(local, base))
+    ? Object.assign(R, { active: local.active ?? null })
+    : Object.assign(clone(DEF), mergeState(local, R, base))
+  return { next, baseFp: fingerprint(R, rev) }
+}
+
+const sameData = (a, b) => !changedSince(a, fingerprint(b)) && (a.active ?? null) === (b.active ?? null)
 
 export const useStore = create((set, get) => {
   let pushTm = null
   let saveTm = null
+  // Push and pull never run interleaved: each reads and rewrites the sync base.
+  let syncChain = Promise.resolve()
+  const serial = fn => {
+    const run = syncChain.then(fn)
+    syncChain = run.catch(() => {})
+    return run
+  }
 
   initReminderSync(() => get().S)
 
@@ -190,11 +224,69 @@ export const useStore = create((set, get) => {
     }
   })
 
+  // Fold the server's copy into the local state and remember it as the new sync base.
+  const adoptRemote = (remote, base) => {
+    const S = get().S
+    const { next, baseFp } = reconcile(S, remote, base)
+    if (!sameData(next, S)) persist(next, false)
+    saveBase(get().user?.id, baseFp)
+  }
+
+  const pushNow = async () => {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const user = get().user
+      if (!user) return
+      const S = get().S
+      const base = loadBase(user.id)
+      try {
+        const r = await api('/api/data', { method: 'PUT', body: JSON.stringify({ state: S, baseRev: base ? base.rev : null }) })
+        saveBase(user.id, fingerprint(S, r && typeof r.rev === 'number' ? r.rev : 0))
+        localStorage.removeItem('gym_dirty')
+        return
+      } catch (e) {
+        if (e.status === 409 && e.data && 'state' in e.data) {
+          if (e.data.state) adoptRemote(e.data.state, base)
+          else saveBase(user.id, { rev: e.data.rev ?? 0, keys: {} })
+          continue
+        }
+        localStorage.setItem('gym_dirty', '1')
+        return
+      }
+    }
+    localStorage.setItem('gym_dirty', '1')
+  }
+
+  // Keep a signed-in device current with what the others save: pull whenever the app comes back
+  // to the foreground (tab shown, window focused, native app resumed) and every minute while it is
+  // on screen. Cheap when nothing changed — same revision, nothing merged. Started once, by boot().
+  let autoSyncOn = false
+  let lastPull = 0
+  const startAutoSync = () => {
+    if (autoSyncOn) return
+    autoSyncOn = true
+    const maybePull = (minGap) => {
+      if (document.visibilityState === 'hidden' || !get().user) return
+      if (Date.now() - lastPull < minGap) return
+      lastPull = Date.now()
+      get().pullState()
+    }
+    document.addEventListener('visibilitychange', () => maybePull(5000))
+    window.addEventListener('focus', () => maybePull(5000))
+    window.addEventListener('online', () => maybePull(0))
+    setInterval(() => maybePull(55000), 60000)
+    if (MOBILE) {
+      import('@capacitor/app').then(({ App }) => {
+        App.addListener('appStateChange', ({ isActive }) => { if (isActive) maybePull(5000) })
+      }).catch(() => {})
+    }
+  }
+
   // Everything a sign-out leaves behind on this device, whichever way it was triggered.
   const clearLocalSession = () => {
     get().setUser(null)
     localStorage.removeItem('gym_guest')
     localStorage.removeItem('gym_dirty')
+    localStorage.removeItem(BASE_KEY)
     localStorage.removeItem(KEY)
     persist(clone(DEF), false)
   }
@@ -268,22 +360,29 @@ export const useStore = create((set, get) => {
       set({ user: u })
     },
 
-    async pushState() {
-      if (!get().user) return
+    // Never throws: offline, the change stays local, flagged gym_dirty, and goes up on the next
+    // push or pull. A 409 means another device saved first — merge its copy in and try again.
+    pushState() {
+      if (!get().user) return Promise.resolve()
       clearTimeout(pushTm)
-      try { await api('/api/data', { method: 'PUT', body: JSON.stringify({ state: get().S }) }); localStorage.removeItem('gym_dirty') }
-      catch (e) { localStorage.setItem('gym_dirty', '1') }
+      pushTm = null
+      return serial(() => pushNow())
     },
-    async pullState() {
-      try {
-        const { state } = await api('/api/data')
-        const S = get().S
-        const dirty = localStorage.getItem('gym_dirty') === '1'
-        const restored = restoredStateFor(S, state, dirty)
-        if (restored) {
-          persist(restored, false)
-        } else if (hasData(S)) { await get().pushState() }
-      } catch (e) { /* offline — keep local */ }
+    // Fetch the account's state and fold it into this device's (lib/sync-merge.js), then push
+    // whatever this device still has that the server doesn't.
+    pullState() {
+      return serial(async () => {
+        let state
+        try { ({ state } = await api('/api/data')) } catch (e) { return }   // offline — keep local
+        const uid = get().user?.id
+        const base = loadBase(uid)
+        if (state) {
+          // Same revision we last synced (and a server that versions at all): nothing new there.
+          const rev = state._rev || 0
+          if (!base || !rev || base.rev !== rev) adoptRemote(state, base)
+        } else if (!hasData(get().S)) return
+        if (changedSince(get().S, loadBase(uid))) await pushNow()
+      })
     },
 
     async signOut() {
@@ -356,6 +455,7 @@ export const useStore = create((set, get) => {
             else get().setUser(remote.user)   // offline — keep going from the last-synced local copy
           }
           syncReminder(get().S)
+          startAutoSync()
           set({ ready: true })
           return
         }
@@ -368,6 +468,7 @@ export const useStore = create((set, get) => {
         }
         get().setGuest(true)
         syncReminder(get().S)
+        startAutoSync()   // idle until "connect to my server" signs this device in
         // Only a genuinely first launch — nothing chosen yet and nothing to lose either — offers
         // the choice. Picking local (even with no data yet) persists that choice below and this
         // never asks again.
@@ -390,6 +491,7 @@ export const useStore = create((set, get) => {
       // an unreachable server must not be allowed to lock anyone out (#42).
       const cfg = await get().loadConfig()
       if (!guestAllowed(cfg)) get().setGuest(false)
+      startAutoSync()
       try {
         const me = await api('/api/me')
         get().setUser(me.user)
