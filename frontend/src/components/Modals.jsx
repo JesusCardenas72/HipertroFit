@@ -1,10 +1,51 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useUI } from '../store/useUI.js'
+
+// A closed sheet leaves the DOM at once (callers and tests rely on that), so its way out is
+// played by a copy: an inert snapshot of the sheet and/or its backdrop that slides down or
+// fades, then removes itself. The copy is dropped straight away when no CSS animation runs on
+// it (reduced motion, or a DOM without animations), so it never lingers.
+const EXIT_ANIMS = new Set(['ghost-fade', 'sheetdown', 'popout'])
+function playExit(wrap, scroller, { backdrop, panel }) {
+  if (!wrap || (!backdrop && !panel)) return
+  const copy = wrap.cloneNode(true)
+  if (!backdrop) copy.querySelector(':scope > .mback')?.remove()
+  if (!panel) copy.querySelector(':scope > .sheet, :scope > .center')?.remove()
+  const ghost = document.createElement('div')
+  ghost.className = 'sheet-ghost'
+  ghost.setAttribute('aria-hidden', 'true')
+  ghost.inert = true
+  ghost.appendChild(copy)
+  document.body.appendChild(ghost)
+  const sheetCopy = copy.querySelector(':scope > .sheet')
+  if (sheetCopy && scroller) sheetCopy.scrollTop = scroller.scrollTop
+  // only the exit animations count: anything still looping inside the copied content (a
+  // pulsing dot, a spinner) must not keep the invisible copy around
+  const anims = typeof ghost.getAnimations === 'function'
+    ? ghost.getAnimations({ subtree: true }).filter(a => EXIT_ANIMS.has(a.animationName))
+    : []
+  if (!anims.length) { ghost.remove(); return }
+  Promise.all(anims.map(a => a.finished)).catch(() => {}).finally(() => ghost.remove())
+  // a page sent to the background mid-close stops its animations; never leave the copy behind
+  setTimeout(() => ghost.remove(), 600)
+}
 
 // One bottom sheet (or centered dialog) with swipe-to-dismiss.
 function Sheet({ sheet }) {
   const closeSheet = useUI(s => s.closeSheet)
   const ref = useRef(null)
+  const wrapRef = useRef(null)
+  const swiped = useRef(false)
+  // Layout cleanup runs before React detaches the DOM, so the sheet can still be copied here.
+  // The backdrop only fades when no sheet is left under it; a swipe has already carried the
+  // panel off-screen, so then only the backdrop is played out.
+  // A sheet still in the store is not closing (StrictMode's test unmount, a re-key): no exit.
+  useLayoutEffect(() => () => {
+    const open = useUI.getState().sheets
+    if (open.some(x => x.id === sheet.id)) return
+    const backdrop = open.length === 0
+    playExit(wrapRef.current, ref.current, { backdrop, panel: !swiped.current })
+  }, [])
   // startY null = no gesture. axis stays null until the finger has travelled far enough to
   // tell a vertical pull from a sideways scroll; 'x' hands the gesture to whatever scrolls
   // horizontally under it (chip strips, heatmap) and the sheet stays put.
@@ -57,7 +98,7 @@ function Sheet({ sheet }) {
     el.style.transition = 'transform .2s'
     // a long pull, or a short but fast flick, dismisses
     const flick = d.delta > 30 && d.vy > 0.6
-    if ((d.delta > 90 || flick) && !sheet.locked) { el.style.transform = 'translateY(110%)'; setTimeout(() => closeSheet(sheet.id), 180) }
+    if ((d.delta > 90 || flick) && !sheet.locked) { swiped.current = true; el.style.transform = 'translateY(110%)'; setTimeout(() => closeSheet(sheet.id), 180) }
     else el.style.transform = ''
     drag.current = idle()
   }
@@ -81,14 +122,14 @@ function Sheet({ sheet }) {
   const close = () => closeSheet(sheet.id)
   if (sheet.kind === 'center') {
     return (
-      <div>
+      <div ref={wrapRef}>
         <div className="mback" onClick={() => { if (!sheet.locked) close() }} />
         <div className="center">{sheet.render(close)}</div>
       </div>
     )
   }
   return (
-    <div>
+    <div ref={wrapRef}>
       <div className="mback" onClick={() => { if (!sheet.locked) close() }} />
       <div className={'sheet' + (sheet.className ? ' ' + sheet.className : '')} ref={ref} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}>

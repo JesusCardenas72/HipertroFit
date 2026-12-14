@@ -292,3 +292,45 @@ describe('Modals drag axis lock and dismiss', () => {
     expect(mocks.state.sheets).toHaveLength(1)
   })
 })
+
+describe('Modals sheet exit', () => {
+  const ghosts = () => document.body.querySelectorAll('.sheet-ghost')
+
+  it('plays a closed sheet out on a copy that is gone once its animation ends', async () => {
+    let finish
+    const finished = new Promise(resolve => { finish = resolve })
+    dom.HTMLElement.prototype.getAnimations = function () { return this.className === 'sheet-ghost' ? [{ animationName: 'sheetdown', finished }, { animationName: 'ping', finished: new Promise(() => {}) }] : [] }
+
+    await setSheets([sheet('one', { render: () => React.createElement('p', null, 'hello') })])
+    await setSheets([])
+
+    expect(container.querySelector('.sheet')).toBeNull()
+    expect(ghosts()).toHaveLength(1)
+    const ghost = ghosts()[0]
+    expect(ghost.getAttribute('aria-hidden')).toBe('true')
+    expect(ghost.querySelector('.sheet p').textContent).toBe('hello')
+    expect(ghost.querySelector('.mback')).not.toBeNull()
+
+    await act(async () => { finish(); await finished })
+    expect(ghosts()).toHaveLength(0)
+    delete dom.HTMLElement.prototype.getAnimations
+  })
+
+  it('leaves no copy behind when nothing animates (reduced motion)', async () => {
+    dom.HTMLElement.prototype.getAnimations = () => []
+    await setSheets([sheet('one')])
+    await setSheets([])
+    expect(ghosts()).toHaveLength(0)
+    delete dom.HTMLElement.prototype.getAnimations
+  })
+
+  it('keeps the backdrop off the copy while another sheet stays open', async () => {
+    dom.HTMLElement.prototype.getAnimations = function () { return this.className === 'sheet-ghost' ? [{ animationName: 'sheetdown', finished: new Promise(() => {}) }] : [] }
+    await setSheets([sheet('one'), sheet('two')])
+    await setSheets([sheet('one')])
+    expect(ghosts()).toHaveLength(1)
+    expect(ghosts()[0].querySelector('.mback')).toBeNull()
+    expect(ghosts()[0].querySelector('.sheet')).not.toBeNull()
+    delete dom.HTMLElement.prototype.getAnimations
+  })
+})
