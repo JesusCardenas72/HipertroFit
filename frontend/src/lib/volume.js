@@ -21,7 +21,7 @@
 // quads + glutes + hamstrings stacked. Secondary muscles still earn partial credit (the
 // 0.4 weight from musclesOf), which is the usual way fractional volume is counted.
 
-import { cycleWorkouts, cycleStrip, workoutDaysOver, microcycleLen, isExtra, trainingSteps } from './microcycle.js'
+import { cycleWorkouts, cycleStrip, workoutDaysOver, microcycleLen, isExtra, trainingSteps, strategyOf } from './microcycle.js'
 import { REST } from './program.js'
 import { volumeMusclesOf, LATS, REAR_DELTS } from './muscles.js'
 import { EXIDX } from './exercises.js'
@@ -299,6 +299,43 @@ export function plannedVolume(S) {
   let total = 0
   for (let i = 0; i < len; i++) total += creditRoutine(groups, byId(steps[i % steps.length]))
   return { groups, rated: total, unrated: 0, total, sessions: len }
+}
+
+/**
+ * Where one session leaves the block's plan, read live while it is designed (Plan ▸ microcycle
+ * builder). The block is counted the way plannedVolume counts it — its sessions taken from the
+ * sequence in order, wrapping around — and split per group into what the other slots plan
+ * (`others`) and what the slots of this routine plan (`mine`: each of its sets counted once per slot
+ * it fills, `times`). Each row says, for the plan as a whole (`total`), the whole sets it still lacks
+ * for its minimum (`remaining`) or puts past its optimal maximum (`excess`), rounded up like
+ * minimumGaps. `inRange` counts the groups inside their band. Without a routine every slot is
+ * `others`.
+ */
+export function planBalance(S, routineId = null) {
+  const others = {}, mine = {}
+  for (const g of VOLUME_GROUPS) { others[g.key] = 0; mine[g.key] = 0 }
+  const routines = (S && S.routines) || []
+  const steps = trainingSteps(S && S.program)
+  const len = !steps.length ? 0 : strategyOf(S) === 'custom' ? steps.length : microcycleLen(S)
+  let times = 0
+  for (let i = 0; i < len; i++) {
+    const id = steps[i % steps.length]
+    const own = routineId && id === routineId
+    if (own) times++
+    creditRoutine(own ? mine : others, routines.find(r => r.id === id))
+  }
+  const rows = VOLUME_GROUPS.map(g => {
+    const band = targetOf(g)
+    const o = round1(others[g.key]), m = round1(mine[g.key])
+    const total = round1(others[g.key] + mine[g.key])
+    return {
+      key: g.key, name: g.name, short: g.short, parent: g.parent, muscles: g.muscles, band,
+      others: o, mine: m, total, status: volumeStatus(total, band),
+      remaining: Math.max(0, Math.ceil(round1(band.min - total))),
+      excess: Math.max(0, Math.ceil(round1(total - band.max))),
+    }
+  })
+  return { rows, times, sessions: len, inRange: rows.filter(r => r.status === 'ok').length }
 }
 
 /**

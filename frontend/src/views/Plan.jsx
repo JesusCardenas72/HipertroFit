@@ -9,6 +9,8 @@ import { pausedFor } from '../lib/paused-workout.js'
 import { dropRoutine, groupRoutines, planDropIntent, planRows, toggleFolder } from '../lib/folders.js'
 import Icon from '../components/Icon.jsx'
 import MicrocycleActions from '../components/MicrocycleActions.jsx'
+import PlanBuilder from '../components/PlanBuilder.jsx'
+import { usePersistedToggle } from '../lib/use-persisted-toggle.js'
 
 import { Button } from '../components/ui.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
@@ -37,7 +39,9 @@ const SECTION_DRAG = {
   row: '[data-plan-section]', handle: '[data-plan-section-hd]', place: sectionDropIntent, fold: true,
 }
 
-function usePlanReorder(rows, onDrop, cfg = ROUTINE_DRAG) {
+// `mounted` re-attaches everything when the list itself appears (the Plan's loose routines mount
+// only while unfolded).
+function usePlanReorder(rows, onDrop, cfg = ROUTINE_DRAG, mounted = true) {
   const listRef = useRef(null)
   const engineRef = useRef(null)
   const gestureRef = useRef(null)
@@ -68,7 +72,7 @@ function usePlanReorder(rows, onDrop, cfg = ROUTINE_DRAG) {
       engineRef.current.list = list
     }
     engineRef.current.relayout()
-  }, [hasRows, entries])
+  }, [hasRows, entries, mounted])
 
   useEffect(() => {
     const list = listRef.current
@@ -76,7 +80,7 @@ function usePlanReorder(rows, onDrop, cfg = ROUTINE_DRAG) {
     const ro = new ResizeObserver(() => { if (!gestureRef.current?.active) engineRef.current?.relayout() })
     ro.observe(list)
     return () => ro.disconnect()
-  }, [hasRows])
+  }, [hasRows, mounted])
 
   useEffect(() => () => { engineRef.current?.destroy(); engineRef.current = null }, [])
 
@@ -304,7 +308,7 @@ function usePlanReorder(rows, onDrop, cfg = ROUTINE_DRAG) {
       list.removeEventListener('dragstart', onDragStart)
       window.removeEventListener('blur', cancelActive)
     }
-  }, [hasRows, entries])
+  }, [hasRows, entries, mounted])
 
   const onClickCapture = event => {
     if (!suppressClickRef.current) return
@@ -319,6 +323,9 @@ export default function Plan() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
+  // Everything that is not the builder — the routines with their folders, the calendar sequence and
+  // the generator — folds under one header, out of the way until it is wanted.
+  const [looseOpen, toggleLoose] = usePersistedToggle('plan_loose_open', false)
 
   const addRoutine = () => {
     const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [] }
@@ -334,13 +341,13 @@ export default function Plan() {
     if (!dropRoutine(dry, id, intent)) return
     update(s => { dropRoutine(s, id, intent) })
   }
-  const reorder = usePlanReorder(rows, drop)
+  const reorder = usePlanReorder(rows, drop, ROUTINE_DRAG, looseOpen)
   const sectionOrder = planSectionOrder(S)
   const sectionRows = useMemo(() => sectionOrder.map(id => ({ kind: 'section', id })), [sectionOrder.join()])
   const stack = usePlanReorder(sectionRows, (id, intent) => {
     // Tried on a copy first, like a routine's drop.
     if (moveSection({ planSections: S.planSections }, id, intent.slot)) update(s => { moveSection(s, id, intent.slot) })
-  }, SECTION_DRAG)
+  }, SECTION_DRAG, looseOpen)
   const rowProps = (kind, id) => {
     const i = rowAt.get(kind + ':' + id)
     return [(reorder.drag?.index === i ? ' is-dragging' : '') + (reorder.drag?.join === i ? ' magnet' : ''),
@@ -422,12 +429,21 @@ export default function Plan() {
       <button className="iconbtn" onClick={planToolsSheet} aria-label={t('Share your plan')} title={t('Share your plan')}><Icon name="upload" /></button>
     </div>
     <MicrocycleActions />
-    {/* A folded section stays mounted, only hidden: the lists inside keep their drag gestures. */}
+    <PlanBuilder />
+    <button type="button" className="plan-loose-hd" aria-expanded={looseOpen} onClick={toggleLoose}>
+      <span className="grow"><h4 className="sec" style={{ margin: 0 }}>{t('Loose routines')}</h4>
+        <span className="small muted">{t('Folders, day sequence, calendar and plan generator')}</span></span>
+      <Icon name={looseOpen ? 'chevronUp' : 'chevronDown'} className="chev" />
+    </button>
+    {/* Mounted only while unfolded, so its springs measure rows that are drawn. Inside, a folded
+        section stays mounted, only hidden: the lists inside keep their drag gestures. */}
+    {looseOpen && <div>
     <ProgramSheet layout={(programming, sequence) => <div ref={stack.listRef} onClickCapture={stack.onClickCapture}
       className={'plan-stack' + (stack.drag ? ' is-reordering' : '')}>
       {sectionOrder.map((id, i) => {
         const { title, actions, body } = {
-          programming: { title: t('Programming'), body: <>{generatePlanRow}{programming}</> },
+          // The planned volume lives in the builder above; here only the generator is left.
+          programming: { title: t('Programming'), body: generatePlanRow },
           sequence: { title: t('Sequence'), body: sequence },
           routines: { title: t('Routines'), actions: routineActions, body: routinesBody },
         }[id]
@@ -445,5 +461,6 @@ export default function Plan() {
       })}
       {stack.drag && <div className="routine-drop-indicator" aria-hidden="true" style={{ top: `${stack.drag.indicatorTop}px` }} />}
     </div>} />
+    </div>}
   </>
 }

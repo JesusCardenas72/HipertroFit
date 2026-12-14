@@ -362,7 +362,7 @@ function ExercisePicker({ onPick, close, ctx }) {
   const [q, setQ] = useState('')
   const [scope, setScope] = useState('')    // '' = all, 'in' = favourites, 'out' = the rest
   const [db, setDb] = useState(APP_DB)      // APP_DB, ALL_DB or a SUPPLEMENT_SOURCES id
-  const [bp, setBp] = useState('')          // '' = all body parts
+  const [bp, setBp] = useState(ctx?.bp || '') // '' = all body parts; the plan builder opens on a group's
   const [eq, setEq] = useState('')          // '' = any equipment
   const [showAll, setShowAll] = useState(false)
   const [filtersOpen, toggleFilters] = usePersistedToggle('picker_filters_open', true)
