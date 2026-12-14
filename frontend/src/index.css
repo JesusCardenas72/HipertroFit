@@ -1402,6 +1402,7 @@ h4.sec{
 .prog-seq.is-reordering .prog-step:not(.is-dragging){opacity:.8}
 .prog-add{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
 .prog-group{width:100%;margin-bottom:4px}
+.prog-saved-h{margin-top:14px}
 .prog-group-name{display:flex;align-items:center;gap:6px;width:100%;min-height:32px;text-align:left;font-size:calc(12px * var(--fs));color:var(--label-3);margin:4px 0 6px}
 .prog-group-name .icn{font-size:14px}
 .prog-add .chip{display:inline-flex;align-items:center;gap:5px}

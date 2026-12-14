@@ -3,7 +3,8 @@ import { t } from '../lib/i18n.js'
 import { todayISO, mondayOf, DAYS, fmtDate } from '../lib/format.js'
 import { effectiveRoutine, nextSessionRoutine } from '../lib/history.js'
 import { sequenceDays } from '../lib/sequence-days.js'
-import { cyclePosition, strategyOf, isExtra, STRATEGIES, cycleEndOf } from '../lib/microcycle.js'
+import { cyclePosition, isExtra, cycleEndOf } from '../lib/microcycle.js'
+import { splitOf, splitLabel } from '../lib/plan-builder.js'
 import { rirGoalOf } from '../lib/mesocycle.js'
 import { goalLabel } from '../lib/effort.js'
 import { mesoState, acceptDeload, postponeDeload, isDeloadWorkout, carriedBase, DELOAD_AFTER, DELOAD_MAX } from '../lib/mesocycle.js'
@@ -18,7 +19,6 @@ import { glyphOf } from '../lib/glyphs.js'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
 
-const STRATEGY_NAME = Object.fromEntries(STRATEGIES.map(s => [s.key, s.name]))
 
 // The microcycle as the home screen's unit of time, in place of the calendar week.
 //
@@ -101,7 +101,7 @@ export default function MicrocycleCard() {
     <div className="row between" style={{ marginBottom: 8, flexWrap: 'nowrap', alignItems: 'center' }}>
       <div className="row" style={{ gap: 7, minWidth: 0, flex: '1 1 auto', flexWrap: 'nowrap' }}>
         <div className="small muted" style={{ fontWeight: 500, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...(meso.deload ? { color: 'var(--deload)' } : {}) }}>
-          {t('Microcycle')} #{meso.number} · {t(STRATEGY_NAME[strategyOf(S)] || 'Custom')}
+          {t('Microcycle')} #{meso.number} · {splitLabel(S, splitOf(S), t)}
         </div>
         {rirGoalOf(S) != null && <span className="chip nocap" style={{ flex: 'none', padding: '1px 8px', fontSize: 11 }}
           title={t('Target effort this microcycle')} data-testid="rir-goal">{t('Target')} {goalLabel(S, rirGoalOf(S))}</span>}
