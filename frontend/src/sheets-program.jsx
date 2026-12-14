@@ -55,7 +55,7 @@ export function ProgramSheet({ close = () => {}, layout }) {
   // One date for both jobs: where the calendar projection starts drawing, and where the
   // session count starts counting. "The start of a microcycle" is exactly that day.
   const setAnchor = v => { if (v) mut(p => { p.anchor = v; p.cycleStart = v }) }
-  const setStrategy = v => mut(p => { p.strategy = v })
+  const setStrategy = v => mut(p => { p.strategy = v; p.split = v })
   const setMicro = n => update(s => { s.microcycleSessions = Math.max(1, Math.round(n) || 1) })
   // Switching keeps each layout's own sequence and anchor, so going back restores the cycle.
   // A weekday program is seven steps taken from the weekly plan, anchored on this week's Monday.
@@ -202,7 +202,9 @@ export function ProgramSheet({ close = () => {}, layout }) {
       </div>}
     </div> :<div className="empty small" style={{ padding: '10px 0' }}>{t('Add routines and rest days below to build the sequence.')}</div>}
 
-    {/* Routines grouped under their folders when there are any; loose ones follow. */}
+    {/* Every saved session, any split's, to put on a day: under its folder when filed in one, the
+        loose ones last under "No folder". */}
+    {st.routines.length > 0 && <h4 className="sec prog-saved-h">{t('Saved sessions')} · {st.routines.length}</h4>}
     <div className="prog-add">
       {folderGroups.map(({ folder, routines }) => <div key={folder.id} className="prog-group">
         <button type="button" className="prog-group-name" aria-expanded={!folder.seqClosed}
@@ -212,7 +214,10 @@ export function ProgramSheet({ close = () => {}, layout }) {
         </button>
         {!folder.seqClosed && <div className="prog-add">{routines.map(addChip)}</div>}
       </div>)}
-      {loose.map(addChip)}
+      {folderGroups.length > 0 && loose.length > 0 ? <div className="prog-group">
+        <div className="prog-group-name"><Icon name="folder" /><span className="grow">{t('No folder')}</span></div>
+        <div className="prog-add">{loose.map(addChip)}</div>
+      </div> : loose.map(addChip)}
       {mode !== SEQ_WEEK && <button className="chip" onClick={() => addStep(REST)}><Icon name="moon" />{t('Rest')}</button>}
     </div>
     </>
@@ -261,4 +266,5 @@ export function ProgramSheet({ close = () => {}, layout }) {
     {sequence}
   </>
 }
-export const programSheet = () => ui().openSheet(close => <ProgramSheet close={close} />)
+export const programSheet = () => ui().openSheet(close => <ProgramSheet close={close} />)
+

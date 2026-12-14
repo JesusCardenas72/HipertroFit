@@ -26,6 +26,9 @@ export const DEF = {
   // Plan ▸ Routines folders ({ id, name, open }); a routine is filed by `routine.folder`. Purely a
   // view — schedules keep pointing at routine ids. See lib/folders.js.
   folders: [],
+  // Plan ▸ the user's own splits ({ id, name, days }), each day a session kind or a name of its
+  // own. See lib/plan-builder.js.
+  splits: [],
   // Calendar programming: a repeating microcycle laid out as an ordered sequence of days
   // (routine ids and 'rest'), anchored to a start date. null = use the weekly plan (S.week).
   // See lib/program.js. `strategy` (full-body / upper-lower / ppl / custom) sizes the block
