@@ -3,7 +3,7 @@
 // the drum's front chamber, plus the rest sheets. Split out of Workout.jsx, which keeps the
 // session screen itself (ActiveWorkout) and re-exports what was public here.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr, muscleTagsOf } from '../lib/exercises.js'
@@ -21,8 +21,6 @@ import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField, Segmented, SelectRow, SelectSheet } from '../components/ui.jsx'
 import { loadScaleFor } from '../lib/progression.js'
 import { ladderOf, stepLoad, snapLoad, stepOf } from '../lib/load-scale.js'
-import { progressionGuidance } from '../lib/progression-copy.js'
-import { whyText } from '../components/NextTime.jsx'
 import { doubleProgressStatus } from '../lib/double-progress.js'
 import { DoubleProgressMeter } from '../components/DoubleProgress.jsx'
 import { isWarmupRow, isDropSet, isRestPauseSet, dropsOf, clustersOf, addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps } from '../lib/workout-model.js'
@@ -30,10 +28,61 @@ import { setKindOf, dropCutPct, wheelValues, DROP_PCT } from '../lib/set-kind.js
 import Wheel from '../components/Wheel.jsx'
 import { exerciseProgressSheet } from '../components/ExerciseProgress.jsx'
 import { PlatesLine } from '../components/Plates.jsx'
-import { workIndexOf, referenceSet, suggestionFor, targetFor, overloadOf, overloadTargetFor, extraSetsWanted, topWeight } from '../lib/set-reference.js'
-import { repRangeFor } from '../lib/exercise-class.js'
+import { workIndexOf, referenceSet, suggestionFor, targetFor, overloadOf, extraSetsWanted, topWeight } from '../lib/set-reference.js'
+import { exerciseRecap } from '../lib/exercise-recap.js'
 import { rowOffset, rowArmed } from '../lib/swipe.js'
 
+
+/* ---------- the exercise's record and last three sessions, on one line under its name ---------- */
+// Read left to right, oldest to newest, so the last value is last time. A set logged with its
+// effort carries it straight after: "60×8.RIR1" (or ".RPE8"), the shortest form that still says it.
+// It always fits on its one line: on a narrow screen the type shrinks just enough (fitLine).
+function RecapLine({ S, entry, cfg }) {
+  const { record, recent } = exerciseRecap(S, entry.id, cfg)
+  const box = useRef(null)
+  useFitLine(box, record ? recapKey(record, recent) : '')
+  if (!record) return null
+  const lbl = x => recapLabel(entry.id, x.set, cfg)
+  const when = x => fmtDate(x.d, true)
+  const chrono = recent.slice().reverse()
+  const full = t('Best:') + ' ' + lbl(record) + ' (' + when(record) + ') · ' +
+    chrono.map(x => lbl(x) + ' (' + when(x) + ')').join(', ')
+  return <div ref={box} className="exrecap" data-testid="ex-recap" title={full} aria-label={full}>
+    <span className="exrecap-pr"><Icon name="trophy" />{lbl(record)}</span>
+    <span className="exrecap-sep" aria-hidden="true">|</span>
+    <Icon name="history" className="exrecap-ic" />
+    {chrono.map((x, i) => <span key={x.d + i} className="exrecap-v">{i > 0 && <span className="exrecap-dot">·</span>}{lbl(x)}</span>)}
+  </div>
+}
+const recapKey = (record, recent) => [record, ...recent].map(x => x.d + ':' + (x.set.w || 0) + 'x' + (x.set.r || 0) + (x.set.rir ?? x.set.rpe ?? '')).join('|')
+// Shrinks a one-line box's type until its content fits its width — never below 60% of the CSS
+// size, nor grows past it — and again whenever the box is resized (rotation, UI scale, panes).
+// The CSS size is the one to start from each time, so a box that gets wider gets its type back.
+const FIT_MIN = 0.6
+function useFitLine(ref, key) {
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const fit = () => {
+      el.style.fontSize = ''
+      const room = el.clientWidth, need = el.scrollWidth
+      if (!room || need <= room) return
+      const base = parseFloat(getComputedStyle(el).fontSize) || 13
+      el.style.fontSize = (base * Math.max(FIT_MIN, room / need) * 0.98) + 'px'
+    }
+    fit()
+    if (typeof ResizeObserver === 'undefined') return
+    let w = el.clientWidth
+    const ro = new ResizeObserver(() => { if (el.clientWidth !== w) { w = el.clientWidth; fit() } })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [ref, key])
+}
+const recapLabel = (id, set, cfg) => {
+  const base = setLabel(id, { ...set, rir: undefined, rpe: undefined }, cfg)
+  const k = set.rir != null ? 'rir' : set.rpe != null ? 'rpe' : null
+  return k ? `${base}.${k.toUpperCase()} ${fmtNum(set[k])}` : base
+}
 
 /* ---------- what a set row of one exercise is made of — shared by the list and the drum ---------- */
 function useSetColumns(entryIdx, onField) {
@@ -162,7 +211,6 @@ export function ExerciseBlock({ entryIdx, compact, drum, table, aims = false, na
   // The same number the "confirm your working weight" sheet calls your best, so the two
   // never disagree inside one session: heaviest logged set, or the working weight you kept.
   const best = cardio ? 0 : Math.max(bestWeightFor(S, entry.id), (S.exWeights[entry.id] || {}).w || 0)
-  const guidance = progressionGuidance(plan)
   // Double progression gets its picture — where last session's sets sit in the rep range — and,
   // the session the top of the range was earned, the question of what to add.
   const doubleTrack = plan?.policy === 'double' && mode === 'reps'
@@ -231,6 +279,9 @@ export function ExerciseBlock({ entryIdx, compact, drum, table, aims = false, na
         <Icon name={open ? 'chevronUp' : 'chevronDown'} className="exhead-chev" />
       </button>
     </div>}
+    {/* Record and the last three times, from the exercise's whole history (any routine) —
+        the same history the progression reads. One line, under the name. */}
+    <RecapLine S={S} entry={entry} cfg={cfg} />
     {open && <div className="row extools" data-testid="ex-tools">
       <button className="iconbtn" aria-label={t('Note')} title={t('Note')}
         style={entry.note ? { color: 'var(--acc)' } : undefined}
@@ -242,6 +293,9 @@ export function ExerciseBlock({ entryIdx, compact, drum, table, aims = false, na
         aria-label={t('Rest between sets')} title={t('Rest between sets')}
         style={isRestSec(entry.restSec) ? { color: 'var(--acc)' } : undefined}
         onClick={() => exerciseRestSheet(entryIdx)}><Icon name="timer" /></button>}
+      {/* The progression rule for this exercise (what used to open from the overload card). */}
+      {onProgressionSettings && <button type="button" className="iconbtn" aria-label={t('Open progression settings')} title={t('Open progression settings')}
+        onClick={onProgressionSettings}><Icon name="gear" /></button>}
       {/* How this exercise has gone so far: its progress curve, as on Stats. */}
       <button type="button" className="iconbtn" aria-label={t('Exercise progress')} title={t('Exercise progress')}
         onClick={() => exerciseProgressSheet(entry.id)}><Icon name="chartLine" /></button>
@@ -291,8 +345,6 @@ export function ExerciseBlock({ entryIdx, compact, drum, table, aims = false, na
       </button>}
     {dpStatus && !folded && dpStatus.state !== 'first' && !entry.decided && <DoubleProgressMeter status={dpStatus} unit={S.unit} compact live />}
     {/* In the drum the sets are the drum's (see SetDrum) — this block is only the exercise's header. */}
-    {/* The list draws its cards here; the drum draws them for the exercise in front (`aims`). */}
-    {(!slim && !table || drum && aims) && <AimCards entryIdx={entryIdx} best={best} onProgressionSettings={onProgressionSettings} onField={onField} />}
     {table && <SetTable entryIdx={entryIdx} best={best} nextSet={nextSet} onToggle={onToggle} onToggleDrop={onToggleDrop} onOpenSet={onOpenSet} onField={onField}
       onAddSet={onAddSet} onAddWarmup={onAddWarmup} onRemoveSetAt={onRemoveSetAt} onStartTimed={onStartTimed}
       onSetRowRef={onSetRowRef} onProgressionSettings={onProgressionSettings} onAddExercise={onAddExercise} swipeSet={swipeSet} swipeDrop={swipeDrop} swipeBurst={swipeBurst} swipeDx={swipeDx} />}
@@ -548,41 +600,6 @@ function IntensifierRows({ entryIdx, i, cols, onBadge, onToggleDrop, swipe = nul
 }
 
 
-/* The record of the exercise and the overload the next work set aims at — the same two cards above
-   the sets in the table and the session view, and above the list and the drum. The overload is what
-   the progression plans when it moves the set, else the next lever past last session's set
-   (overloadTargetFor); a plan that deloads or is mid-decision is followed as it stands. */
-function AimCards({ entryIdx, best, onProgressionSettings, onField }) {
-  const S = useStore(s => s.S)
-  const { entry, mode, cfg, plan, prevSets, prevTop, loadStep, kind, col3 } = useSetColumns(entryIdx, onField)
-  const ni = entry.sets.findIndex(x => !x.done && !isWarmupRow(x))
-  const aimAt = i => {
-    if (isWarmupRow(entry.sets[i])) return null
-    const reference = referenceSet(prevSets, workIndexOf(entry.sets, i))
-    const effortCol = col3 ? kind : null
-    const planned = targetFor({ mode, plan, reference, effort: effortCol, base: prevTop, step: loadStep })
-    const holds = !plan || ['off', 'first', 'hold', 'decide'].includes(plan.kind)
-    if (!holds || !reference || (planned && overloadOf(planned, reference).length)) return planned
-    return overloadTargetFor({ mode, reference, top: repRangeFor(exOr(entry.id)).reps, effort: effortCol, step: loadStep, goal: plan?.rirGoal }) || planned
-  }
-  const nextAim = ni >= 0 ? { ...entry.sets[ni], ...(aimAt(ni) || {}) } : null
-  const guidance = progressionGuidance(plan)
-  const dir = plan?.kind === 'up' ? 'arrowUp' : plan?.kind === 'deload' ? 'arrowDown' : null
-  const feelMoved = !!plan?.feel && plan.feel.verdict !== 'normal' && !!plan.why
-  return <div className="st-cards">
-    <div className="st-card rec">
-      <div className="st-k">{t('Record')}</div>
-      <div className="st-v">{best > 0 ? <>{fmtNum(best)} <small>{S.unit}</small></> : '—'}</div>
-    </div>
-    <button type="button" className="st-card aim" onClick={onProgressionSettings} aria-label={t('Open progression settings')}>
-      <div className="st-k">{dir && <Icon name={dir} />}{t('Overload target')}{guidance && <span> · {t(guidance.policyLabel)}</span>}</div>
-      <div className="st-v">{nextAim ? setLabel(entry.id, nextAim, cfg) : t('Done')}</div>
-      {/* The last session's RIR and star ratings moved the step: say how (lib/overload-check.js). */}
-      {feelMoved && <div className="st-n">{whyText(plan.why)}</div>}
-    </button>
-  </div>
-}
-
 /* ---------- the table: every set on one line, no steppers, today's target in the cells ---------- */
 // The quiet way to draw the sets: number · weight · reps · (effort) · check, each value a field
 // you tap and type into. What the row asks for is the progression's target, not last session —
@@ -637,12 +654,17 @@ export function SetTable({ entryIdx, best, nextSet = -1, onToggle, onToggleDrop,
     </div>
   }
   return <div className="settable">
-    <AimCards entryIdx={entryIdx} best={best} onProgressionSettings={onProgressionSettings} onField={onField} />
     <div className={grid + ' st-hd'}>
       <span>{t('Set')}</span>
       {cols.map(col => <span key={col.f}>{col.hd}</span>)}
       {timed && <span />}
-      <span />
+      {/* How far through the exercise you are, on the header line rather than a line of its own. */}
+      {/* Narrow, the full words would run into the RIR heading: the CSS swaps in "3/4". */}
+      {(() => {
+        const doneN = entry.sets.filter(x => x.done && !isWarmupRow(x)).length
+        const full = t('{0} of {1} sets', doneN, works)
+        return <span className="st-count" title={full}><span className="st-count-full">{full}</span><span className="st-count-short" aria-hidden="true">{doneN}/{works}</span></span>
+      })()}
     </div>
     {entry.sets.map((s, i) => {
       const warm = isWarmupRow(s)
@@ -660,6 +682,7 @@ export function SetTable({ entryIdx, best, nextSet = -1, onToggle, onToggleDrop,
             data-swipe-row={entryIdx} data-swipe-set={i} data-swipe-removable={removable ? '1' : undefined}
             style={dragging ? { transform: 'translateX(' + rowOffset(swipeDx) + 'px)' } : undefined}>
             <button type="button" className={'st-n' + (s.fail === true && !warm ? ' fail' : '')} aria-expanded={open} aria-label={t('Set tools')}
+              onContextMenu={e => e.preventDefault()} draggable={false}
               onClick={() => tap('n' + i, i, () => setTools(open ? -1 : i))}>
               {warm ? <Icon name="flame" /> : phaseNum}
             </button>
@@ -680,7 +703,6 @@ export function SetTable({ entryIdx, best, nextSet = -1, onToggle, onToggleDrop,
         </div>}
       </div>
     })}
-    <div className="st-count">{t('{0} of {1} sets', entry.sets.filter(x => x.done && !isWarmupRow(x)).length, works)}</div>
     <div className="st-foot">
       <button type="button" className="st-add" onClick={onAddSet}><Icon name="plus" />{t('Set')}</button>
       {mode === 'reps' && <button type="button" className="st-add drop" disabled={dropAt < 0} onClick={() => addDropRow(dropAt)}><Icon name="plus" />{t('Drop')}</button>}

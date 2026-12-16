@@ -72,7 +72,10 @@ describe('the set table', () => {
     expect(rowsEl()).toHaveLength(3)
     expect(container.querySelector('.settable .stp')).toBeNull()
     expect(container.querySelector('.setprev')).toBeNull()
-    expect(header()).toEqual(['Set', 'Weight (kg)', 'Reps', ''])
+    // The last header cell carries the set count, right-aligned over the ticks.
+    expect(header().slice(0, 3)).toEqual(['Set', 'Weight (kg)', 'Reps'])
+    expect(container.querySelector('.st-hd .st-count-full').textContent).toBe('0 of 3 sets')
+    expect(container.querySelector('.st-hd .st-count-short').textContent).toBe('0/3')
     expect(rowsEl()[0].querySelectorAll('.st-cell')).toHaveLength(2)
   })
 
@@ -85,8 +88,8 @@ describe('the set table', () => {
 
   it('shows the progression’s target, not last session, and puts it back with one tap', () => {
     renderWorkout({ plan: { policy: 'linear', kind: 'up', weight: 62.5, why: ['x'] } })
-    const aim = container.querySelector('.st-card.aim .st-v').textContent
-    expect(aim).toContain('62.5')
+    // No Record / Overload target cards above the sets any more: the target lives in the cells.
+    expect(container.querySelector('.st-cards')).toBeNull()
     // The rows still hold 60, so the weight cell carries the target under it.
     const chip = rowsEl()[0].querySelector('.st-aim')
     expect(chip.textContent).toBe('62.5')
@@ -179,9 +182,12 @@ describe('the set table', () => {
     const head = container.querySelector('.exhead-tg')
     click(head)
     const tools = container.querySelector('[data-testid="ex-tools"]')
-    expect(head.parentElement.nextElementSibling).toBe(tools)
+    // Right under the name: the record/last-sessions line, then the tools.
+    const recap = head.parentElement.nextElementSibling
+    expect(recap.dataset.testid).toBe('ex-recap')
+    expect(recap.nextElementSibling).toBe(tools)
     expect([...tools.querySelectorAll('button')].map(b => b.getAttribute('aria-label')))
-      .toEqual(['Note', 'Details', 'Rest between sets', 'Exercise progress', 'Swap exercise', 'Unpair', 'Remove exercise'])
+      .toEqual(['Note', 'Details', 'Rest between sets', 'Open progression settings', 'Exercise progress', 'Swap exercise', 'Unpair', 'Remove exercise'])
     expect(container.textContent).not.toContain('back-to-back')
     click(tools.querySelector('[aria-label="Unpair"]'))
     expect(useStore.getState().S.active.entries.some(e => e.sg)).toBe(false)

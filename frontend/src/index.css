@@ -1843,8 +1843,21 @@ h4.sec{
   font-weight:600;letter-spacing:-.02em;text-transform:capitalize;line-height:1.2;color:inherit;background:none;border:0;cursor:pointer}
 .exhead-chev{flex:none;font-size:.8em;color:var(--label-2)}
 .exhead-drum{gap:10px}
+/* record + last three sessions under an exercise's name (WorkoutSets RecapLine): one line, never wraps */
+.exrecap{display:flex;align-items:center;gap:.38em;margin:-2px 0 8px;font-size:calc(13px * var(--fs));
+  color:var(--label-2);white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums;line-height:1.3}
+.exrecap svg{width:1em;height:1em;flex:none}
+.exrecap-pr{display:inline-flex;align-items:center;gap:.23em;color:var(--yellow);font-weight:600;flex:none}
+.exrecap-sep{color:var(--label-3)}
+.exrecap-ic{color:var(--label-3)}
+.exrecap-v{flex:none}
+.exrecap-dot{color:var(--label-3);margin-right:.38em}
 /* the exercise's tools, on one line under its name */
-.extools{gap:2px;flex-wrap:nowrap;margin:-2px 0 8px}
+.extools{gap:6px;flex-wrap:nowrap;margin:-2px 0 8px}
+/* the exercise's tools share the whole width: each button grows into an equal pill, sized with the
+   UI scale (--fs) so the row keeps its proportions at every Appearance size */
+.extools>.iconbtn{flex:1 1 0;min-width:0;width:auto;height:calc(36px * var(--fs));border-radius:calc(18px * var(--fs))}
+.extools>.iconbtn::before{inset:-6px -3px}
 /* in the drum the animation waits behind a thumbnail beside the name; tap it for the full one */
 .exthumb{position:relative;flex:none;width:44px;height:44px;padding:0;border-radius:11px;overflow:hidden;background:#fff;
   box-shadow:inset 0 0 0 var(--hair) var(--sep);transition:box-shadow var(--fast)}
@@ -2274,6 +2287,9 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .st-row.warm .st-n{color:var(--orange)}
 .st-n{font-size:calc(15px * var(--fs));font-weight:600;color:var(--label-2);height:40px;display:flex;align-items:center;justify-content:center}
 .st-n svg{width:15px;height:15px}
+/* The set number is the handle of the swipe-to-delete: a long press on it must not start a text
+   selection, a callout or a context menu, each of which cancels the pointer mid-gesture. */
+.st-row .st-n{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
 .st-row.done .st-n{color:var(--acc)}
 .st-cell{position:relative;background:var(--surface-2);border-radius:10px;min-width:0}
 .st-cell .num{
@@ -2307,7 +2323,11 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
   box-shadow:inset 0 0 0 1px var(--sep);
 }
 .st-row:has(.st-prev){padding-top:9px}
-.st-count{text-align:right;font-size:calc(12px * var(--fs));color:var(--label-3);margin-top:2px}
+.st-hd .st-count{justify-self:end;text-align:right;white-space:nowrap;overflow:visible;text-transform:none;letter-spacing:0;
+  font-size:calc(11px * var(--fs));color:var(--label-3)}
+.settable{container-type:inline-size}
+.st-count-short{display:none}
+@container (max-width:440px){.st-count-full{display:none}.st-count-short{display:inline}}
 .st-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:8px}
 .st-add{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;border-radius:12px;
@@ -2319,10 +2339,10 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .st-add:disabled{opacity:.45}
 .st-add:active:not(:disabled){transform:scale(.97)}
 .st-addex{
-  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;margin-top:14px;
-  border-radius:14px;border:1.5px dashed var(--label-4);font-size:calc(15px * var(--fs));font-weight:500;color:var(--label-2);
+  display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:auto;min-height:0;padding:4px 10px;margin-top:8px;
+  border-radius:10px;border:1px dashed var(--label-4);font-size:calc(13px * var(--fs));line-height:1.2;font-weight:500;color:var(--label-2);
 }
-.st-addex svg{width:16px;height:16px}
+.st-addex svg{width:13px;height:13px}
 .st-addex:active{transform:scale(.98)}
 /* a set taken to failure: its number in red */
 .st-n.fail,.setrow .n.fail,.dh-kind.fail{color:var(--red)}
@@ -2572,7 +2592,7 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .sf-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .sf-head .exhead-tg{flex:1;min-width:0;font-size:calc(17px * var(--fs))}
 /* the tools line breaks onto a second line when the buttons do not fit on one */
-.sf-card .extools{flex-wrap:wrap}
+.sf-card .extools{flex-wrap:nowrap}
 .sf-recs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .sf-rec{padding:9px 10px;border-radius:var(--r);background:var(--surface)}
 .sf-rec .k{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:600;font-size:calc(13px * var(--fs))}

@@ -165,8 +165,16 @@ async function toggleSetOf(entryIdx, setIdx) {
 }
 
 async function pressProgression(index = 0) {
-  // The rule's settings open from the table's Target card (the tools' chart is the progress curve).
-  const button = container.querySelectorAll('.st-card.aim')[index]
+  // The rule's settings open from the gear in the exercise's tools (the chart is the progress
+  // curve), which show once the exercise's header is opened.
+  const pick = () => container.querySelectorAll('button[aria-label="Open progression settings"]')[index]
+  if (!pick()) {
+    for (const head of container.querySelectorAll('[aria-expanded="false"]')) {
+      await act(async () => { head.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+      if (pick()) break
+    }
+  }
+  const button = pick()
   expect(button).toBeTruthy()
   await act(async () => { button.dispatchEvent(new dom.Event('click', { bubbles: true })) })
   return button
@@ -730,7 +738,7 @@ describe('Workout pause', () => {
 })
 
 describe('progression guidance', () => {
-  it('no longer spells the rule out on the card: it is behind the Target card', async () => {
+  it('no longer spells the rule out on the card: it is behind the tools’ gear', async () => {
     await mount([exercise('plain-bench', [false, false, false], {
       plan: {
         policy: 'linear',
