@@ -12,18 +12,53 @@ una carpeta de tu Google Drive, sin servidor propio:
 - Los archivos se llaman `00001.2026-12-17-hipertrofit.bckup.json`: un número correlativo de
   cinco cifras (el más alto es el más reciente), la fecha y la cola fija. Se pueden importar a
   mano desde *Ajustes ▸ Importar copia* como cualquier otra copia.
-- La carpeta guarda las últimas 100 copias numeradas; las anteriores van a la papelera de Drive
-  (recuperables 30 días). Se cambia con `KEEP` en el script (`0` = guardarlas todas).
+- Se guardan las últimas 100 copias numeradas; las anteriores van a la papelera de Drive
+  (recuperables 30 días).
 
-## Por qué un Apps Script
+## En la app Android: conexión nativa con Google
 
-La app no puede escribir en Drive por sí sola: hace falta OAuth de Google, que no funciona
-dentro del WebView de la app, y Drive no ofrece carpetas en el selector de carpetas de Android.
-El script `drive-sync/Code.gs` se publica **en tu cuenta**, se ejecuta como tú y solo toca la
+En el APK, *Ajustes ▸ Datos ▸ Conectar con Google Drive* abre el selector de cuenta y la
+pantalla de permiso de Google (vía Google Play services, `GoogleDrivePlugin.java`). Después la
+app habla directamente con la API de Drive (`frontend/src/lib/gdrive.js`): sin URLs ni tokens
+que pegar, en cada dispositivo basta con pulsar *Conectar*.
+
+- Permiso `drive.file`: la app **solo ve lo que ella crea**. Las copias van a la carpeta
+  **HipertroFit** que la app crea en *Mi unidad* (puedes moverla o renombrarla; la encuentra
+  igual). No puede leer ni escribir en carpetas creadas a mano, así que las copias antiguas se
+  quedan donde están.
+- Todos los dispositivos con la misma cuenta de Google ven la misma carpeta.
+- Se guardan las últimas 100 copias numeradas (`DRIVE_KEEP` en `gdrive.js`); el resto, a la
+  papelera de Drive.
+- Sin bloqueo central: si dos dispositivos suben el mismo número a la vez, el que llegó después
+  borra su copia, toma la del otro, fusiona y sube el número siguiente.
+
+### Google Cloud (una sola vez, la hace quien publica el APK)
+
+Google solo entrega el token a una app que reconoce por su paquete y la huella de su firma.
+
+1. <https://console.cloud.google.com> ▸ crea un proyecto (p. ej. *HipertroFit*).
+2. *APIs y servicios ▸ Biblioteca* ▸ **Google Drive API** ▸ *Habilitar*.
+3. *APIs y servicios ▸ Pantalla de consentimiento de OAuth* (o *Google Auth Platform*):
+   - Tipo de usuario **Externo**, nombre *HipertroFit*, tu correo de asistencia y de contacto.
+   - Permisos (*Acceso a datos*): añade `.../auth/drive.file`.
+   - *Público*: **Publicar la app** (estado *En producción*). Con solo `drive.file` Google no
+     exige verificación; en estado *Prueba* el permiso caducaría cada 7 días.
+4. *Credenciales* (o *Clientes*) ▸ **Crear cliente de OAuth** ▸ tipo **Android**:
+   - Nombre del paquete: `io.github.jesuscardenas72.hipertrofit`
+   - Huella SHA-1: `AB:08:2E:F1:B6:3F:1D:87:FA:65:7A:C3:8B:64:9B:76:01:02:1C:F7`
+     (la clave de firma del APK, `~/.hipertrofit`; SHA-256 `9A:2A:3E…`).
+   No hay que copiar ningún ID de cliente en la app.
+5. Pueden pasar unos minutos hasta que Google lo aplique. Si al conectar aparece
+   *DEVELOPER_ERROR 10*, el paquete o la SHA-1 no coinciden (o aún no se ha propagado).
+
+## En la versión web: Apps Script
+
+Un navegador (la PWA o el servidor propio) no tiene el inicio de sesión de Google del APK, así
+que pasa por un puente. El script `drive-sync/Code.gs` se publica **en tu cuenta**, se ejecuta como tú y solo toca la
 carpeta que le indiques. La app solo guarda su dirección y un token secreto (por dispositivo,
 nunca dentro de las copias).
 
-## Configuración (una vez)
+### Configuración del Apps Script (una vez)
 
 1. Abre <https://script.google.com> ▸ **Nuevo proyecto**. Ponle un nombre (p. ej. *HipertroFit
    Drive Sync*).
@@ -41,7 +76,7 @@ nunca dentro de las copias).
    Pulsa *Implementar* y copia la **URL de la aplicación web** (termina en `/exec`).
    *"Cualquier usuario"* es necesario para que la app llegue sin iniciar sesión en Google; sin el
    token, el script no responde nada útil.
-6. En cada dispositivo: *Ajustes ▸ Datos ▸ Configurar sincronización con Drive*, pega la URL y el
+6. En cada navegador: *Ajustes ▸ Datos ▸ Configurar sincronización con Drive*, pega la URL y el
    token y pulsa **Guardar y sincronizar**.
 
 **Orden recomendado:** primero el dispositivo con los datos más completos (crea la `00001`),
@@ -52,7 +87,7 @@ Con la sincronización de Drive activa, la antigua *Copia automática al modific
 local + app de sincronización) se oculta: no la necesitas, y si una app como Autosync sigue
 reflejando una carpeta en la misma carpeta de Drive, desactívala para no mezclar copias.
 
-## Si cambias el script
+### Si cambias el script
 
 Tras editar `Code.gs`: **Implementar ▸ Gestionar implementaciones ▸ editar ▸ Versión: nueva**.
 Así se mantiene la misma URL. Si vuelves a ejecutar `setup`, se genera un token nuevo y tendrás

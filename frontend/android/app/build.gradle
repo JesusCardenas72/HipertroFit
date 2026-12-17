@@ -69,6 +69,9 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // Google Drive sync (GoogleDrivePlugin): the Drive token comes from Play services'
+    // AuthorizationClient, since Google's sign-in page does not run inside the WebView.
+    implementation "com.google.android.gms:play-services-auth:21.3.0"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

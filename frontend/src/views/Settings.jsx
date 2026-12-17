@@ -22,6 +22,7 @@ import { playClips, stopClips } from '../lib/sound.js'
 import { REST_EX_PRESETS, restExLabel, settingChoice } from '../lib/rest-between.js'
 import { DEFAULT_SECONDARY, normalizeSecondaryWeight } from '../lib/muscles.js'
 import { validScriptUrl } from '../lib/drive-sync.js'
+import { googleDriveSupported, FOLDER_NAME } from '../lib/gdrive.js'
 import { backupName } from '../lib/backup-name.js'
 import { normalizeVolumeSplit, normalizeVolumeMethod, volumeGroups, PRIORITIES, PRIORITY_TARGET } from '../lib/volume.js'
 import { UI_SCALE, DEFAULT_DISPLAY, loadDisplay, saveDisplay, clampScale, dragScale } from '../lib/display.js'
@@ -784,7 +785,11 @@ function RegisterInline({ close, setUser, pushState, pullState, toast }) {
 function DriveSyncRows({ toast }) {
   const d = useStore(s => s.drive)
   const [busy, setBusy] = useState(false)
-  if (!d) return null
+  // The Android app signs in to Google itself; the web build goes through the Apps Script.
+  const [native, setNative] = useState(null)
+  useEffect(() => { googleDriveSupported().then(setNative) }, [])
+  if (!d || native === null) return null
+  if (native) return <GoogleDriveRows d={d} toast={toast} />
   const configured = !!(d.url && d.hasToken)
   const setup = () => useUI.getState().openSheet(close => <DriveSetupSheet close={close} toast={toast} />)
   const toggle = on => {
@@ -807,6 +812,43 @@ function DriveSyncRows({ toast }) {
     </Row>
     {d.on && <Row icon="reset" iconTint="var(--green)" title={busy ? t('Syncing…') : t('Sync now')} accessory="chevron" onClick={busy ? undefined : now} />}
     <Row icon="key" iconTint="var(--dim)" title={t('Drive sync setup')} value={configured ? t('Configured') : t('Not set')} accessory="chevron" onClick={setup} />
+  </>
+}
+
+// Android: "Connect to Google Drive" opens Google's own account picker and consent screen (Play
+// services, GoogleDrivePlugin.java). The copies go to a folder the app makes in My Drive.
+function GoogleDriveRows({ d, toast }) {
+  const [busy, setBusy] = useState(false)
+  const connected = d.on && d.mode === 'google'
+  const run = async (fn, ok) => {
+    setBusy(true)
+    try {
+      await fn()
+      const e = useStore.getState().drive?.error
+      toast(e ? t('Drive sync failed: {0}', e) : ok)
+    } catch (e) {
+      if (e?.code === 'CANCELLED' || e?.message === 'cancelled') return
+      toast(t('Drive sync failed: {0}', e?.message || e))
+    } finally { setBusy(false) }
+  }
+  const connect = () => run(() => useStore.getState().driveConnectGoogle(), t('Connected to Google Drive'))
+  const now = () => run(() => useStore.getState().driveSyncNow(), t('Synced with Drive'))
+  const disconnect = () => confirmSheet({
+    title: t('Disconnect Google Drive?'),
+    message: t('This device stops syncing. The “{0}” folder and its copies stay in your Drive.', FOLDER_NAME),
+    confirmText: t('Disconnect'),
+    onConfirm: () => run(() => useStore.getState().driveDisconnectGoogle(), t('Google Drive disconnected')),
+  })
+  const status = d.error ? t('Error: {0}', d.error)
+    : d.lastName ? t('Last copy: {0}', d.lastName) + (d.dirty ? ' · ' + t('changes waiting to upload') : '')
+      : t('No copy yet')
+  if (!connected) return <Row icon="globe" iconTint="var(--green)" title={busy ? t('Connecting…') : t('Connect to Google Drive')}
+    subtitle={t('Uploads a numbered copy after every change and restores the newest one when the app opens, so your phone and tablet stay in step.') + ' ' + t('Copies go to the “{0}” folder in your Drive.', FOLDER_NAME)}
+    accessory="chevron" onClick={busy ? undefined : connect} />
+  return <>
+    <Row icon="globe" iconTint="var(--green)" title={t('Google Drive sync')} subtitle={status} />
+    <Row icon="reset" iconTint="var(--green)" title={busy ? t('Syncing…') : t('Sync now')} accessory="chevron" onClick={busy ? undefined : now} />
+    <Row icon="signOut" iconTint="var(--dim)" title={t('Disconnect Google Drive')} accessory="chevron" onClick={disconnect} />
   </>
 }
 

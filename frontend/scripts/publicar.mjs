@@ -197,7 +197,10 @@ try {
     `<title>HipertroFit ${versionName}</title>` +
     `<body style="font-family:system-ui;padding:24px;background:#0c0e12;color:#eee">` +
     `<h1>HipertroFit ${versionName}</h1><p><a style="color:#6cf" href="${APK}?v=${versionCode}">Descargar el APK</a> ` +
-    `(${mb.toFixed(1)} MB)</p></body>\n`)
+    `(${mb.toFixed(1)} MB)</p><p><a style="color:#6cf" href="privacidad.html">Política de privacidad</a></p></body>\n`)
+  // La política de privacidad que enlaza la pantalla de consentimiento de Google (sincronización
+  // con Drive, docs/DRIVE_SYNC.md): tiene que seguir en la web tras cada publicación.
+  fs.copyFileSync(path.join(FRONT, 'scripts', 'privacidad.html'), path.join(tmp, 'privacidad.html'))
 
   git(['add', '-A'], tmp)
   git(['commit', '--quiet', '-m', `Versión ${versionName} (${versionCode})`], tmp)

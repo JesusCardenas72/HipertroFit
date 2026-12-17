@@ -10,7 +10,8 @@ import { MOBILE, initReminderSync, nativeLoad, nativeSave, syncReminder, writeAu
 import { loadRemote, chooseLocal, forgetRemote, connect } from '../lib/remote.js'
 import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/coach-device.js'
 import { changedSince, fingerprint, mergeState } from '../lib/sync-merge.js'
-import { loadDriveDevice, saveDriveDevice, driveCall, pullAction, syncRelevantChange, uploadJson, EMPTY_DEVICE } from '../lib/drive-sync.js'
+import { loadDriveDevice, saveDriveDevice, scriptBackend, pullAction, syncRelevantChange, uploadJson, EMPTY_DEVICE } from '../lib/drive-sync.js'
+import { googleBackend, googleToken, revokeGoogle } from '../lib/gdrive.js'
 import { todayISO } from '../lib/format.js'
 
 const KEY = 'gym_state_v1'
@@ -187,7 +188,11 @@ export const useStore = create((set, get) => {
   let driveListening = false
   let driveLoaded = false
   const driveSerial = fn => { const run = driveChain.then(fn); driveChain = run.catch(() => {}); return run }
-  const driveOn = () => !!(drive.on && drive.url && drive.token)
+  const driveOn = () => !!(drive.on && (drive.mode === 'google' || (drive.url && drive.token)))
+  // Where the copies go: Drive itself through the Android app's Google sign-in, or the Apps Script.
+  const backend = () => drive.mode === 'google'
+    ? googleBackend(drive, folderId => driveRecord({ folderId }))
+    : scriptBackend(drive)
   const driveRecord = patch => {
     drive = saveDriveDevice({ ...drive, ...patch })
     const { token, base, ...shown } = drive
@@ -413,15 +418,29 @@ export const useStore = create((set, get) => {
     // Turn it on with a script and its secret, or off. Turning it on on a device that already has
     // data starts it out dirty with no base: the first look at the folder merges both sides
     // (nothing counts as deleted), so enabling the second device never wipes the first one's log.
-    async setDriveConfig({ url, token, on }) {
-      const fresh = on && (!drive.on || url !== drive.url)
+    async setDriveConfig({ mode, url, token, on }) {
+      const nextMode = mode || drive.mode || 'script'
+      const fresh = on && (!drive.on || nextMode !== drive.mode || (nextMode === 'script' && url != null && url !== drive.url))
       const S = get().S
       const has = !!((S.workouts || []).length || (S.routines || []).length || (S.bodyweight || []).length)
-      driveRecord({ url: url ?? drive.url, token: token ?? drive.token, on: !!on, error: null,
+      driveRecord({ mode: nextMode, url: url ?? drive.url, token: token ?? drive.token, on: !!on, error: null,
         ...(fresh ? { lastSeq: 0, lastName: null, base: null, dirty: has } : {}) })
       if (!on) { clearTimeout(driveTm); return }
       if (!driveListening) return get().driveInit()
       await get().driveSyncNow()
+    },
+
+    // The Android app: Google's account picker and consent screen (Play services), then sync on.
+    async driveConnectGoogle() {
+      await googleToken(true)
+      await get().setDriveConfig({ mode: 'google', on: true })
+    },
+
+    // Off, and the grant handed back to Google. The folder and its copies stay in Drive.
+    async driveDisconnectGoogle() {
+      await get().setDriveConfig({ on: false })
+      driveRecord({ mode: 'script', folderId: null, lastSeq: 0, lastName: null, base: null, error: null })
+      await revokeGoogle()
     },
 
     // Look at the folder and take in a newer copy (see pullAction for what "take in" means).
@@ -429,11 +448,12 @@ export const useStore = create((set, get) => {
       return driveSerial(async () => {
         if (!driveOn()) return 'off'
         try {
-          const head = await driveCall(drive, { action: 'head' })
+          const api = backend()
+          const head = await api.head()
           const local = get().S
           const act = pullAction({ remoteSeq: head.seq, lastSeq: drive.lastSeq, dirty: drive.dirty, active: !!local.active })
           if (act === 'none' || act === 'wait') { driveRecord({ error: null, at: Date.now() }); return act }
-          const latest = await driveCall(drive, { action: 'latest' })
+          const latest = await api.latest()
           const remote = JSON.parse(latest.data)
           if (!remote || !Array.isArray(remote.workouts) || !Array.isArray(remote.routines)) throw new Error('not an HipertroFit backup')
           const R = Object.assign(clone(DEF), remote)
@@ -461,13 +481,14 @@ export const useStore = create((set, get) => {
       return driveSerial(async () => {
         if (!driveOn() || !drive.dirty || get().S.active) return
         try {
+          const api = backend()
           for (let attempt = 0; attempt < 3; attempt++) {
             const S = get().S
             const editsBefore = driveEdits
-            const res = await driveCall(drive, { action: 'save', date: todayISO(), baseSeq: drive.lastSeq || 0, data: uploadJson(S) })
+            const res = await api.save({ date: todayISO(), baseSeq: drive.lastSeq || 0, data: uploadJson(S) })
             if (res.conflict) {
               // Not through drivePull(): this already runs inside the serial chain.
-              const latest = await driveCall(drive, { action: 'latest' })
+              const latest = await api.latest()
               const R = Object.assign(clone(DEF), JSON.parse(latest.data))
               delete R._rev
               R.active = null

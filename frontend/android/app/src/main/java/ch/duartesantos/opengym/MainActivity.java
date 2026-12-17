@@ -42,6 +42,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AudioFocusPlugin.class);
         // AppUpdate downloads a newer APK published on gh-pages and opens the system installer.
         registerPlugin(AppUpdatePlugin.class);
+        // GoogleDrive asks Google Play services for a Drive token (drive.file) for the folder sync.
+        registerPlugin(GoogleDrivePlugin.class);
 
         // Phone upright, tablet free to turn (landscape or portrait, honouring the system
         // auto-rotate switch). Decided here rather than with a static screenOrientation in the

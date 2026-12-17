@@ -63,7 +63,9 @@ export function validScriptUrl(url) {
 const KEY = 'gym_drive'
 const FILE = 'hipertrofit-drive.json'
 
-export const EMPTY_DEVICE = { on: false, url: '', token: '', lastSeq: 0, lastName: null, dirty: false, base: null, at: 0, error: null }
+// mode: 'google' (the Android app's own Google sign-in, lib/gdrive.js) or 'script' (the Apps
+// Script bridge — the web build, which cannot sign in to Google by itself).
+export const EMPTY_DEVICE = { on: false, mode: 'script', url: '', token: '', folderId: null, lastSeq: 0, lastName: null, dirty: false, base: null, at: 0, error: null }
 
 export async function loadDriveDevice() {
   let rec = null
@@ -102,4 +104,13 @@ export async function driveCall(rec, body) {
   try { data = await res.json() } catch { throw new Error('not the HipertroFit script') }
   if (!data.ok && !data.conflict) throw new Error(data.error || 'error')
   return data
+}
+
+/** The Apps Script as the store's backend: the same head / latest / save as lib/gdrive.js. */
+export function scriptBackend(rec) {
+  return {
+    head: () => driveCall(rec, { action: 'head' }),
+    latest: () => driveCall(rec, { action: 'latest' }),
+    save: body => driveCall(rec, { action: 'save', ...body }),
+  }
 }

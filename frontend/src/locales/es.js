@@ -2303,4 +2303,12 @@ export default {
   'Token (leave empty to keep the current one)': 'Token (déjalo vacío para mantener el actual)',
   'Token': 'Token',
   'Save and sync': 'Guardar y sincronizar',
+  'Connect to Google Drive': 'Conectar con Google Drive',
+  'Connected to Google Drive': 'Conectado con Google Drive',
+  'Google Drive sync': 'Sincronización con Google Drive',
+  'Disconnect Google Drive': 'Desconectar Google Drive',
+  'Disconnect Google Drive?': '¿Desconectar Google Drive?',
+  'This device stops syncing. The “{0}” folder and its copies stay in your Drive.': 'Este dispositivo deja de sincronizar. La carpeta «{0}» y sus copias se quedan en tu Drive.',
+  'Google Drive disconnected': 'Google Drive desconectado',
+  'Copies go to the “{0}” folder in your Drive.': 'Las copias van a la carpeta «{0}» de tu Drive.',
 }
