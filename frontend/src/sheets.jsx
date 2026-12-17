@@ -1745,6 +1745,8 @@ export function pauseWorkout() {
   const patch = pauseActive(S())
   if (!patch) return
   update(s => { Object.assign(s, patch) })
+  // Paused here, resumed on the other device: the Drive sync uploads it straight away.
+  useStore.getState().autoBackupNow()
   ui().stopRest()
   ui().stopWork()
   toast(t('Workout paused — resume it any time in this microcycle'))

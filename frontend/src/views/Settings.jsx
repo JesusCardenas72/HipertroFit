@@ -21,6 +21,8 @@ import { restSound, exerciseEndSound, progressSound, playProgressSound, customSo
 import { playClips, stopClips } from '../lib/sound.js'
 import { REST_EX_PRESETS, restExLabel, settingChoice } from '../lib/rest-between.js'
 import { DEFAULT_SECONDARY, normalizeSecondaryWeight } from '../lib/muscles.js'
+import { validScriptUrl } from '../lib/drive-sync.js'
+import { backupName } from '../lib/backup-name.js'
 import { normalizeVolumeSplit, normalizeVolumeMethod, volumeGroups, PRIORITIES, PRIORITY_TARGET } from '../lib/volume.js'
 import { UI_SCALE, DEFAULT_DISPLAY, loadDisplay, saveDisplay, clampScale, dragScale } from '../lib/display.js'
 
@@ -100,6 +102,7 @@ export default function Settings() {
   const user = useStore(s => s.user)
   const { update, replaceState, setUser, pullState, pushState, signOut, signOutAll, resetDemo, disconnectServer } = useStore()
   const toast = useUI(s => s.toast)
+  const driveOn = useStore(s => !!s.drive?.on)
   const fileRef = useRef(null)
   const importRef = useRef(null)
   const wakeOK = wakeLockSupported()
@@ -116,7 +119,8 @@ export default function Settings() {
 
   const doExport = async () => {
     const json = JSON.stringify(S, null, 2)
-    const name = 'hipertrofit-backup-' + todayISO() + '.json'
+    // Numbered like the synced copies: one past the newest this device has seen in the Drive folder.
+    const name = backupName((useStore.getState().drive?.lastSeq || 0) + 1, todayISO())
     // WKWebView can't download blob URLs — the native build hands the file to the share sheet.
     if (MOBILE) {
       try { await shareExport(json, name); toast(t('Backup exported')) } catch (e) { /* share sheet dismissed */ }
@@ -376,11 +380,12 @@ export default function Settings() {
       {/* The arrow points the way the data goes: into the app, or out of it. */}
       <Row icon="download" iconTint="var(--blue)" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} />
       <Row icon="upload" iconTint="var(--blue)" title={t('Export backup (JSON)')} accessory="chevron" onClick={doExport} />
-      {MOBILE && <Row icon="history" iconTint="var(--blue)" title={t('Auto-backup on changes')}
-        subtitle={t('Saves a dated copy after finishing a workout or editing a routine. One file per day, overwritten as the day goes on.') + ' ' + t('Keeps the last {0} copies and deletes older ones.', BACKUPS_KEPT)}>
+      <DriveSyncRows toast={toast} />
+      {MOBILE && !driveOn && <Row icon="history" iconTint="var(--blue)" title={t('Auto-backup on changes')}
+        subtitle={t('Saves a numbered copy after finishing a workout or editing a routine.') + ' ' + t('Keeps the last {0} copies and deletes older ones.', BACKUPS_KEPT)}>
         <Switch checked={!!S.autoBackup} onChange={v => update(s => { s.autoBackup = v })} />
       </Row>}
-      {MOBILE && !!S.autoBackup && <BackupFolderRow toast={toast} />}
+      {MOBILE && !driveOn && !!S.autoBackup && <BackupFolderRow toast={toast} />}
       <Row icon="trash" iconTint="var(--red)" title={t('Reset everything')} danger onClick={() => confirmSheet({ title: t('Reset everything?'), message: t('Deletes your plan, workouts and body weight on this device. This cannot be undone.'), confirmText: t('Delete everything'), danger: true, onConfirm: () => { replaceState(JSON.parse(JSON.stringify(DEF)), true); nav('/home'); toast(t('All data reset')) } })} />
     </Section>
     <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={doImport} />
@@ -771,5 +776,62 @@ function RegisterInline({ close, setUser, pushState, pullState, toast }) {
       <div className="dim small" style={{ marginTop: 6 }}>{t('This app is invite-only — enter the code you were given.')}</div>
     </>}
     <div style={{ height: 12 }} /><Button variant="primary" onClick={go}>{t('Create passkey')}</Button>
+  </>
+}
+
+/* Sync through a Google Drive folder (lib/drive-sync.js, docs/DRIVE_SYNC.md): the switch, where
+   it stands, and the pairing with the Apps Script the user deployed in their own account. */
+function DriveSyncRows({ toast }) {
+  const d = useStore(s => s.drive)
+  const [busy, setBusy] = useState(false)
+  if (!d) return null
+  const configured = !!(d.url && d.hasToken)
+  const setup = () => useUI.getState().openSheet(close => <DriveSetupSheet close={close} toast={toast} />)
+  const toggle = on => {
+    if (on && !configured) { setup(); return }
+    useStore.getState().setDriveConfig({ on }).catch(e => toast(t('Drive sync failed: {0}', e.message || e)))
+  }
+  const now = async () => {
+    setBusy(true)
+    try { await useStore.getState().driveSyncNow(); toast(t('Synced with Drive')) }
+    catch (e) { toast(t('Drive sync failed: {0}', e.message || e)) }
+    finally { setBusy(false) }
+  }
+  const status = d.error ? t('Error: {0}', d.error)
+    : d.lastName ? t('Last copy: {0}', d.lastName) + (d.dirty ? ' · ' + t('changes waiting to upload') : '')
+      : t('No copy yet')
+  return <>
+    <Row icon="globe" iconTint="var(--green)" title={t('Sync with Google Drive')}
+      subtitle={d.on ? status : t('Uploads a numbered copy after every change and restores the newest one when the app opens, so your phone and tablet stay in step.')}>
+      <Switch checked={!!d.on} onChange={toggle} />
+    </Row>
+    {d.on && <Row icon="reset" iconTint="var(--green)" title={busy ? t('Syncing…') : t('Sync now')} accessory="chevron" onClick={busy ? undefined : now} />}
+    <Row icon="key" iconTint="var(--dim)" title={t('Drive sync setup')} value={configured ? t('Configured') : t('Not set')} accessory="chevron" onClick={setup} />
+  </>
+}
+
+function DriveSetupSheet({ close, toast }) {
+  const d = useStore.getState().drive || {}
+  const [url, setUrl] = useState(d.url || '')
+  const [token, setToken] = useState('')
+  const save = async () => {
+    if (!validScriptUrl(url)) { toast(t('Paste the web app address that ends in /exec')); return }
+    if (!token.trim() && !d.hasToken) { toast(t('Paste the token from the script log')); return }
+    close()
+    try {
+      await useStore.getState().setDriveConfig({ url: url.trim(), token: token.trim() || undefined, on: true })
+      const e = useStore.getState().drive?.error
+      toast(e ? t('Drive sync failed: {0}', e) : t('Synced with Drive'))
+    } catch (e) { toast(t('Drive sync failed: {0}', e.message || e)) }
+  }
+  return <>
+    <h3>{t('Drive sync setup')}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>
+      {t('Deploy the HipertroFit script in your Google account (see docs/DRIVE_SYNC.md), then paste its address and the token it printed. The first sync on a device with data merges both sides, so nothing is lost.')}
+    </div>
+    <TextField placeholder="https://script.google.com/macros/s/…/exec" value={url} onChange={e => setUrl(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+    <div style={{ height: 10 }} />
+    <TextField placeholder={d.hasToken ? t('Token (leave empty to keep the current one)') : t('Token')} value={token} onChange={e => setToken(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} type="password" />
+    <div style={{ height: 12 }} /><Button variant="primary" onClick={save}>{t('Save and sync')}</Button>
   </>
 }

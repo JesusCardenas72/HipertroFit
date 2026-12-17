@@ -48,9 +48,10 @@ public class BackupFolderPlugin extends Plugin {
     private static final String PREFS = "hipertrofit-backup-folder";
     private static final String KEY_URI = "tree-uri";
     private static final String MIME_JSON = "application/json";
-    // Exactly what backupFileName() in lib/mobile.js produces. remove() refuses anything else, so
-    // a folder the user also keeps their own files in can never lose one of them to the pruning.
-    private static final Pattern BACKUP_NAME = Pattern.compile("hipertrofit-backup-\\d{4}-\\d{2}-\\d{2}\\.json");
+    // Exactly what backupName() in lib/backup-name.js produces (00001.2026-12-17-hipertrofit.bckup.json).
+    // remove() refuses anything else, so a folder the user also keeps their own files in can never
+    // lose one of them to the pruning.
+    private static final Pattern BACKUP_NAME = Pattern.compile("\\d{5}\\.\\d{4}-\\d{2}-\\d{2}-hipertrofit\\.bckup\\.json");
 
     private SharedPreferences prefs() {
         return getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);

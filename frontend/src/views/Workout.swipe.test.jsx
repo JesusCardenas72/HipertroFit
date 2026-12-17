@@ -94,6 +94,33 @@ describe('swipe a set row away', () => {
     expect(activeSets().map(s => s.w)).toEqual([21, 22])
   })
 
+  // A touch starts out captured by the element it landed on (the set number). When the surface
+  // takes the capture over, that element gets a lostpointercapture which bubbles up to the
+  // surface: counting it as the gesture being taken away stopped every finger swipe after the
+  // first few pixels, with a sliver of the red track showing — while a mouse, which has no
+  // implicit capture, deleted fine.
+  it('survives the touch capture moving from the set number to the surface', () => {
+    renderWorkout([entry('1001', 3)])
+    const n = rows()[0].querySelector('.n')
+    act(() => pointer('pointerdown', n, 200, 300))
+    act(() => pointer('pointermove', surface(), 220, 300))
+    act(() => pointer('lostpointercapture', n, 220, 300))
+    expect(container.querySelector('.setswipe-track')).toBeTruthy()
+    act(() => pointer('pointermove', surface(), 200 + ROW_DELETE_DISTANCE, 300))
+    act(() => pointer('pointerup', surface(), 200 + ROW_DELETE_DISTANCE, 300))
+    expect(activeSets().map(s => s.w)).toEqual([21, 22])
+  })
+
+  it('still ends the gesture when the surface itself loses the capture', () => {
+    renderWorkout([entry('1001', 3)])
+    act(() => pointer('pointerdown', rows()[0].querySelector('.n'), 200, 300))
+    act(() => pointer('pointermove', surface(), 240, 300))
+    act(() => pointer('lostpointercapture', surface(), 240, 300))
+    expect(container.querySelector('.setswipe-track')).toBe(null)
+    act(() => pointer('pointerup', surface(), 200 + ROW_DELETE_DISTANCE, 300))
+    expect(activeSets().map(s => s.w)).toEqual([20, 21, 22])
+  })
+
   it('springs back without deleting when the drag stops short', () => {
     renderWorkout([entry('1001', 3)])
     drag(rows()[0].querySelector('.n'), ROW_DELETE_DISTANCE - 10)

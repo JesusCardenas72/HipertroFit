@@ -10,6 +10,8 @@ import { MOBILE, initReminderSync, nativeLoad, nativeSave, syncReminder, writeAu
 import { loadRemote, chooseLocal, forgetRemote, connect } from '../lib/remote.js'
 import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/coach-device.js'
 import { changedSince, fingerprint, mergeState } from '../lib/sync-merge.js'
+import { loadDriveDevice, saveDriveDevice, driveCall, pullAction, syncRelevantChange, uploadJson, EMPTY_DEVICE } from '../lib/drive-sync.js'
+import { todayISO } from '../lib/format.js'
 
 const KEY = 'gym_state_v1'
 export const DEF = {
@@ -171,6 +173,38 @@ export const useStore = create((set, get) => {
     saveTm = setTimeout(() => { saveTm = null; nativeSave(get().S); syncReminder(get().S) }, 800)
   }
 
+  /* ---------------- Google Drive folder sync (lib/drive-sync.js) ----------------
+     The device record (`drive`) says whether it is on, where the script is, the last numbered
+     copy this device uploaded or took in, and whether it holds changes not uploaded yet. Any
+     change but the running session marks it dirty and uploads a few seconds later; finishing or
+     pausing a session uploads at once (autoBackupNow). Opening the app, or coming back to it,
+     takes in a newer copy from the folder — merged with this device's own changes if it has any. */
+  let drive = { ...EMPTY_DEVICE }
+  let driveTm = null
+  let driveApplying = false     // a copy from Drive being applied: not a change of this device's
+  let driveEdits = 0            // bumped on every change, so an upload knows if more came in meanwhile
+  let driveChain = Promise.resolve()
+  let driveListening = false
+  let driveLoaded = false
+  const driveSerial = fn => { const run = driveChain.then(fn); driveChain = run.catch(() => {}); return run }
+  const driveOn = () => !!(drive.on && drive.url && drive.token)
+  const driveRecord = patch => {
+    drive = saveDriveDevice({ ...drive, ...patch })
+    const { token, base, ...shown } = drive
+    set({ drive: { ...shown, hasToken: !!token } })
+  }
+  const DRIVE_DELAY = 8000
+  const driveSchedule = (ms = DRIVE_DELAY) => {
+    clearTimeout(driveTm)
+    driveTm = setTimeout(() => { driveTm = null; get().drivePush().catch(() => {}) }, ms)
+  }
+  const driveChanged = S => {
+    driveEdits++
+    if (!drive.dirty) driveRecord({ dirty: true })
+    // A session under way waits for its pause or finish, which upload straight away.
+    if (!S.active) driveSchedule()
+  }
+
   // The JSON of every top-level key of the state last written, so the next write re-serialises
   // only what changed. A key that comes out byte-identical keeps its previous object, which is
   // what lets memoised readers, React selectors and the registerX overlays below skip work —
@@ -198,10 +232,16 @@ export const useStore = create((set, get) => {
     setSecondaryWeight(S.secondaryVolume)
     setVolumeSplit(S.volumeSplit)
     setVolumeMethod(S.volumeMethod, S.volumePriority)
-    localStorage.setItem(KEY, out)
+    // A full localStorage (custom exercises carry their pictures, so a log can outgrow the
+    // WebView's quota) must not stop the state from being applied: throwing here left the screen
+    // on the old data — a restored backup simply did not show — and skipped the file mirror,
+    // which on the mobile build is the durable copy boot() reads back anyway.
+    // The older copy is left where it is: its older _ts loses to the file mirror on the next boot.
+    try { localStorage.setItem(KEY, out) } catch (e) { /* quota — see above */ }
     saved = { S, json }
     set({ S })
     if (MOBILE) nativePersist()
+    if (prev && !driveApplying && driveOn() && syncRelevantChange(prev, S)) driveChanged(S)
     if (push && get().user) {
       clearTimeout(pushTm)
       pushTm = setTimeout(() => get().pushState(), 1500)
@@ -225,6 +265,8 @@ export const useStore = create((set, get) => {
       pushTm = null
       get().pushState()
     }
+    // Going to the background is often the last moment before the other device is picked up.
+    if (driveOn() && drive.dirty && !get().S.active) { clearTimeout(driveTm); driveTm = null; get().drivePush().catch(() => {}) }
   })
 
   // Fold the server's copy into the local state and remember it as the new sync base.
@@ -334,9 +376,119 @@ export const useStore = create((set, get) => {
     // Fires after the moments where losing local data would actually hurt — a workout just
     // logged, a routine just edited — not on every keystroke. No-op off mobile or with the
     // setting off; the private file mirror (nativePersist, above) already covers every change.
+    // With Drive sync on, these same moments upload to the Drive folder instead (right away
+    // rather than after the usual few seconds) and the folder copy is not written.
     autoBackupNow() {
       const S = get().S
+      if (driveOn()) {
+        if (drive.dirty && !S.active) { clearTimeout(driveTm); driveTm = null; get().drivePush().catch(() => {}) }
+        return
+      }
       if (MOBILE && S.autoBackup) writeAutoBackup(S)
+    },
+
+    /* ---------------- Drive sync actions ---------------- */
+    drive: null,   // what Settings shows: the device record without the secret and the fingerprint
+
+    async driveInit() {
+      if (!driveLoaded) { drive = await loadDriveDevice(); driveLoaded = true }
+      driveRecord({})
+      if (!driveOn()) return
+      await get().drivePull().catch(() => {})
+      if (drive.dirty && !get().S.active) await get().drivePush().catch(() => {})
+      if (driveListening) return
+      driveListening = true
+      // Coming back to the app: take in what the other device saved meanwhile, at most every few seconds.
+      let lastPull = Date.now()
+      const back = () => {
+        if (document.visibilityState === 'hidden' || !driveOn() || Date.now() - lastPull < 5000) return
+        lastPull = Date.now()
+        get().drivePull().then(() => { if (drive.dirty && !get().S.active) return get().drivePush() }).catch(() => {})
+      }
+      document.addEventListener('visibilitychange', back)
+      window.addEventListener('focus', back)
+      if (MOBILE) import('@capacitor/app').then(({ App }) => App.addListener('appStateChange', ({ isActive }) => { if (isActive) back() })).catch(() => {})
+    },
+
+    // Turn it on with a script and its secret, or off. Turning it on on a device that already has
+    // data starts it out dirty with no base: the first look at the folder merges both sides
+    // (nothing counts as deleted), so enabling the second device never wipes the first one's log.
+    async setDriveConfig({ url, token, on }) {
+      const fresh = on && (!drive.on || url !== drive.url)
+      const S = get().S
+      const has = !!((S.workouts || []).length || (S.routines || []).length || (S.bodyweight || []).length)
+      driveRecord({ url: url ?? drive.url, token: token ?? drive.token, on: !!on, error: null,
+        ...(fresh ? { lastSeq: 0, lastName: null, base: null, dirty: has } : {}) })
+      if (!on) { clearTimeout(driveTm); return }
+      if (!driveListening) return get().driveInit()
+      await get().driveSyncNow()
+    },
+
+    // Look at the folder and take in a newer copy (see pullAction for what "take in" means).
+    drivePull() {
+      return driveSerial(async () => {
+        if (!driveOn()) return 'off'
+        try {
+          const head = await driveCall(drive, { action: 'head' })
+          const local = get().S
+          const act = pullAction({ remoteSeq: head.seq, lastSeq: drive.lastSeq, dirty: drive.dirty, active: !!local.active })
+          if (act === 'none' || act === 'wait') { driveRecord({ error: null, at: Date.now() }); return act }
+          const latest = await driveCall(drive, { action: 'latest' })
+          const remote = JSON.parse(latest.data)
+          if (!remote || !Array.isArray(remote.workouts) || !Array.isArray(remote.routines)) throw new Error('not an HipertroFit backup')
+          const R = Object.assign(clone(DEF), remote)
+          delete R._rev
+          R.active = null
+          const now = get().S
+          const next = act === 'merge'
+            ? Object.assign(clone(DEF), mergeState(now, R, drive.base || null))
+            : Object.assign(R, { active: now.active ?? null })
+          const editsBefore = driveEdits
+          driveApplying = true
+          try { persist(next, true) } finally { driveApplying = false }
+          driveRecord({ lastSeq: latest.seq, lastName: latest.name, base: fingerprint(R), dirty: act === 'merge' || driveEdits !== editsBefore, error: null, at: Date.now() })
+          return act
+        } catch (e) {
+          driveRecord({ error: e.message || String(e) })
+          throw e
+        }
+      })
+    },
+
+    // Upload this device's state as the folder's next number. Refused by the script when another
+    // device saved meanwhile: that copy is taken in (merged) first, then it tries again.
+    drivePush() {
+      return driveSerial(async () => {
+        if (!driveOn() || !drive.dirty || get().S.active) return
+        try {
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const S = get().S
+            const editsBefore = driveEdits
+            const res = await driveCall(drive, { action: 'save', date: todayISO(), baseSeq: drive.lastSeq || 0, data: uploadJson(S) })
+            if (res.conflict) {
+              // Not through drivePull(): this already runs inside the serial chain.
+              const latest = await driveCall(drive, { action: 'latest' })
+              const R = Object.assign(clone(DEF), JSON.parse(latest.data))
+              delete R._rev
+              R.active = null
+              driveApplying = true
+              try { persist(Object.assign(clone(DEF), mergeState(get().S, R, drive.base || null)), true) } finally { driveApplying = false }
+              driveRecord({ lastSeq: latest.seq, lastName: latest.name, base: fingerprint(R) })
+              continue
+            }
+            driveRecord({ lastSeq: res.seq, lastName: res.name, base: fingerprint(S), dirty: driveEdits !== editsBefore, error: null, at: Date.now() })
+            return
+          }
+        } catch (e) {
+          driveRecord({ error: e.message || String(e) })
+          throw e
+        }
+      })
+    },
+
+    async driveSyncNow() {
+      await get().drivePull()
+      if (drive.dirty) await get().drivePush()
     },
 
     isGuest: () => localStorage.getItem('gym_guest') === '1',
