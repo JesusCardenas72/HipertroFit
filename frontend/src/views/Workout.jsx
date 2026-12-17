@@ -521,6 +521,16 @@ function ActiveWorkout() {
      through a ref because it outlives the render that made it. */
   const finishSwipeRef = useRef(null)
   useEffect(() => { finishSwipeRef.current = finishSwipe })
+  // Once a drag has locked onto a row or onto paging, the browser must not take the same finger
+  // for a vertical pan as it drifts: that fires pointercancel and the row springs back halfway.
+  // preventDefault on a pointer event cannot stop it; only a non-passive touchmove can.
+  useEffect(() => {
+    const el = swipeSurface.current
+    if (!el) return
+    const hold = event => { const m = swipe.current?.mode; if (m === 'row' || m === 'nav') event.preventDefault() }
+    el.addEventListener('touchmove', hold, { passive: false })
+    return () => el.removeEventListener('touchmove', hold)
+  })
   useEffect(() => {
     const end = event => finishSwipeRef.current?.(event, event.type === 'pointerup')
     window.addEventListener('pointerup', end)
@@ -1113,7 +1123,12 @@ function ActiveWorkout() {
         onPointerUp={event => finishSwipe(event, true)}
         onPointerCancel={event => finishSwipe(event, false)}
         onLostPointerCapture={event => {
-          if (swipe.current?.id === event.pointerId) { swipe.current = null; setRowDrag(null) }
+          // Only the surface losing the capture it took ends the gesture. A touch starts out
+          // captured by whatever it landed on (the set number, say), and handing that over to
+          // the surface fires lostpointercapture there — it bubbles up here, and counting it cut
+          // every finger swipe off a few pixels in (the same lesson as RoutineEdit's drag).
+          if (event.target !== event.currentTarget) return
+          if (swipe.current?.id === event.pointerId) { swipe.current = null; setRowDrag(null); setUnitDrag(null) }
         }}
         onClickCapture={event => {
           if (!swipeClick.current) return

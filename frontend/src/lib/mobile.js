@@ -13,6 +13,7 @@ import { t } from './i18n-core.js'
 import { isoOf, todayISO } from './format.js'
 import { effectiveRoutineId } from './history.js'
 import { mesoState } from './mesocycle.js'
+import { nextBackupName, backupsToPrune as pruneNumbered } from './backup-name.js'
 
 export const MOBILE = import.meta.env.VITE_MOBILE === '1'
 
@@ -200,29 +201,22 @@ export async function shareExport(json, filename) {
   await Share.share({ title: filename, url: w.uri })
 }
 
-// "Auto-backup on changes" (Settings): a dated snapshot written somewhere the user can actually
-// get at, unlike the private mirror nativeSave keeps. One file per day; later triggers the same
-// day overwrite it, so the folder stays readable and a sync app has little to re-upload.
-export function backupFileName(today = todayISO()) {
-  return `hipertrofit-backup-${today}.json`
-}
+// "Auto-backup on changes" (Settings): a numbered snapshot written somewhere the user can
+// actually get at, unlike the private mirror nativeSave keeps. Every trigger writes the next
+// number (lib/backup-name.js: 00001.2026-12-17-hipertrofit.bckup.json), counted in the folder
+// it goes to, and the oldest beyond BACKUPS_KEPT are pruned.
+export { backupName, nextBackupName } from './backup-name.js'
 
-// How many of those snapshots the folder keeps. One file per day, so these are the last five
-// days a backup was made on — a week off training does not push the last good copy out.
+// How many of those snapshots the folder keeps.
 export const BACKUPS_KEPT = 5
 
-// Same pattern as BACKUP_NAME in BackupFolderPlugin.java, which refuses to delete anything else.
-const BACKUP_NAME = /^hipertrofit-backup-\d{4}-\d{2}-\d{2}\.json$/
-
 /**
- * Which files of a folder listing to delete so only the `keep` newest snapshots remain. Only names
- * exactly as backupFileName() writes them are counted or touched: the user's own files, a sync
- * app's, or a "hipertrofit-backup-… (1).json" duplicate are left alone. The ISO date in the name
- * sorts as text, so the oldest come first.
+ * Which files of a folder listing to delete so only the `keep` newest snapshots remain. Only
+ * names exactly as backupName() writes them are counted or touched: the user's own files, a sync
+ * app's duplicates, or the old dated "hipertrofit-backup-…json" copies are left alone.
  */
 export function backupsToPrune(names, keep = BACKUPS_KEPT) {
-  const ours = [...new Set(names.filter(n => BACKUP_NAME.test(n)))].sort()
-  return ours.slice(0, Math.max(0, ours.length - keep))
+  return pruneNumbered(names, keep)
 }
 
 // The destination folder (Android only — see BackupFolderPlugin.java). The user picks it once
@@ -310,13 +304,14 @@ export async function releaseOtherAudio() {
 // Older snapshots are pruned only after the new one is written, in whichever folder it went to,
 // and a pruning failure never counts as a failed backup: worst case the folder keeps a few extra.
 export async function writeAutoBackup(state) {
-  const name = backupFileName()
   const data = JSON.stringify(state)
   const p = (await backupPlugin())?.plugin
   if (p) {
     let written = false
     try {
-      await p.write({ name, data })
+      let names = []
+      try { names = (await p.list()).names || [] } catch (e) { /* unreadable: start from 00001 */ }
+      await p.write({ name: nextBackupName(names, todayISO()), data })
       written = true
     } catch (e) { /* no folder chosen, or it went away — fall through to Documents */ }
     if (written) {
@@ -329,8 +324,10 @@ export async function writeAutoBackup(state) {
   }
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
+    let names = []
+    try { names = ((await Filesystem.readdir({ path: '', directory: Directory.Documents })).files || []).map(f => f.name) } catch (e) { /* empty or missing */ }
     await Filesystem.writeFile({
-      path: name,
+      path: nextBackupName(names, todayISO()),
       directory: Directory.Documents,
       data,
       encoding: Encoding.UTF8,

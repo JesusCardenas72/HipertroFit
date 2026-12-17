@@ -185,7 +185,9 @@ function Shell() {
 
 export default function App() {
   const boot = useStore(s => s.boot)
-  useEffect(() => { boot() }, [boot])
+  // Once the state is loaded, the Drive folder sync (if this device has it on) takes in what the
+  // other devices saved meanwhile (store/useStore.js driveInit).
+  useEffect(() => { boot().then(() => useStore.getState().driveInit()).catch(() => {}) }, [boot])
   // Android system back — sheet, then page, then press-again-to-exit (see lib/back.js)
   useEffect(() => {
     let stop = null, gone = false

@@ -149,6 +149,9 @@ export default function ScreenSlider({ render }) {
       onPointerUp={event => finish(event, true)}
       onPointerCancel={event => finish(event, false)}
       onLostPointerCapture={event => {
+        // Only this element losing its own capture counts: the touch's implicit capture on the
+        // element it landed on is handed over when this one is taken, and that bubbles up here.
+        if (event.target !== event.currentTarget) return
         if (gesture.current?.id === event.pointerId) { gesture.current = null; setDrag(null) }
       }}
       onClickCapture={event => {

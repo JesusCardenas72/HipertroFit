@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isoOf } from './format.js'
 import { registerPlugin } from '@capacitor/core'
-import { BACKUPS_KEPT, androidPluginBox, backupFileName, backupsToPrune, base64ToBytes, buildReminderNotifications, bytesToBase64 } from './mobile.js'
+import { BACKUPS_KEPT, androidPluginBox, backupName, backupsToPrune, base64ToBytes, buildReminderNotifications, bytesToBase64 } from './mobile.js'
 
 const push = { id: 'push', name: 'Push' }
 const pull = { id: 'pull', name: 'Pull' }
@@ -75,42 +75,32 @@ describe('buildReminderNotifications', () => {
     expect(notifications.some(n => iso(n.schedule.at) === iso(new Date(2026, 5, 8)))).toBe(true)
   })
 })
-describe('backupFileName', () => {
-  it('names one file per day, so the same day overwrites rather than piling up', () => {
-    expect(backupFileName('2026-09-10')).toBe('hipertrofit-backup-2026-09-10.json')
-    expect(backupFileName('2026-09-10')).toBe(backupFileName('2026-09-10'))
-    expect(backupFileName('2026-09-11')).not.toBe(backupFileName('2026-09-10'))
-  })
-})
-
 describe('backupsToPrune', () => {
-  const days = ['2026-10-20', '2026-10-21', '2026-10-23', '2026-10-24', '2026-10-27', '2026-10-28']
+  const names = [1, 2, 3, 4, 5, 6].map(n => backupName(n, '2026-12-' + String(10 + n)))
 
-  it('keeps the five newest snapshots and drops the older ones, oldest first', () => {
+  it('keeps the five highest numbers and drops the older ones, oldest first', () => {
     expect(BACKUPS_KEPT).toBe(5)
-    // Listing order is whatever the provider returns — not necessarily by date.
-    const names = [...days].reverse().map(d => backupFileName(d))
-    expect(backupsToPrune(names)).toEqual([backupFileName('2026-10-20')])
-    expect(backupsToPrune(days.map(d => backupFileName(d)), 2)).toEqual(days.slice(0, 4).map(d => backupFileName(d)))
+    // Listing order is whatever the provider returns — not necessarily by number.
+    expect(backupsToPrune([...names].reverse())).toEqual([names[0]])
+    expect(backupsToPrune(names, 2)).toEqual(names.slice(0, 4))
   })
 
   it('deletes nothing while the folder holds five or fewer', () => {
-    expect(backupsToPrune(days.slice(1).map(d => backupFileName(d)))).toEqual([])
+    expect(backupsToPrune(names.slice(1))).toEqual([])
     expect(backupsToPrune([])).toEqual([])
   })
 
-  it('never touches files it did not write itself', () => {
-    const names = [
-      ...days.map(d => backupFileName(d)),
-      'notes.txt', 'hipertrofit-backup-2020-01-01 (1).json', 'hipertrofit-backup-2020-01-01.json.bak',
-      'my-hipertrofit-backup-2020-01-01.json', 'hipertrofit-backup-latest.json',
+  it('never touches files it did not write itself, the old dated copies included', () => {
+    const others = [
+      'notes.txt', '00001.2026-12-11-hipertrofit.bckup (1).json', 'hipertrofit-backup-2020-01-01.json',
+      '1.2026-12-11-hipertrofit.bckup.json', '00001.2026-12-11-hipertrofit.bckup.json.bak',
     ]
-    expect(backupsToPrune(names)).toEqual([backupFileName('2026-10-20')])
+    expect(backupsToPrune([...names, ...others])).toEqual([names[0]])
   })
 
   it('a name listed twice counts once', () => {
-    const names = days.slice(1).map(d => backupFileName(d))
-    expect(backupsToPrune([...names, names[0]])).toEqual([])
+    const rest = names.slice(1)
+    expect(backupsToPrune([...rest, rest[0]])).toEqual([])
   })
 })
 
