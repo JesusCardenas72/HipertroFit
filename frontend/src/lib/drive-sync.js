@@ -65,7 +65,7 @@ const FILE = 'hipertrofit-drive.json'
 
 // mode: 'google' (the Android app's own Google sign-in, lib/gdrive.js) or 'script' (the Apps
 // Script bridge — the web build, which cannot sign in to Google by itself).
-export const EMPTY_DEVICE = { on: false, mode: 'script', url: '', token: '', folderId: null, lastSeq: 0, lastName: null, dirty: false, base: null, at: 0, error: null }
+export const EMPTY_DEVICE = { on: false, mode: 'script', url: '', token: '', folderId: null, lastSeq: 0, lastName: null, dirty: false, base: null, at: 0, error: null, declined: false }
 
 export async function loadDriveDevice() {
   let rec = null

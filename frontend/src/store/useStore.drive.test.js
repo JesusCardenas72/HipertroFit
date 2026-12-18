@@ -2,12 +2,14 @@
 // The Drive folder sync, end to end through the store: two devices, one fake Apps Script.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { backupName, parseBackupName } from '../lib/backup-name.js'
+import { fileExtraEntry } from '../lib/extra-log.js'
 
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.reject(new Error('offline'))), setRemoteAuth: vi.fn() }))
 
 const URL = 'https://script.google.com/macros/s/AKfyc-test/exec'
 const TOKEN = 'secret'
 let folder   // [{ name, data }], what drive-sync/Code.gs keeps in the Drive folder
+let offline = false   // no network: every request to the script fails
 let today = '2026-12-17'
 
 // The script, as Code.gs answers it.
@@ -44,7 +46,9 @@ const latestData = () => JSON.parse(folder[folder.length - 1].data)
 
 beforeEach(() => {
   folder = [{ name: 'hipertrofit-backup-2026-12-16.json', data: '{}' }]   // an old dated copy: ignored
+  offline = false
   vi.stubGlobal('fetch', vi.fn(async (url, opts) => {
+    if (offline) throw new TypeError('Failed to fetch')
     expect(url).toBe(URL)
     expect(opts.method).toBe('POST')
     const body = script(JSON.parse(opts.body))
@@ -154,5 +158,64 @@ describe('Drive folder sync', () => {
     await phone.getState().setDriveConfig({ url: URL, token: 'nope', on: true })
     expect(phone.getState().drive.error).toBe('unauthorized')
     expect(names().filter(n => parseBackupName(n))).toHaveLength(0)
+  })
+  // The user's case (2026-12-18): yesterday the tablet finished a workout that never reached Drive;
+  // today the phone logged extra work and uploaded it. Neither copy holds both — the sync merges
+  // them into one history, uploads that, and the phone takes it in.
+  describe('two copies with different data are merged, not overwritten', () => {
+    const extra = (S, iso) => fileExtraEntry(S.workouts, { id: 'curl', sets: [{ r: 12, w: 14, done: true }], topW: null, target: { mode: 'reps', sets: 1 } },
+      { iso, today: iso, now: Date.parse(iso + 'T18:00:00'), id: 'x-' + iso, name: 'Extra' })
+
+    it('the tablet went offline after its workout', async () => {
+      const phone = await device({ workouts: [workout('a', '2026-12-14')], routines: [{ id: 'r', name: 'Push', ex: [] }] })
+      await enable(phone)
+      const tablet = await device()
+      await enable(tablet)
+
+      // Yesterday on the tablet, no network: the finished workout stays waiting to upload.
+      offline = true
+      tablet.getState().update(s => { s.workouts.push(workout('t', '2026-12-17')); s.restSec = 120 })
+      tablet.getState().autoBackupNow()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(tablet.getState().drive.dirty).toBe(true)
+      expect(latestData().workouts.map(w => w.id)).toEqual(['a'])
+
+      // Today on the phone: extra work logged and uploaded.
+      offline = false
+      vi.setSystemTime(new Date('2026-12-18T18:00:00'))
+      phone.getState().update(s => { s.workouts = extra(s, '2026-12-18') })
+      phone.getState().autoBackupNow()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(latestData().workouts.map(w => w.id)).toEqual(['a', 'x-2026-12-18'])
+
+      // The tablet opens the app: both sides in one history, uploaded as the next copy.
+      await tablet.getState().driveInit()
+      const both = ['a', 't', 'x-2026-12-18']
+      expect(tablet.getState().S.workouts.map(w => w.id)).toEqual(both)
+      expect(tablet.getState().S.restSec).toBe(120)
+      expect(tablet.getState().drive.dirty).toBe(false)
+      expect(latestData().workouts.map(w => w.id)).toEqual(both)
+      expect(latestData().restSec).toBe(120)
+      expect(latestData().workouts.find(w => w.extra).entries[0].sets).toHaveLength(1)
+
+      // And the phone takes the merged copy in.
+      await phone.getState().drivePull()
+      expect(phone.getState().S.workouts.map(w => w.id)).toEqual(both)
+      expect(phone.getState().S.restSec).toBe(120)
+    })
+
+    it('the tablet connects for the first time with a workout Drive never saw', async () => {
+      const phone = await device({ workouts: [workout('a', '2026-12-14')], routines: [{ id: 'r', name: 'Push', ex: [] }] })
+      await enable(phone)
+      phone.getState().update(s => { s.workouts = extra(s, '2026-12-18') })
+      phone.getState().autoBackupNow()
+      await vi.advanceTimersByTimeAsync(0)
+
+      const tablet = await device({ workouts: [workout('a', '2026-12-14'), workout('t', '2026-12-17')], routines: [{ id: 'r', name: 'Push', ex: [] }] })
+      await enable(tablet)
+      const both = ['a', 't', 'x-2026-12-18']
+      expect(tablet.getState().S.workouts.map(w => w.id)).toEqual(both)
+      expect(latestData().workouts.map(w => w.id)).toEqual(both)
+    })
   })
 })

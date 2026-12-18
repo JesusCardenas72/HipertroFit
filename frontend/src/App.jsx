@@ -8,7 +8,7 @@ import { setLang, setExerciseNameOptions, useLang } from './lib/i18n.js'
 import { setNav } from './lib/nav.js'
 import { initBackButton } from './lib/back.js'
 import { useWakeLock } from './lib/wakelock.js'
-import { startFlow } from './sheets.jsx'
+import { startFlow, offerDriveSync } from './sheets.jsx'
 import Icon from './components/Icon.jsx'
 import TabBar from './components/TabBar.jsx'
 import VersionBadge from './components/VersionBadge.jsx'
@@ -187,7 +187,14 @@ export default function App() {
   const boot = useStore(s => s.boot)
   // Once the state is loaded, the Drive folder sync (if this device has it on) takes in what the
   // other devices saved meanwhile (store/useStore.js driveInit).
-  useEffect(() => { boot().then(() => useStore.getState().driveInit()).catch(() => {}) }, [boot])
+  // On Android with sync off it then connects by itself, or asks once for Google's consent.
+  useEffect(() => {
+    boot()
+      .then(() => useStore.getState().driveInit())
+      .then(() => useStore.getState().driveAuto())
+      .then(r => { if (r === 'ask' && !useStore.getState().needsMobileOnboarding) offerDriveSync() })
+      .catch(() => {})
+  }, [boot])
   // Android system back — sheet, then page, then press-again-to-exit (see lib/back.js)
   useEffect(() => {
     let stop = null, gone = false

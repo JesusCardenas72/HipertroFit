@@ -11,7 +11,7 @@ import { loadRemote, chooseLocal, forgetRemote, connect } from '../lib/remote.js
 import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/coach-device.js'
 import { changedSince, fingerprint, mergeState } from '../lib/sync-merge.js'
 import { loadDriveDevice, saveDriveDevice, scriptBackend, pullAction, syncRelevantChange, uploadJson, EMPTY_DEVICE } from '../lib/drive-sync.js'
-import { googleBackend, googleToken, revokeGoogle } from '../lib/gdrive.js'
+import { googleBackend, googleToken, revokeGoogle, googleDriveSupported } from '../lib/gdrive.js'
 import { todayISO } from '../lib/format.js'
 
 const KEY = 'gym_state_v1'
@@ -430,16 +430,29 @@ export const useStore = create((set, get) => {
       await get().driveSyncNow()
     },
 
+    // The Android app connects on its own: at every start that finds sync off, ask Play services
+    // for a token without showing anything (it answers once the account has granted access, e.g.
+    // on the tablet after the phone did). Resolves 'connected', 'ask' (Google needs the user to
+    // pick the account and agree — App.jsx offers that once) or 'skip'.
+    async driveAuto() {
+      if (driveOn() || drive.declined || !(await googleDriveSupported())) return 'skip'
+      try { await googleToken(false) } catch { return 'ask' }
+      await get().setDriveConfig({ mode: 'google', on: true })
+      return 'connected'
+    },
+    driveDecline() { driveRecord({ declined: true }) },
+
     // The Android app: Google's account picker and consent screen (Play services), then sync on.
     async driveConnectGoogle() {
       await googleToken(true)
+      driveRecord({ declined: false })
       await get().setDriveConfig({ mode: 'google', on: true })
     },
 
     // Off, and the grant handed back to Google. The folder and its copies stay in Drive.
     async driveDisconnectGoogle() {
       await get().setDriveConfig({ on: false })
-      driveRecord({ mode: 'script', folderId: null, lastSeq: 0, lastName: null, base: null, error: null })
+      driveRecord({ mode: 'script', folderId: null, lastSeq: 0, lastName: null, base: null, error: null, declined: true })
       await revokeGoogle()
     },
 

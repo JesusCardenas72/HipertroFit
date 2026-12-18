@@ -4,10 +4,12 @@ vi.mock('./mobile.js', () => ({ MOBILE: true }))
 const authorize = vi.fn(async () => ({ accessToken: 'tk' }))
 vi.mock('@capacitor/core', () => ({
   Capacitor: { getPlatform: () => 'android' },
-  registerPlugin: () => ({ authorize }),
+  // Like Capacitor's proxy, the plugin answers `then` — and the native side rejects it. Awaiting
+  // the plugin itself hid "Connect to Google Drive" in 4.0.7.
+  registerPlugin: () => ({ authorize, then: (_ok, fail) => fail(new Error('"GoogleDrive.then()" is not implemented on android')) }),
 }))
 
-import { googleBackend, lostRace, numbered, toTrash, DRIVE_KEEP } from './gdrive.js'
+import { googleBackend, googleDriveSupported, googleToken, lostRace, numbered, toTrash, DRIVE_KEEP } from './gdrive.js'
 import { backupName } from './backup-name.js'
 
 /* A small Drive: files by id, the REST calls lib/gdrive.js makes, nothing more. */
@@ -112,5 +114,15 @@ describe('pure helpers', () => {
     expect(toTrash(list, 2).map(x => x.seq)).toEqual([1, 2])
     expect(toTrash(list, 0)).toEqual([])
     expect(DRIVE_KEEP).toBe(100)
+  })
+})
+
+describe('the native plugin', () => {
+  it('is found on Android even though the plugin proxy is a thenable', async () => {
+    await expect(googleDriveSupported()).resolves.toBe(true)
+  })
+  it('asks the plugin for a token without awaiting the plugin itself', async () => {
+    await expect(googleToken(true)).resolves.toBe('tk')
+    expect(authorize).toHaveBeenCalledWith({ interactive: true })
   })
 })

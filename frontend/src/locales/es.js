@@ -2304,6 +2304,7 @@ export default {
   'Token': 'Token',
   'Save and sync': 'Guardar y sincronizar',
   'Connect to Google Drive': 'Conectar con Google Drive',
+  'Not now': 'Ahora no',
   'Connected to Google Drive': 'Conectado con Google Drive',
   'Google Drive sync': 'Sincronización con Google Drive',
   'Disconnect Google Drive': 'Desconectar Google Drive',
