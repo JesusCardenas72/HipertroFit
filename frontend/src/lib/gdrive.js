@@ -55,20 +55,24 @@ export function toTrash(files, keep = DRIVE_KEEP) {
 
 /* ------------------------------ the token ------------------------------ */
 
+// The Capacitor plugin proxy answers every property, `then` included, so it must never be the
+// value of a promise or an async function: awaiting it calls GoogleDrive.then() on the native
+// side, which rejects — and Settings never learned the app could connect (4.0.7). Everything
+// here passes a box { p } around and unwraps it only to call a method.
 let plugin = null
-async function drivePlugin() {
-  if (!MOBILE) return null
+function drivePluginBox() {
+  if (!MOBILE) return Promise.resolve(null)
   if (!plugin) {
     plugin = import('@capacitor/core')
       .then(core => (core.Capacitor.getPlatform() === 'android' ? { p: core.registerPlugin('GoogleDrive') } : null))
       .catch(() => null)
   }
-  return (await plugin)?.p || null   // boxed: a plugin proxy is a thenable (see androidPluginBox)
+  return plugin
 }
 
 /** Whether this build can sign in to Google Drive natively (the Android app). */
 export async function googleDriveSupported() {
-  return !!(await drivePlugin())
+  return !!(await drivePluginBox())
 }
 
 let cached = { token: null, at: 0 }
@@ -81,9 +85,9 @@ const FRESH_MS = 40 * 60 * 1000   // access tokens live an hour; ask Play servic
  */
 export async function googleToken(interactive = false) {
   if (!interactive && cached.token && Date.now() - cached.at < FRESH_MS) return cached.token
-  const p = await drivePlugin()
-  if (!p) throw new Error('Google Drive sign-in needs the Android app')
-  const r = await p.authorize({ interactive })
+  const box = await drivePluginBox()
+  if (!box) throw new Error('Google Drive sign-in needs the Android app')
+  const r = await box.p.authorize({ interactive })
   cached = { token: r.accessToken, at: Date.now() }
   return r.accessToken
 }

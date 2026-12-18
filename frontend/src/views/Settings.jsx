@@ -104,6 +104,10 @@ export default function Settings() {
   const { update, replaceState, setUser, pullState, pushState, signOut, signOutAll, resetDemo, disconnectServer } = useStore()
   const toast = useUI(s => s.toast)
   const driveOn = useStore(s => !!s.drive?.on)
+  // Android connects to Google Drive itself, so the old copy-to-a-shared-folder rows go away.
+  const [gNative, setGNative] = useState(true)
+  useEffect(() => { googleDriveSupported().then(setGNative, () => setGNative(false)) }, [])
+  const oldBackup = MOBILE && !driveOn && !gNative
   const fileRef = useRef(null)
   const importRef = useRef(null)
   const wakeOK = wakeLockSupported()
@@ -382,11 +386,11 @@ export default function Settings() {
       <Row icon="download" iconTint="var(--blue)" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} />
       <Row icon="upload" iconTint="var(--blue)" title={t('Export backup (JSON)')} accessory="chevron" onClick={doExport} />
       <DriveSyncRows toast={toast} />
-      {MOBILE && !driveOn && <Row icon="history" iconTint="var(--blue)" title={t('Auto-backup on changes')}
+      {oldBackup && <Row icon="history" iconTint="var(--blue)" title={t('Auto-backup on changes')}
         subtitle={t('Saves a numbered copy after finishing a workout or editing a routine.') + ' ' + t('Keeps the last {0} copies and deletes older ones.', BACKUPS_KEPT)}>
         <Switch checked={!!S.autoBackup} onChange={v => update(s => { s.autoBackup = v })} />
       </Row>}
-      {MOBILE && !driveOn && !!S.autoBackup && <BackupFolderRow toast={toast} />}
+      {oldBackup && !!S.autoBackup && <BackupFolderRow toast={toast} />}
       <Row icon="trash" iconTint="var(--red)" title={t('Reset everything')} danger onClick={() => confirmSheet({ title: t('Reset everything?'), message: t('Deletes your plan, workouts and body weight on this device. This cannot be undone.'), confirmText: t('Delete everything'), danger: true, onConfirm: () => { replaceState(JSON.parse(JSON.stringify(DEF)), true); nav('/home'); toast(t('All data reset')) } })} />
     </Section>
     <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={doImport} />
@@ -787,7 +791,7 @@ function DriveSyncRows({ toast }) {
   const [busy, setBusy] = useState(false)
   // The Android app signs in to Google itself; the web build goes through the Apps Script.
   const [native, setNative] = useState(null)
-  useEffect(() => { googleDriveSupported().then(setNative) }, [])
+  useEffect(() => { googleDriveSupported().then(setNative, () => setNative(false)) }, [])
   if (!d || native === null) return null
   if (native) return <GoogleDriveRows d={d} toast={toast} />
   const configured = !!(d.url && d.hasToken)
