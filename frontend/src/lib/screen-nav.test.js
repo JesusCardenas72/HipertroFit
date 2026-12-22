@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { TAB_ROUTES, tabIndexOf, neighbourTab, screenDirection } from './screen-nav.js'
+import { TAB_ROUTES, tabIndexOf, neighbourTab, screenDirection, setNutritionTab } from './screen-nav.js'
 
 describe('tabIndexOf', () => {
   it('places each tab at its position in the bar', () => {
@@ -49,5 +49,18 @@ describe('screenDirection', () => {
     expect(screenDirection('/plan/r/1', '/plan', true)).toBe(-1)
     expect(screenDirection('/home', '/workout', false)).toBe(1)
     expect(screenDirection('/workout', '/home', true)).toBe(-1)
+  })
+})
+
+describe('with the nutrition module on', () => {
+  it('its tab takes the last place and the library becomes a level down from Plan', () => {
+    setNutritionTab(true)
+    try {
+      expect(neighbourTab('/stats', 1)).toBe('/nutrition')
+      expect(neighbourTab('/library', -1)).toBe(null)
+      expect(screenDirection('/plan', '/library', false)).toBe(1)
+      expect(screenDirection('/library', '/plan', true)).toBe(-1)
+    } finally { setNutritionTab(false) }
+    expect(neighbourTab('/stats', 1)).toBe('/library')
   })
 })

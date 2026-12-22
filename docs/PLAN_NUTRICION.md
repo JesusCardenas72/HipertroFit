@@ -1,6 +1,7 @@
 # Plan: control de la alimentación en HipertroFit
 
-Estado: **propuesta** (22-12-2026). No hay nada implementado todavía.
+Estado (22-12-2026): **fases 0 y 1 implementadas**, a falta de probarlas en un móvil real. Las demás
+están pendientes.
 
 ## 1. Resumen
 
@@ -9,8 +10,8 @@ Estado: **propuesta** (22-12-2026). No hay nada implementado todavía.
 - "La base de datos de OpenNutriTracker" son en realidad dos piezas: **Open Food Facts (OFF)** para
   productos con código de barras y un **Supabase propio del autor** con alimentos genéricos (USDA
   de EE. UU. y BLS alemán). Ese Supabase no tiene nombres en español, así que iremos a las fuentes.
-- El núcleo será un **catálogo español que se busca en el propio móvil**, sin conexión. Hoy salen
-  **247.886 productos** en 7,4 MB comprimidos. La API de OFF queda como respaldo.
+- El núcleo es un **catálogo español que se busca en el propio móvil**, sin conexión: 595 alimentos
+  básicos y 105.909 productos (2,9 MB). La API de OFF queda como respaldo.
 - Lo que MyFitnessPal no puede hacer es la **fusión**: objetivos que siguen tu mesociclo, tu peso
   real y tu día de entreno o descanso. Ahí está el valor frente a usar dos apps.
 - No hacen falta servidor ni dependencias npm nuevas.
@@ -102,8 +103,9 @@ No igualaremos el tamaño de su base de datos ni sus integraciones con relojes.
    g/kg; el resto, carbohidratos. Valores por defecto para volumen, de
    [Iraki et al. 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6680710/): superávit del 10-20 %,
    subir 0,25-0,5 % del peso por semana, proteína 1,6-2,2 g/kg, grasa 0,5-1,5 g/kg y al menos
-   3-5 g/kg de carbohidratos. Definición y mantenimiento necesitan su propia fuente antes de
-   programarlos.
+   3-5 g/kg de carbohidratos. Para definición,
+   [Helms et al. 2014](https://link.springer.com/article/10.1186/1550-2783-11-20): bajar 0,5-1 % del
+   peso por semana.
 2. **Gasto real aprendido.** Con pesajes y diario:
    `gasto = kcal medias ingeridas − (cambio de peso tendencial en kg × 7700 / días)`. Solo se propone
    un ajuste con 14 días o más y al menos el 80 % registrado, con tope por ajuste y **siempre con tu
@@ -126,19 +128,18 @@ sin mensajes de culpa ni rachas de restricción; texto que aclare que no es cons
 ### Datos en `S` (sincronizados)
 
 ```js
-nutrition: { on, sex, birthYear, heightCm, activity, goal, rate, proteinPerKg, fatPerKg,
-             kcalOverride, trainRestSplit, meals: ['Desayuno', 'Comida', 'Merienda', 'Cena'] }
+nutrition: { sex, birthYear, heightCm, activity, goal, rate, proteinPerKg, fatPerKg,
+             kcalOverride, meals: [{ id, n }] }                // null = sin configurar
 foodLog:   [{ id, d, t, m, src, n, q, u, g, k, p, c, f, fb }]  // una entrada por alimento
-myFoods:   [{ id, n, brand, ean, per100: {…}, portions: [] }]
-recipes:   [{ id, n, servings, items: [] }]
+myFoods:   [{ id, n, b, ean, k, p, c, f, por: { serv } }]      // valores por 100 g
 foodPrefs: { [src]: { q, u, fav, at } }                        // última cantidad y favoritos
-water:     { 'YYYY-MM-DD': ml }
+// fase 3: recipes: [{ id, n, servings, items: [] }], water: { 'YYYY-MM-DD': ml }
 ```
 
 - Cada entrada **guarda una copia de sus valores**: si OFF cambia la ficha, tu historial no.
 - `foodLog` es una lista plana con `id`, no un objeto por día: así dos dispositivos que apuntan
   comidas el mismo día se fusionan alimento a alimento.
-- El catálogo **no va en `S`**: se guarda en IndexedDB y no viaja en copias ni sincronización.
+- El catálogo **no va en `S`**: es parte de la app y no viaja en copias ni sincronización.
 
 ### Módulos
 
@@ -147,7 +148,7 @@ water:     { 'YYYY-MM-DD': ml }
 | `lib/nutrition-math.js` | Gasto, objetivos, reparto, gasto adaptativo |
 | `lib/food-log.js` | Añadir, editar, copiar; totales por comida y día |
 | `lib/food-search.js` | Normalizar, buscar y ordenar (tuyos → recientes → genéricos → productos) |
-| `lib/food-pack.js` | Descargar, verificar y leer el catálogo |
+| `lib/food-pack.js` | Leer el catálogo |
 | `lib/off.js` | OFF v3: límite de peticiones, unidades, validación |
 | `lib/barcode.js` | Validar EAN/UPC y elegir escáner |
 | `views/Nutrition.jsx`, `sheets-food.jsx` | Pantalla del día; buscar, cantidad, alimento propio, receta |
@@ -164,10 +165,13 @@ Todos los `lib/` llevan su test. El módulo se activa o desactiva con `lib/modul
 
 ### Catálogo
 
-- **Genéricos**: unos 800 alimentos habituales de USDA con nombre español revisado y medidas caseras
-  (huevo, cucharada, rebanada). Incluidos en la app.
-- **Productos**: fichero versionado, publicado aparte y descargado con tu permiso. Por defecto el de
-  3,6 MB, con el completo como opción.
+- **Genéricos**: 595 alimentos habituales de USDA con nombre español revisado y medidas caseras
+  (huevo, cucharada, rebanada). Incluidos en la app. La lista está en
+  `frontend/scripts/generic-foods.txt`.
+- **Productos**: los escaneados alguna vez y sin duplicados, 105.909 en 2,9 MB. Van **dentro de la
+  app** (`public/food/products-es.bin`) y no como descarga aparte: ocupan poco, funcionan sin
+  conexión desde el primer día en Android y no hay que alojar ni versionar otro fichero. En la web
+  se cargan al abrir el buscador por primera vez. Se actualizan regenerando el fichero.
 - Un código que no esté se consulta en OFF v3. Buscar en línea será un botón, nunca automático.
 - **ODbL:** ambos ficheros van separados, el de OFF se publica bajo ODbL y la app muestra
   "© Open Food Facts contributors" con enlace. Se añade a `NOTICE.md`.
@@ -176,11 +180,11 @@ Todos los `lib/` llevan su test. El módulo se activa o desactiva con `lib/modul
 
 | Dónde | Problema | Solución |
 |---|---|---|
-| `hasData()` en `useStore.js` | Un dispositivo que solo tenga comidas se considera vacío y se sobrescribe al sincronizar | Incluir `foodLog`, `myFoods` y `recipes` |
-| `sync-merge.js` | `water` y `foodPrefs` se tomarían enteros de un lado | Añadirlos a `MAP_KEYS`, y `foodLog` a `SORT_KEY` |
-| Copias en Drive | Cada cambio sube una copia completa y se guardan 100: con 10-15 apuntes al día cubrirían alrededor de una semana | Agrupar los cambios de comida y subirlos con mucha menos frecuencia |
+| `hasData()` en `useStore.js` | Un dispositivo que solo tenga comidas se considera vacío y se sobrescribe al sincronizar | Hecho: incluye `foodLog` y `myFoods` (y `recipes` en la fase 3) |
+| `sync-merge.js` | `water` y `foodPrefs` se tomarían enteros de un lado | Hecho: `foodPrefs` en `MAP_KEYS` y `foodLog` en `SORT_KEY` (`water` en la fase 3) |
+| Copias en Drive | Cada cambio sube una copia completa y se guardan 100: con 10-15 apuntes al día cubrirían alrededor de una semana | Hecho: si solo cambia la comida, una copia por hora como mucho; cualquier otro cambio la lleva consigo |
 | Tamaño del estado | 15 alimentos/día suman unos 0,84 MB/año; el navegador suele limitar a unos 5 MB y la API rechaza más de 5 MB | Vale para empezar; pasar el historial a IndexedDB antes del segundo año de uso |
-| Traducciones | Hay 14 idiomas y `check-locales.mjs` exige las mismas claves en todos | Incluir los textos en cada fase |
+| Traducciones | Hay 14 idiomas; solo el español está al día, el resto cae al inglés desde antes | Textos en inglés y español en cada fase |
 
 ## 6. Fases
 
@@ -216,8 +220,8 @@ lista de la compra; importar el CSV de MyFitnessPal.
 
 ## 8. Decisiones pendientes
 
-1. **Dónde va la pestaña.** La barra ya tiene cinco huecos. Propuesta: *Nutrición* sustituye a
-   *Ejercicios*, que pasa a abrirse desde *Plan*. Con el módulo apagado, la barra queda como ahora.
+1. **Dónde va la pestaña.** Decidido: *Nutrición* sustituye a *Ejercicios*, que se abre desde
+   *Plan*. Con el módulo apagado (Ajustes), la barra queda como antes.
 2. **Uso previsto.** Si la app puede llegar a ser comercial, BEDCA queda descartada sin autorización.
    El plan ya funciona sin ella.
 
@@ -231,5 +235,5 @@ lista de la compra; importar el CSV de MyFitnessPal.
 - [CIQUAL en data.gouv.fr](https://www.data.gouv.fr/datasets/5369a15fa3a729239d2065b7/)
 - MyFitnessPal: [diferencias entre planes](https://support.myfitnesspal.com/hc/en-us/articles/34889191368077-The-difference-between-Free-Premium-and-Premium),
   consultadas a través del buscador, sin abrir la página
-- Iraki et al. 2019: cifras tomadas del resumen, no del texto completo
+- Iraki et al. 2019 y Helms et al. 2014: cifras tomadas del resumen, no del texto completo
 - [BarcodeDetector en caniuse](https://caniuse.com/mdn-api_barcodedetector)

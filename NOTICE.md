@@ -124,6 +124,25 @@ language-model assistance. They are not copied from a separate Portuguese
 dataset. Their review status and translation policy are documented alongside
 the source files.
 
+## Food data
+
+The food diary (`frontend/src/views/Nutrition.jsx`) reads two catalogues, kept apart from each other
+and from the program:
+
+- **Everyday foods** — `frontend/src/lib/food-generics.js`, built by
+  `frontend/scripts/build-generic-foods.mjs` from **USDA FoodData Central** (Foundation Foods, SR
+  Legacy and FNDDS), U.S. Department of Agriculture, Agricultural Research Service,
+  [fdc.nal.usda.gov](https://fdc.nal.usda.gov/). Public domain (CC0 1.0). The Spanish names and the
+  selection are this project's; carbohydrates are given without fibre, as on European labels.
+- **Products** — `frontend/public/food/products-es.bin`, a gzipped text table of products sold in
+  Spain extracted by `frontend/scripts/build-food-pack.mjs` from **Open Food Facts**.
+  **© Open Food Facts contributors**, [openfoodfacts.org](https://world.openfoodfacts.org). This file
+  is a derivative database made available under the
+  [**Open Database License (ODbL) v1.0**](https://opendatacommons.org/licenses/odbl/1-0/), its
+  contents under the [Database Contents License](https://opendatacommons.org/licenses/dbcl/1-0/);
+  it is **not** covered by the AGPL. Anyone may reuse it under those terms. No product pictures are
+  included. The app also asks Open Food Facts for a product when the user presses the button for it.
+
 ## Supplementary exercise sources
 
 The import sheet (Library → Import exercises, `frontend/src/lib/supplement-catalogue.js`) reads

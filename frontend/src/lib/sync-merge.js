@@ -22,12 +22,14 @@ const KEY_FIELD = { bodyweight: 'd' }
 // program's sequence never ends up glued to another program's start date.
 const MAP_KEYS = new Set([
   'exWeights', 'exDefaults', 'exNames', 'exMuscles', 'exPatterns', 'week', 'dayPlan', 'volumePriority',
+  'foodPrefs',
 ])
 
 // Lists kept in chronological order after a merge has interleaved both sides.
 const SORT_KEY = {
   workouts: w => (typeof w.start === 'number' ? w.start : Date.parse(w.d) || 0),
   bodyweight: b => Date.parse(b.d) || 0,
+  foodLog: e => (Date.parse(e.d) || 0) + (e.t || 0) % 86400000,
 }
 
 // FNV-1a, 32 bits, plus the length — a change detector, not a security boundary.

@@ -1,5 +1,6 @@
 // Feature switches (a reduced port of openGym 1.4.5 lib/modules.js, which the AI Coach reads).
-// HipertroFit has one switchable module so far: the AI Coach. S.modules is { [id]: boolean } and
+// HipertroFit has two switchable modules: 'coach' (the AI Coach) and 'nutrition' (the food diary,
+// whose tab takes the exercise library's place in the bar). S.modules is { [id]: boolean } and
 // holds only the choices someone made; a missing key is on. Pure: no imports.
 let unavailable = new Set()
 

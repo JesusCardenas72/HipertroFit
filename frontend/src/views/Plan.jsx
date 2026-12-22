@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
+import { isOn } from '../lib/modules.js'
 import { useUI } from '../store/useUI.js'
 import { uid, exCount } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
@@ -430,6 +431,8 @@ export default function Plan() {
       <div><h1>{t('Plan')}</h1><div className="sub">{t('Your weekly routine')}</div></div>
       {/* The AI Coach's way in: only when the instance has it set up and it is switched on. */}
       {coachGate.ok && <Button size="sm" variant="tinted" icon="sparkles" onClick={() => nav('/coach')}>{t('Coach')}</Button>}
+      {/* The exercise library gives its place in the bar to Nutrition while that module is on. */}
+      {isOn(S, 'nutrition') && <button className="iconbtn" style={{ marginLeft: 'auto' }} onClick={() => nav('/library')} aria-label={t('Exercises')} title={t('Exercises')}><Icon name="list" /></button>}
       <button className="iconbtn" onClick={planToolsSheet} aria-label={t('Share your plan')} title={t('Share your plan')}><Icon name="upload" /></button>
     </div>
     <MicrocycleActions />

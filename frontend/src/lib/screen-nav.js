@@ -8,8 +8,13 @@
  * sideways out of a half-finished edit is not what the finger meant.
  */
 
-/** The tab bar's destinations, in the order it draws them (see components/TabBar.jsx). */
+/**
+ * The tab bar's destinations, in the order it draws them (see components/TabBar.jsx). The last one
+ * is the exercise library, or the food diary while the nutrition module is on — the library is
+ * then a level down from Plan, not a neighbour. App.jsx says which.
+ */
 export const TAB_ROUTES = ['/home', '/plan', '/stats', '/library']
+export function setNutritionTab(on) { TAB_ROUTES[3] = on ? '/nutrition' : '/library' }
 
 /** Which tab a path belongs to (sub-pages included), or -1 for anything outside the bar. */
 export function tabIndexOf(pathname) {

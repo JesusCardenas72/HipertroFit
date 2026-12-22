@@ -10,7 +10,7 @@ import { MOBILE, initReminderSync, nativeLoad, nativeSave, syncReminder, writeAu
 import { loadRemote, chooseLocal, forgetRemote, connect } from '../lib/remote.js'
 import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/coach-device.js'
 import { changedSince, fingerprint, mergeState } from '../lib/sync-merge.js'
-import { loadDriveDevice, saveDriveDevice, scriptBackend, pullAction, syncRelevantChange, uploadJson, EMPTY_DEVICE } from '../lib/drive-sync.js'
+import { loadDriveDevice, saveDriveDevice, scriptBackend, pullAction, syncRelevantChange, uploadJson, foodOnlyChange, foodWait, EMPTY_DEVICE } from '../lib/drive-sync.js'
 import { googleBackend, googleToken, revokeGoogle, googleDriveSupported } from '../lib/gdrive.js'
 import { todayISO } from '../lib/format.js'
 
@@ -105,6 +105,10 @@ export const DEF = {
   volumePriority: {},
   // Last AI analyses answered through the server (newest first, capped) — see lib/ai-report.js.
   aiReports: [],
+  // Nutrition (lib/nutrition-math.js, lib/food-log.js): the profile and goal the daily targets are
+  // worked out from (null = never set up), the diary, the user's own foods, and per food the last
+  // amount and whether it is a favourite. The catalogue is not here: see lib/food-pack.js.
+  nutrition: null, foodLog: [], myFoods: [], foodPrefs: {},
 }
 const clone = o => JSON.parse(JSON.stringify(o))
 
@@ -116,7 +120,8 @@ function loadState() {
   return clone(DEF)
 }
 
-const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length)
+export const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length ||
+  (st.foodLog || []).length || (st.myFoods || []).length)
 
 // Fingerprint of the state this device last agreed on with the server (lib/sync-merge.js), per
 // account: what a pull or a rejected push merges against, so neither device's changes are lost.
@@ -203,11 +208,14 @@ export const useStore = create((set, get) => {
     clearTimeout(driveTm)
     driveTm = setTimeout(() => { driveTm = null; get().drivePush().catch(() => {}) }, ms)
   }
-  const driveChanged = S => {
+  const driveChanged = (prev, S) => {
     driveEdits++
-    if (!drive.dirty) driveRecord({ dirty: true })
+    // Meals are logged a food at a time, all day: on their own they go up at most once an hour, or
+    // the folder's hundred copies would be a week of breakfasts (lib/drive-sync.js foodWait).
+    const foodOnly = foodOnlyChange(prev, S) && (!drive.dirty || !!drive.foodOnly)
+    if (!drive.dirty || !!drive.foodOnly !== foodOnly) driveRecord({ dirty: true, foodOnly })
     // A session under way waits for its pause or finish, which upload straight away.
-    if (!S.active) driveSchedule()
+    if (!S.active) driveSchedule(Math.max(DRIVE_DELAY, foodWait(drive)))
   }
 
   // The JSON of every top-level key of the state last written, so the next write re-serialises
@@ -246,7 +254,7 @@ export const useStore = create((set, get) => {
     saved = { S, json }
     set({ S })
     if (MOBILE) nativePersist()
-    if (prev && !driveApplying && driveOn() && syncRelevantChange(prev, S)) driveChanged(S)
+    if (prev && !driveApplying && driveOn() && syncRelevantChange(prev, S)) driveChanged(prev, S)
     if (push && get().user) {
       clearTimeout(pushTm)
       pushTm = setTimeout(() => get().pushState(), 1500)
@@ -271,7 +279,7 @@ export const useStore = create((set, get) => {
       get().pushState()
     }
     // Going to the background is often the last moment before the other device is picked up.
-    if (driveOn() && drive.dirty && !get().S.active) { clearTimeout(driveTm); driveTm = null; get().drivePush().catch(() => {}) }
+    if (driveOn() && drive.dirty && !foodWait(drive) && !get().S.active) { clearTimeout(driveTm); driveTm = null; get().drivePush().catch(() => {}) }
   })
 
   // Fold the server's copy into the local state and remember it as the new sync base.
@@ -400,7 +408,10 @@ export const useStore = create((set, get) => {
       driveRecord({})
       if (!driveOn()) return
       await get().drivePull().catch(() => {})
-      if (drive.dirty && !get().S.active) await get().drivePush().catch(() => {})
+      if (drive.dirty && !get().S.active) {
+        if (foodWait(drive)) driveSchedule(foodWait(drive))
+        else await get().drivePush().catch(() => {})
+      }
       if (driveListening) return
       driveListening = true
       // Coming back to the app: take in what the other device saved meanwhile, at most every few seconds.
@@ -408,7 +419,7 @@ export const useStore = create((set, get) => {
       const back = () => {
         if (document.visibilityState === 'hidden' || !driveOn() || Date.now() - lastPull < 5000) return
         lastPull = Date.now()
-        get().drivePull().then(() => { if (drive.dirty && !get().S.active) return get().drivePush() }).catch(() => {})
+        get().drivePull().then(() => { if (drive.dirty && !foodWait(drive) && !get().S.active) return get().drivePush() }).catch(() => {})
       }
       document.addEventListener('visibilitychange', back)
       window.addEventListener('focus', back)
@@ -422,7 +433,7 @@ export const useStore = create((set, get) => {
       const nextMode = mode || drive.mode || 'script'
       const fresh = on && (!drive.on || nextMode !== drive.mode || (nextMode === 'script' && url != null && url !== drive.url))
       const S = get().S
-      const has = !!((S.workouts || []).length || (S.routines || []).length || (S.bodyweight || []).length)
+      const has = hasData(S)
       driveRecord({ mode: nextMode, url: url ?? drive.url, token: token ?? drive.token, on: !!on, error: null,
         ...(fresh ? { lastSeq: 0, lastName: null, base: null, dirty: has } : {}) })
       if (!on) { clearTimeout(driveTm); return }
@@ -479,7 +490,7 @@ export const useStore = create((set, get) => {
           const editsBefore = driveEdits
           driveApplying = true
           try { persist(next, true) } finally { driveApplying = false }
-          driveRecord({ lastSeq: latest.seq, lastName: latest.name, base: fingerprint(R), dirty: act === 'merge' || driveEdits !== editsBefore, error: null, at: Date.now() })
+          driveRecord({ lastSeq: latest.seq, lastName: latest.name, base: fingerprint(R), dirty: act === 'merge' || driveEdits !== editsBefore, foodOnly: act === 'merge' && !!drive.foodOnly, error: null, at: Date.now() })
           return act
         } catch (e) {
           driveRecord({ error: e.message || String(e) })
@@ -510,7 +521,7 @@ export const useStore = create((set, get) => {
               driveRecord({ lastSeq: latest.seq, lastName: latest.name, base: fingerprint(R) })
               continue
             }
-            driveRecord({ lastSeq: res.seq, lastName: res.name, base: fingerprint(S), dirty: driveEdits !== editsBefore, error: null, at: Date.now() })
+            driveRecord({ lastSeq: res.seq, lastName: res.name, base: fingerprint(S), dirty: driveEdits !== editsBefore, foodOnly: false, upAt: Date.now(), error: null, at: Date.now() })
             return
           }
         } catch (e) {
@@ -699,4 +710,3 @@ export const useStore = create((set, get) => {
   }
 })
 
-export { hasData }
