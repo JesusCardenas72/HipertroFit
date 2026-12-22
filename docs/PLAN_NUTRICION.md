@@ -1,6 +1,6 @@
 # Plan: control de la alimentación en HipertroFit
 
-Estado (22-12-2026): **fases 0, 1 y 2 implementadas**, a falta de probarlas en un móvil real. Las demás
+Estado (22-12-2026): **fases 0 a 3 implementadas**, a falta de probarlas en un móvil real. Las demás
 están pendientes.
 
 ## 1. Resumen
@@ -87,7 +87,8 @@ fichas: bonÀrea (11.216), Hacendado (8.664), Carrefour, Eroski, Dia y Lidl.
 | Macros en gramos | Premium | Sí, y en g/kg de peso | 1 |
 | Recetas y comidas guardadas | Gratis | Sí | 3 |
 | Objetivos distintos por día | Premium | **Automáticos según el entreno** | 3 |
-| Objetivos por comida, hora de cada comida | Premium | Sí | 3 |
+| Objetivos por comida | Premium | Sí, en % del día | 3 |
+| Hora de cada comida | Premium | Pendiente | 5 |
 | Agua, fibra, azúcar, saturadas, sal | Parcial | Sí | 3 |
 | Informes y tendencias | Parcial | Sí, junto a fuerza y volumen | 4 |
 | Registro por voz, texto o foto | Premium | Sí, con tu propia clave de IA | 5 |
@@ -108,10 +109,14 @@ No igualaremos el tamaño de su base de datos ni sus integraciones con relojes.
    peso por semana.
 2. **Gasto real aprendido.** Con pesajes y diario:
    `gasto = kcal medias ingeridas − (cambio de peso tendencial en kg × 7700 / días)`. Solo se propone
-   un ajuste con 14 días o más y al menos el 80 % registrado, con tope por ajuste y **siempre con tu
-   confirmación**, como ya hacen los cambios de rutina.
+   un ajuste con 14 días o más y al menos el 80 % registrado, con tope de 200 kcal por ajuste y
+   **siempre con tu confirmación**, como ya hacen los cambios de rutina. Los días a medias no cuentan,
+   los errores de báscula y los saltos bruscos de agua se apartan de la tendencia, y el resultado pesa
+   más o menos según lo precisos que sean los datos (`lib/expenditure.js`). No se propone nada en una
+   descarga, ni se usa la primera semana tras cambiar de meta.
 3. **Día de entreno y de descanso.** El plan semanal o el microciclo decide el tipo de día y reparte
-   los carbohidratos, manteniendo la media semanal.
+   los carbohidratos, manteniendo la media semanal (lunes a domingo). Apagado por defecto; se elige
+   una diferencia del 10 o del 20 % (`lib/food-day.js`).
 4. **Mesociclo.** En la descarga se mantiene la proteína y no se recorta de golpe. El informe del
    mesociclo muestra kcal y proteína medias junto a la progresión.
 5. **Estancamientos.** Si un ejercicio se estanca y además hay déficit o poca proteína, la tarjeta lo
@@ -133,7 +138,8 @@ nutrition: { sex, birthYear, heightCm, activity, goal, rate, proteinPerKg, fatPe
 foodLog:   [{ id, d, t, m, src, n, q, u, g, k, p, c, f, fb }]  // una entrada por alimento
 myFoods:   [{ id, n, b, ean, k, p, c, f, por: { serv } }]      // valores por 100 g
 foodPrefs: { [src]: { q, u, fav, at } }                        // última cantidad y favoritos
-// fase 3: recipes: [{ id, n, servings, items: [] }], water: { 'YYYY-MM-DD': ml }
+recipes:   [{ id, n, servings, weight, items: [] }]            // kind: 'meal' = comida guardada
+water:     { 'YYYY-MM-DD': ml }
 ```
 
 - Cada entrada **guarda una copia de sus valores**: si OFF cambia la ficha, tu historial no.
@@ -149,6 +155,9 @@ foodPrefs: { [src]: { q, u, fav, at } }                        // última cantid
 | `lib/food-log.js` | Añadir, editar, copiar; totales por comida y día |
 | `lib/food-search.js` | Normalizar, buscar y ordenar (tuyos → recientes → genéricos → productos) |
 | `lib/food-pack.js` | Leer el catálogo |
+| `lib/expenditure.js` | Gasto real aprendido y su propuesta |
+| `lib/food-day.js` | Objetivos de día de entreno y de descanso, agua |
+| `lib/recipes.js` | Recetas y comidas guardadas |
 | `lib/off.js` | OFF v3: límite de peticiones, unidades, validación |
 | `lib/barcode.js`, `lib/scanner.js` | Validar EAN/UPC y saber qué alimento es; leer con la cámara |
 | `views/Nutrition.jsx`, `sheets-food.jsx` | Pantalla del día; buscar, cantidad, alimento propio, receta |
@@ -185,8 +194,8 @@ Todos los `lib/` llevan su test. El módulo se activa o desactiva con `lib/modul
 
 | Dónde | Problema | Solución |
 |---|---|---|
-| `hasData()` en `useStore.js` | Un dispositivo que solo tenga comidas se considera vacío y se sobrescribe al sincronizar | Hecho: incluye `foodLog` y `myFoods` (y `recipes` en la fase 3) |
-| `sync-merge.js` | `water` y `foodPrefs` se tomarían enteros de un lado | Hecho: `foodPrefs` en `MAP_KEYS` y `foodLog` en `SORT_KEY` (`water` en la fase 3) |
+| `hasData()` en `useStore.js` | Un dispositivo que solo tenga comidas se considera vacío y se sobrescribe al sincronizar | Hecho: incluye `foodLog`, `myFoods`, `recipes` y `water` |
+| `sync-merge.js` | `water` y `foodPrefs` se tomarían enteros de un lado | Hecho: `foodPrefs` en `MAP_KEYS` y `foodLog` en `SORT_KEY` y `water` en `MAP_KEYS`. Si dos dispositivos apuntan agua el mismo día sin sincronizar, queda la cifra del último |
 | Copias en Drive | Cada cambio sube una copia completa y se guardan 100: con 10-15 apuntes al día cubrirían alrededor de una semana | Hecho: si solo cambia la comida, una copia por hora como mucho; cualquier otro cambio la lleva consigo |
 | Tamaño del estado | 15 alimentos/día suman unos 0,84 MB/año; el navegador suele limitar a unos 5 MB y la API rechaza más de 5 MB | Vale para empezar; pasar el historial a IndexedDB antes del segundo año de uso |
 | Traducciones | Hay 14 idiomas; solo el español está al día, el resto cae al inglés desde antes | Textos en inglés y español en cada fase |
@@ -240,5 +249,8 @@ lista de la compra; importar el CSV de MyFitnessPal.
 - [CIQUAL en data.gouv.fr](https://www.data.gouv.fr/datasets/5369a15fa3a729239d2065b7/)
 - MyFitnessPal: [diferencias entre planes](https://support.myfitnesspal.com/hc/en-us/articles/34889191368077-The-difference-between-Free-Premium-and-Premium),
   consultadas a través del buscador, sin abrir la página
+- Agua: ingesta adecuada de la EFSA, 2,5 l (hombres) y 2,0 l (mujeres) en total, de los que un 80 %
+  es bebida, según el [portal de la Comisión Europea](https://knowledge4policy.ec.europa.eu/node/11283_de)
+  y [este estudio](https://pmc.ncbi.nlm.nih.gov/articles/PMC5409722/), no el dictamen original
 - Iraki et al. 2019 y Helms et al. 2014: cifras tomadas del resumen, no del texto completo
 - [BarcodeDetector en caniuse](https://caniuse.com/mdn-api_barcodedetector)

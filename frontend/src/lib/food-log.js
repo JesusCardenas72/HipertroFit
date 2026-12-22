@@ -7,7 +7,7 @@
 //
 // Pure: every function takes the state (or a store draft) and nothing reads the store.
 import { uid, isoOf } from './format.js'
-import { MACROS, VALUES, per100, valuesFor } from './food-values.js'
+import { EXTRAS, MACROS, VALUES, per100, valuesFor } from './food-values.js'
 
 /* ---------- meals ---------- */
 // `n` is a name the user typed; without it the id's own name shows, translated.
@@ -41,6 +41,9 @@ export function totals(entries) {
   for (const v of Object.keys(out)) out[v] = v === 'k' ? Math.round(out[v]) : Math.round(out[v] * 10) / 10
   return out
 }
+
+/** The extras some of these foods say nothing about: their total is only "at least". */
+export const partial = entries => EXTRAS.filter(v => entries.some(e => typeof e[v] === 'number') && entries.some(e => typeof e[v] !== 'number'))
 
 /** The day by meal, in the user's order; entries of a meal since removed go last, on their own. */
 export function dayByMeal(S, d) {

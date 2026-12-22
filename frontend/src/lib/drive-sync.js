@@ -37,7 +37,7 @@ export function syncRelevantChange(prev, next) {
 
 /* The food diary changes many times a day, a few bytes each, and every upload is a full copy of
    everything in a folder that keeps the last hundred. */
-const FOOD_KEYS = new Set(['foodLog', 'myFoods', 'foodPrefs'])
+const FOOD_KEYS = new Set(['foodLog', 'myFoods', 'foodPrefs', 'recipes', 'water'])
 export const FOOD_GAP = 60 * 60 * 1000
 
 /** Whether nothing but the food diary changed from `prev` to `next`. */

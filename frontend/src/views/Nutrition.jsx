@@ -6,9 +6,10 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtDate, fmtNum, todayISO } from '../lib/format.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
-import { copyDay, dayByMeal, dayEntries, lastDayWith, mealName, mealNow, shiftDay, totals } from '../lib/food-log.js'
-import { targets } from '../lib/nutrition-math.js'
-import { amountText, macroLine, noteText, openEntry, openFoodPicker, openGoals, openScanner } from '../sheets-food.jsx'
+import { copyDay, dayByMeal, dayEntries, lastDayWith, mealName, mealNow, partial, shiftDay, totals } from '../lib/food-log.js'
+import { addWater, dayTargets, waterGoal, waterOf } from '../lib/food-day.js'
+import { acceptProposal, declineProposal, proposal } from '../lib/expenditure.js'
+import { EXTRA_NAME, amountText, macroLine, noteText, openEntry, openFoodPicker, openGoals, openSaveMeal, openScanner } from '../sheets-food.jsx'
 
 // The food diary: one day at a time — what is left of the day's targets, and each meal's foods.
 
@@ -29,8 +30,9 @@ function Macro({ label, value, max, color }) {
   </div>
 }
 
-function Summary({ S, d, sum }) {
-  const T = useMemo(() => targets(S), [S.nutrition, S.bodyweight, S.unit, S.body])
+function Summary({ T, list, sum }) {
+  const least = partial(list)
+  const extras = EXTRA_NAME.filter(([k]) => sum[k] != null)
   const left = T ? T.k - sum.k : null
   return <div className="card" data-testid="food-summary">
     <div className="food-sum">
@@ -46,13 +48,54 @@ function Summary({ S, d, sum }) {
       </div>
     </div>
     {T ? <div className="small muted" style={{ marginTop: 10 }}>
-      {t('{0} of {1} kcal', fmtNum(sum.k), fmtNum(T.k))}{sum.fb != null && ` · ${t('Fibre')} ${fmtNum(sum.fb)} g`}
+      {t('{0} of {1} kcal', fmtNum(sum.k), fmtNum(T.k))}{T.type && ' · ' + (T.type === 'train' ? t('Training day') : t('Rest day'))}
       {T.notes.includes('floor') && <div style={{ color: 'var(--orange)' }}>{noteText('floor')}</div>}
     </div> : <Button variant="tinted" icon="target" onClick={openGoals} style={{ marginTop: 12 }}>{t('Set your targets')}</Button>}
+    {/* ≥: some food of the day does not say how much of this it has. */}
+    {extras.length > 0 && <div className="small dim" style={{ marginTop: 6 }}>{extras.map(([k, n]) => `${t(n)} ${least.includes(k) ? '≥ ' : ''}${fmtNum(sum[k])} g`).join(' · ')}</div>}
   </div>
 }
 
-function Meal({ S, d, meal, entries }) {
+// The proposal to correct the expenditure with the user's own data: asked, never applied alone.
+function Adjust({ S }) {
+  const update = useStore(s => s.update)
+  const p = useMemo(() => proposal(S), [S.foodLog, S.bodyweight, S.nutrition, S.meso, S.workouts])
+  if (!p) return null
+  const w = p.m.perWeek
+  return <section className="card" data-testid="food-adjust">
+    <h2 style={{ marginTop: 0 }}>{t('Your target, with your own data')}</h2>
+    <p style={{ margin: '0 0 8px' }}>{t('Change from {0} to {1} kcal a day?', fmtNum(p.target), fmtNum(p.next))}</p>
+    <p className="small muted" style={{ margin: '0 0 12px' }}>
+      {t('In {0} days you ate {1} kcal a day and your weight went {2} kg a week, so you spend about {3} kcal, not {4}.', p.m.days, fmtNum(p.m.eaten), (w > 0 ? '+' : '') + fmtNum(w), fmtNum(p.m.k), fmtNum(p.from))}
+      {Math.abs(p.m.k - p.to) > 10 && ' ' + t('It is corrected little by little.')}
+      {p.m.jump !== 0 && ' ' + t('A sudden change of {0} kg, probably water, is not counted.', fmtNum(Math.abs(p.m.jump)))}</p>
+    <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+      <Button variant="primary" onClick={() => { update(s => acceptProposal(s, p)); useUI.getState().toast(t('Targets updated')) }}>{t('Change it')}</Button>
+      <Button onClick={() => update(s => declineProposal(s))}>{t('Not now')}</Button>
+    </div>
+  </section>
+}
+
+function Water({ S, d }) {
+  const update = useStore(s => s.update)
+  const goal = waterGoal(S), ml = waterOf(S, d)
+  if (!(goal > 0)) return null
+  const add = n => update(s => addWater(s, d, n))
+  return <section className="card" data-testid="food-water">
+    <div className="row between" style={{ flexWrap: 'nowrap' }}>
+      <h2 style={{ margin: 0 }}>{t('Water')}</h2>
+      <span className="small"><b>{fmtNum(ml)}</b><span className="dim"> / {fmtNum(goal)} ml</span></span>
+    </div>
+    <div className="food-bar" style={{ margin: '10px 0 12px' }}><i style={{ width: Math.min(100, ml / goal * 100) + '%', background: 'var(--teal)' }} /></div>
+    <div className="row" style={{ gap: 8 }}>
+      <Button size="sm" onClick={() => add(200)} icon="plus">200 ml</Button>
+      <Button size="sm" onClick={() => add(500)} icon="plus">500 ml</Button>
+      {ml > 0 && <Button size="sm" variant="ghost" icon="minus" aria-label={t('Take away {0} ml', 100)} onClick={() => add(-100)}>100</Button>}
+    </div>
+  </section>
+}
+
+function Meal({ S, d, meal, entries, T }) {
   const update = useStore(s => s.update)
   const sum = totals(entries)
   const from = !entries.length && !meal.gone ? lastDayWith(S, d, meal.id) : null
@@ -65,7 +108,7 @@ function Meal({ S, d, meal, entries }) {
     <div className="row between" style={{ flexWrap: 'nowrap' }}>
       <h2 style={{ margin: 0 }}>{mealName(meal, t)}</h2>
       <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
-        {entries.length > 0 && <span className="muted small">{fmtNum(sum.k)} kcal</span>}
+        {(entries.length > 0 || (meal.pct > 0 && T)) && <span className="muted small">{fmtNum(sum.k)}{meal.pct > 0 && T ? ' / ' + fmtNum(Math.round(T.k * meal.pct / 100)) : ''} kcal</span>}
         {!meal.gone && <button className="iconbtn" aria-label={t('Add to {0}', mealName(meal, t))} onClick={() => openFoodPicker({ d, meal: meal.id })}><Icon name="plus" /></button>}
       </div>
     </div>
@@ -74,6 +117,7 @@ function Meal({ S, d, meal, entries }) {
         <span className="small muted">{[e.b, amountText(e)].filter(Boolean).join(' · ')}</span></span>
       <span className="food-k"><b>{fmtNum(e.k)}</b><span className="dim small">{macroLine(e)}</span></span>
     </div>)}
+    {entries.length > 1 && <Button size="sm" variant="ghost" icon="folder" onClick={() => openSaveMeal(entries)}>{t('Save to repeat it')}</Button>}
     {from && <Button size="sm" variant="ghost" icon="copy" onClick={copy}>
       {from === shiftDay(d, -1) ? t("Copy yesterday's") : t('Copy from {0}', fmtDate(from, true))}</Button>}
   </section>
@@ -86,6 +130,7 @@ export default function Nutrition() {
   const today = todayISO()
   const list = dayEntries(S, d)
   const sum = totals(list)
+  const T = useMemo(() => dayTargets(S, d), [S, d])
   const last = list.length ? null : lastDayWith(S, d)
   const copyAll = () => {
     let n = 0
@@ -103,14 +148,16 @@ export default function Nutrition() {
       <DateField value={d} onChange={v => v && setD(v)} />
       <button className="iconbtn" aria-label={t('Next day')} onClick={() => setD(shiftDay(d, 1))}><Icon name="chevronRight" /></button>
     </div>
-    <Summary S={S} d={d} sum={sum} />
+    <Summary T={T} list={list} sum={sum} />
+    {d === today && <Adjust S={S} />}
     <div className="food-add">
       <Button variant="primary" icon="plus" onClick={() => openFoodPicker({ d, meal: mealNow(S) })}>{t('Add food')}</Button>
       <Button variant="tinted" icon="barcode" aria-label={t('Scan a barcode')} title={t('Scan a barcode')} onClick={() => openScanner({ d, meal: mealNow(S) })} />
     </div>
     {last && <Button variant="tinted" icon="copy" onClick={copyAll} style={{ marginBottom: 12 }}>
       {last === shiftDay(d, -1) ? t('Copy all of yesterday') : t('Copy the whole day from {0}', fmtDate(last, true))}</Button>}
-    {dayByMeal(S, d).map(x => <Meal key={x.meal.id} S={S} d={d} meal={x.meal} entries={x.entries} />)}
+    {dayByMeal(S, d).map(x => <Meal key={x.meal.id} S={S} d={d} meal={x.meal} entries={x.entries} T={T} />)}
+    <Water S={S} d={d} />
     <p className="small dim food-credit">
       {t('Everyday foods: USDA FoodData Central. Products:')} <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">© Open Food Facts contributors</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">ODbL</a>)
     </p>

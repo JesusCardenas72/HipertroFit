@@ -107,6 +107,10 @@ Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exerci
 - Barcodes: `lib/scanner.js` reads them (Android: `BarcodeScannerPlugin.java` over Play services;
   browsers with `BarcodeDetector`; elsewhere the number is typed), `lib/barcode.js` decides which
   food it is — own foods, then the catalogue, then Open Food Facts.
+- `lib/recipes.js` (`S.recipes`): recipes (one dish) and saved meals (`kind: 'meal'`, logged food by
+  food). `lib/food-day.js`: training/rest day targets — only carbs move, the Mon–Sun week keeps its
+  mean — and `S.water`. `lib/expenditure.js` learns the real expenditure from diary + weigh-ins and
+  only ever *proposes* (`S.nutrition.learned` once accepted).
 - `lib/nutrition-math.js`: targets. Never a deficit under 18 or with a BMI below 18.5.
 - Carbs are **without fibre** everywhere. Food-only changes reach Drive at most once an hour
   (`foodOnlyChange`/`foodWait` in `lib/drive-sync.js`).

@@ -22,7 +22,7 @@ const KEY_FIELD = { bodyweight: 'd' }
 // program's sequence never ends up glued to another program's start date.
 const MAP_KEYS = new Set([
   'exWeights', 'exDefaults', 'exNames', 'exMuscles', 'exPatterns', 'week', 'dayPlan', 'volumePriority',
-  'foodPrefs',
+  'foodPrefs', 'water',
 ])
 
 // Lists kept in chronological order after a merge has interleaved both sides.

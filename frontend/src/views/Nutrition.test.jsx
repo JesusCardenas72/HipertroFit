@@ -14,6 +14,7 @@ import { bindUI } from '../components/ui.jsx'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { todayISO } from '../lib/format.js'
+import { shiftDay } from '../lib/food-log.js'
 
 let root, box
 const buttons = () => [...document.querySelectorAll('button,[role=button]')]
@@ -114,4 +115,62 @@ it('an unknown barcode is created from the label and recognised the next time, o
   expect(document.querySelector('.sheet h3').textContent).toBe('Galletas')
   await click(buttons().filter(b => b.textContent === 'Add').pop())
   expect(S().foodLog[0]).toMatchObject({ n: 'Galletas', src: 'm:' + S().myFoods[0].id })
+})
+
+const log = (id, more) => ({ id, d: todayISO(), t: 1, m: 'lunch', src: 'g:1', n: 'Rice', q: 100, u: 'g', g: 100, k: 360, p: 7, c: 78, f: 1, ...more })
+const setS = patch => act(async () => useStore.getState().update(s => Object.assign(s, patch)))
+
+it('a logged meal is saved and repeated with one tap', async () => {
+  await setS({ foodLog: [log('a'), log('b', { src: 'q', n: 'Sauce', g: undefined, u: undefined, q: undefined, k: 50 })] })
+  await click(byText(/^Save to repeat it$/))
+  type(document.querySelector('.sheet input[aria-label="Name"]'), 'My lunch')
+  await click(buttons().filter(b => b.textContent === 'Save').pop())
+  expect(S().recipes[0]).toMatchObject({ n: 'My lunch', kind: 'meal' })
+  await click(byText(/^Add to Dinner$/))
+  await click(byText(/^Recipes$/))
+  await click(byText(/^My lunch/))
+  await click(buttons().filter(b => b.textContent === 'Add').pop())
+  expect(S().foodLog.filter(e => e.m === 'dinner').map(e => e.k)).toEqual([360, 50])
+})
+
+it('a recipe takes its ingredients from the picker and is logged by the serving', async () => {
+  await setS({ foodLog: [log('a')] })
+  await click(byText(/^Add to Dinner$/))
+  await click(byText(/^Recipes$/))
+  await click(byText(/^New recipe$/))
+  const f = l => document.querySelector(`.sheet input[aria-label="${l}"]`)
+  type(f('Name'), 'Paella'); type(f('Servings'), '2')
+  await click(byText(/^Add a food$/))
+  const picker = [...document.querySelectorAll('.food-pick')].pop()
+  await click(picker.querySelector('.lrow'))
+  type([...document.querySelectorAll('.food-amt input')].pop(), '400')
+  await click(buttons().filter(b => b.textContent === 'Add').pop())
+  expect(S().foodLog).toHaveLength(1)   // the ingredient went to the recipe, not to the diary
+  await click([...picker.querySelectorAll('button')].find(b => b.textContent === 'Done'))
+  await click(buttons().filter(b => b.textContent === 'Save').pop())
+  expect(S().recipes[0]).toMatchObject({ n: 'Paella', servings: 2 })
+  await click([...document.querySelectorAll('.food-pick .lrow')].find(x => /Paella/.test(x.textContent)))
+  await click(buttons().filter(b => b.textContent === 'Add').pop())
+  expect(S().foodLog[1]).toMatchObject({ n: 'Paella', m: 'dinner', u: 'serv', g: 200, k: 720 })
+})
+
+it('water goes up and down', async () => {
+  await click(byText(/^500 ml$/))
+  await click(byText(/^Take away 100 ml$/))
+  expect(S().water).toEqual({ [todayISO()]: 400 })
+})
+
+it('the target is only corrected when the user says so', async () => {
+  const days = Array.from({ length: 28 }, (_, i) => shiftDay(todayISO(), i - 28))
+  await setS({
+    nutrition: { sex: 'male', birthYear: 1990, heightCm: 180, activity: 'low', goal: 'keep' },
+    foodLog: days.map((d, i) => log('d' + i, { d, k: 2600 })),
+    bodyweight: days.map((d, i) => ({ d, w: 82 - i * 0.09 }))
+  })
+  const box = () => document.querySelector('[data-testid=food-adjust]')
+  expect(box().textContent).toMatch(/28 days/)
+  expect(S().nutrition.learned).toBeUndefined()
+  await click(byText(/^Change it$/))
+  expect(S().nutrition.learned.k).toBeGreaterThan(2600)
+  expect(box()).toBe(null)
 })
