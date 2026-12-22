@@ -741,3 +741,28 @@ describe('suggested_changes', () => {
   })
 })
 
+
+/* ---------- nutrition_summary ---------- */
+
+describe('nutrition_summary', () => {
+  const diary = () => Array.from({ length: 28 }, (_, i) => {
+    const d = new Date(Date.parse(FAKE_TODAY_ISO + 'T12:00:00Z') - (i + 1) * 86400000).toISOString().slice(0, 10)
+    return { id: 'f' + i, d, n: 'Secret stew', m: 'lunch', k: 2500, p: 150, c: 280, f: 80 }
+  })
+  test('says nothing until the user shares it, in any tool', () => {
+    S.foodLog = diary()
+    expect(call('nutrition_summary')).toMatchObject({ shared: false })
+    expect(call('training_analysis')).not.toHaveProperty('nutrition')
+    expect(call('training_export').markdown).not.toMatch(/nutrition/)
+  })
+  test('shared: averages, and never a food', () => {
+    S.foodLog = diary(); S.coach = { share: { nutrition: true } }
+    const r = call('nutrition_summary')
+    expect(r.last_28_days).toMatchObject({ kcal: 2500, protein_g: 150, days_logged: 28 })
+    expect(r.weeks.length).toBeGreaterThan(2)
+    expect(call('training_analysis').nutrition).toEqual(r.last_28_days)
+    const md = call('training_export').markdown
+    expect(md).toContain('## nutrition_weeks')
+    expect(JSON.stringify(r) + md).not.toMatch(/Secret stew/)
+  })
+})

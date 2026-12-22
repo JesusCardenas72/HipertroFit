@@ -1,6 +1,6 @@
 # Plan: control de la alimentación en HipertroFit
 
-Estado (22-12-2026): **fases 0 a 3 implementadas**, a falta de probarlas en un móvil real. Las demás
+Estado (22-12-2026): **fases 0 a 4 implementadas**, a falta de probarlas en un móvil real. Las demás
 están pendientes.
 
 ## 1. Resumen
@@ -120,9 +120,10 @@ No igualaremos el tamaño de su base de datos ni sus integraciones con relojes.
 4. **Mesociclo.** En la descarga se mantiene la proteína y no se recorta de golpe. El informe del
    mesociclo muestra kcal y proteína medias junto a la progresión.
 5. **Estancamientos.** Si un ejercicio se estanca y además hay déficit o poca proteína, la tarjeta lo
-   indica como posible causa, no como diagnóstico.
+   indica como posible causa, no como diagnóstico (`stallCauses` en `lib/nutrition-stats.js`). Hacen
+   falta 14 días completos de 28, y no se habla de déficit si el peso está subiendo.
 6. **Coach, análisis con IA y MCP** reciben un resumen (medias y adherencia), no cada comida, y con
-   consentimiento aparte.
+   consentimiento aparte: un solo interruptor, apagado por defecto (`S.coach.share.nutrition`).
 7. **Sin doble conteo.** Las kcal del entreno no se suman al presupuesto: ya están en el gasto.
 
 **Límites de seguridad:** solo adultos; aviso cuando el objetivo sea muy bajo o la bajada muy rápida;
@@ -156,6 +157,7 @@ water:     { 'YYYY-MM-DD': ml }
 | `lib/food-search.js` | Normalizar, buscar y ordenar (tuyos → recientes → genéricos → productos) |
 | `lib/food-pack.js` | Leer el catálogo |
 | `lib/expenditure.js` | Gasto real aprendido y su propuesta |
+| `lib/nutrition-stats.js` | Medias para tendencias, mesociclo, estancamientos, IA y MCP |
 | `lib/food-day.js` | Objetivos de día de entreno y de descanso, agua |
 | `lib/recipes.js` | Recetas y comidas guardadas |
 | `lib/off.js` | OFF v3: límite de peticiones, unidades, validación |
@@ -219,6 +221,7 @@ favoritos, añadido rápido, copiar. Incluye los cambios de sincronización y de
 *Hecho cuando:* los tests cubren semanas con días sin registrar, saltos de peso y descargas.
 
 **Fase 4 - Análisis.** Tendencias, informe del mesociclo, estancamientos, Coach, exportación IA y MCP.
+*Hecho cuando:* las mismas medias salen en la app, el Coach y el MCP, y ninguna incluye un alimento.
 
 **Fase 5 - Opcional.** Texto, voz o foto con IA; lectura de etiquetas; Health Connect; ayuno; menús y
 lista de la compra; importar el CSV de MyFitnessPal.

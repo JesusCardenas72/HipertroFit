@@ -51,6 +51,7 @@ function deleteRoutine(s, id) {
 // 2: the training line names the session notes, which the payload carries and version 1 never
 // mentioned. 3 (coach-146): strength trends and body measurements join, each switchable, and
 // health is offered, off until switched on.
+// Nutrition joined later without a new version: off until switched on, it changes nothing by itself.
 export const CONSENT_VERSION = 3
 
 // Bounds. The whole state has to stay inside the server's 5 MB body limit, and a Coach log
@@ -107,6 +108,7 @@ export const CATEGORY_TEXT = {
 export const OPTIONAL_TEXT = {
   records: () => [t('Strength trends'), t('Estimated one-rep maxes of your main lifts over the last twelve weeks.')],
   measurements: () => [t('Body measurements'), t('Your latest measurements and the ones from about eight weeks before.')],
+  nutrition: () => [t('Nutrition'), t('Averages of calories and macros over the last four weeks, and your goal. Never what you ate. Off until you switch it on.')],
   health: () => [t('Health and how you feel'), t('Daily check-ins, sleep, resting heart rate, HRV and steps from your phone, and blood pressure. Off until you switch it on.')]
 }
 export const hasConsent = S => !!S?.coach?.consent?.agreedAt && S.coach.consent.version === CONSENT_VERSION

@@ -111,6 +111,10 @@ Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exerci
   food). `lib/food-day.js`: training/rest day targets — only carbs move, the Mon–Sun week keeps its
   mean — and `S.water`. `lib/expenditure.js` learns the real expenditure from diary + weigh-ins and
   only ever *proposes* (`S.nutrition.learned` once accepted).
+- `lib/nutrition-stats.js`: the diary as averages of full days (Stats trend, mesocycle report, stall
+  causes, AI digest/export, MCP). `api/coach/core/context.js` `nutritionOf` repeats the rule for the
+  Coach; a parity test pins them. Assistants get it only with `S.coach.share.nutrition` on (off by
+  default), and never a food's name.
 - `lib/nutrition-math.js`: targets. Never a deficit under 18 or with a BMI below 18.5.
 - Carbs are **without fibre** everywhere. Food-only changes reach Drive at most once an hour
   (`foodOnlyChange`/`foodWait` in `lib/drive-sync.js`).

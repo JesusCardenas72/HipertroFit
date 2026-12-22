@@ -18,6 +18,9 @@ import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles
 import { policyFor } from '../../frontend/src/lib/progression.js'
 import { buildDigest, DIGEST_WEEKS } from '../../frontend/src/lib/ai-digest.js'
 import { buildExport, EXPORT_DEFAULT } from '../../frontend/src/lib/ai-export.js'
+import { nutritionDigest, nutritionShared, weeklyNutrition } from '../../frontend/src/lib/nutrition-stats.js'
+import { shiftDay } from '../../frontend/src/lib/food-log.js'
+import { todayISO } from '../../frontend/src/lib/format.js'
 import { proposalFor } from '../../frontend/src/lib/ai-actions.js'
 import { VOLUME_TARGET } from '../../frontend/src/lib/volume.js'
 
@@ -479,11 +482,32 @@ export const suggestedChanges = {
   }
 }
 
+/** nutrition_summary — the food diary as averages, once the user has switched it on. */
+export const nutritionSummary = {
+  name: 'nutrition_summary',
+  description: 'The food diary as averages: the average day of the last 28 days (kcal, protein, carbs without fibre, fat, protein per kg) with how many of those days were logged in full, the daily target, the expenditure in use, and one average day per calendar week. Only full days count and today never does. Individual foods are never returned. Answers shared: false unless the user switched nutrition on in the app. Read it together with get_bodyweight; a diary with gaps proves little. Not medical advice.',
+  schema: {
+    weeks: z.number().int().min(1).max(52).optional().describe('look-back for the weekly averages (default 12)')
+  },
+  handler: ({ weeks }) => {
+    const S = getState()
+    if (!S) return noState()
+    if (!nutritionShared(S)) return { shared: false, note: 'The user has not shared their nutrition. They can switch it on in the app: Stats → Analyze with AI → Include nutrition, or Coach → What the Coach sees.' }
+    const today = todayISO()
+    return {
+      shared: true,
+      last_28_days: nutritionDigest(S, today),
+      weeks: weeklyNutrition(S, shiftDay(today, -(weeks || 12) * 7), today)
+        .map(w => ({ week: w.week, days_logged: w.logged, kcal: w.k, protein_g: w.p, carbs_g: w.c, fat_g: w.f }))
+    }
+  }
+}
+
 /* ---------- registration list ---------- */
 
 export const TOOLS = [
   listRoutines, getRoutine, getWeekPlan, listWorkouts, getWorkout, getBodyweight, estimate1rm, muscleBalance,
-  trainingAnalysis, trainingExport, suggestedChanges
+  trainingAnalysis, trainingExport, suggestedChanges, nutritionSummary
 ]
 
 function noState() {

@@ -2,7 +2,8 @@
 //
 // Per microcycle it lines up the numbers the block was meant to move — effective sets per group
 // against their band, sessions done against planned, effort against the target RIR — and across
-// the block, what it moved: estimated 1RM per exercise, body weight and measurements. Pure; the
+// the block, what it moved: estimated 1RM per exercise, body weight and measurements, next to what
+// was eaten meanwhile. Pure; the
 // microcycles come from cycle-history.js (oldest first here), split into mesocycles at each
 // deload microcycle, which closes the one it follows.
 
@@ -13,6 +14,7 @@ import { isWarmupRow } from './workout-model.js'
 import { rirOf } from './effort.js'
 import { isDeloadWorkout } from './mesocycle.js'
 import { measuresOf, MEASURES } from './measures.js'
+import { mesoNutrition } from './nutrition-stats.js'
 import { todayISO } from './format.js'
 
 const round1 = v => (v == null ? null : Math.round(v * 10) / 10)
@@ -108,6 +110,7 @@ export function mesoReport(S, meso, today = todayISO()) {
     groups, effort, strength,
     bodyweight: span(S.bodyweight, start, end, x => (x.w > 0 ? x.w : null)),
     measures,
+    nutrition: mesoNutrition(S, { start, end, micros }, today),
     workouts: loading.length,
   }
 }
