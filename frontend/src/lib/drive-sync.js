@@ -35,6 +35,28 @@ export function syncRelevantChange(prev, next) {
   return false
 }
 
+/* The food diary changes many times a day, a few bytes each, and every upload is a full copy of
+   everything in a folder that keeps the last hundred. */
+const FOOD_KEYS = new Set(['foodLog', 'myFoods', 'foodPrefs', 'recipes', 'water'])
+export const FOOD_GAP = 60 * 60 * 1000
+
+/** Whether nothing but the food diary changed from `prev` to `next`. */
+export function foodOnlyChange(prev, next) {
+  if (!prev || !next) return false
+  let any = false
+  for (const k of new Set([...Object.keys(prev), ...Object.keys(next)])) {
+    if (LOCAL_ONLY.has(k) || prev[k] === next[k]) continue
+    if (!FOOD_KEYS.has(k)) return false
+    any = true
+  }
+  return any
+}
+
+/** How long, in ms, this device's pending changes should still wait: only food, and only while the
+ *  last upload is under an hour old. */
+export const foodWait = (dev, now = Date.now()) =>
+  dev.foodOnly ? Math.max(0, Math.min(FOOD_GAP, (dev.upAt || 0) + FOOD_GAP - now)) : 0
+
 /**
  * What to do on seeing the folder's newest number:
  *   'none'  — nothing newer than what this device already has,

@@ -190,6 +190,45 @@ export function measurementsOf(S, now) {
   return out.sort((a, b) => (a.on < b.on ? 1 : -1)).slice(0, MAX_MEASURES);
 }
 
+/**
+ * The food diary as averages over the 28 days before today and the 28 before those, only when they
+ * switched `nutrition` on. Never a food. Only full days count (at least half the median logged day
+ * and 800 kcal), the rule of frontend/src/lib/nutrition-stats.js, which a test keeps in step.
+ */
+export function nutritionOf(S, now) {
+  if (S?.modules?.nutrition === false) return null;
+  const t = Number.isFinite(now) ? now : Date.now();
+  const averageOf = (from, to) => {
+    const by = new Map();
+    for (const e of list(S?.foodLog)) {
+      if (!isMap(e) || typeof e.d !== 'string' || !(e.d >= from && e.d <= to)) continue;
+      const x = by.get(e.d) || { k: 0, p: 0, c: 0, f: 0 };
+      for (const v of ['k', 'p', 'c', 'f']) x[v] += fin(e[v]) || 0;
+      by.set(e.d, x);
+    }
+    const l = [...by.values()], sorted = l.map(x => x.k).sort((a, b) => a - b);
+    const full = l.filter(x => x.k >= Math.max(800, (sorted[sorted.length >> 1] || 0) / 2));
+    if (full.length < 7) return null;
+    const mean = v => Math.round(full.reduce((s, x) => s + x[v], 0) / full.length);
+    return { days: 28, logged: full.length, kcal: mean('k'), protein: mean('p'), carbs: mean('c'), fat: mean('f') };
+  };
+  const last = averageOf(iso(t - 28 * DAY), iso(t - DAY));
+  if (!last) return null;
+  const n = isMap(S.nutrition) ? S.nutrition : {};
+  let bw = null;
+  for (const b of list(S.bodyweight)) if (fin(b?.w) > 0 && typeof b.d === 'string' && (!bw || b.d > bw.d)) bw = b;
+  const kg = bw ? fin(bw.w) * (S.unit === 'lb' ? 0.45359237 : 1) : 0;
+  const before = averageOf(iso(t - 56 * DAY), iso(t - 29 * DAY));
+  const spent = isMap(n.learned) ? fin(n.learned.k) : 0;
+  return {
+    ...(['lose', 'keep', 'gain'].includes(n.goal) ? { goal: n.goal } : {}),
+    ...last,
+    ...(kg > 0 ? { proteinPerKg: r1(last.protein / kg) } : {}),
+    ...(before ? { before } : {}),
+    ...(spent > 0 && spent < 10000 ? { expenditure: Math.round(spent) } : {})
+  };
+}
+
 const FORM = ['sleep', 'energy', 'sore', 'stress'];
 /**
  * How the person has been feeling, only when they switched `health` on: the daily-form check-ins

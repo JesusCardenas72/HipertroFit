@@ -1701,8 +1701,8 @@ h4.sec{
 /* Only where a pointer really hovers — on a phone :hover sticks to the row after the tap.
    Lighter than :active, which goes all the way to --surface-3, so the two stay distinct. */
 @media (hover:hover){
-  .today-row:hover{background:color-mix(in srgb,var(--surface-2),var(--surface-3) 60%)}
-  :root[data-theme="light"] .today-row:hover{background:color-mix(in srgb,var(--surface-2),var(--surface-3) 85%)}
+  .today-row:hover{background-color:color-mix(in srgb,var(--surface-2),var(--surface-3) 60%)}
+  :root[data-theme="light"] .today-row:hover{background-color:color-mix(in srgb,var(--surface-2),var(--surface-3) 85%)}
 }
 
 /* ------------------------------------------- tablet and desktop (≥720px) --- */
@@ -2439,7 +2439,7 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .item.free .tag{background:color-mix(in srgb,var(--blue) 22%,transparent);color:var(--blue)}
 /* The same freestyle colour under the home screen's "Today" row and in the check-in sheet. */
 .today-row.free{margin-top:8px;background:color-mix(in srgb,var(--blue) 16%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 35%,transparent),var(--lift)}
-.today-row.free:hover,:root[data-theme="light"] .today-row.free:hover{background:color-mix(in srgb,var(--blue) 21%,var(--surface))}
+.today-row.free:hover,:root[data-theme="light"] .today-row.free:hover{background-color:color-mix(in srgb,var(--blue) 21%,var(--surface))}
 .today-row.free:active{background:color-mix(in srgb,var(--blue) 26%,var(--surface))}
 .today-row.free .lrow-i{--tint:var(--blue)}
 .today-row.free .ttl{color:var(--blue);text-transform:none}
@@ -2447,14 +2447,14 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 /* Home: "Log extra work" under the freestyle row — the same row in the neutral surface. */
 /* Log extra work: the same blue tile as the freestyle workout beside it. */
 .today-row.extra{margin-top:8px;background:color-mix(in srgb,var(--blue) 16%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 35%,transparent),var(--lift)}
-.today-row.extra:hover,:root[data-theme="light"] .today-row.extra:hover{background:color-mix(in srgb,var(--blue) 21%,var(--surface))}
+.today-row.extra:hover,:root[data-theme="light"] .today-row.extra:hover{background-color:color-mix(in srgb,var(--blue) 21%,var(--surface))}
 .today-row.extra:active{background:color-mix(in srgb,var(--blue) 26%,var(--surface))}
 .today-row.extra .ttl{color:var(--blue);text-transform:none}
 .today-row.extra .chev{color:var(--blue)}
 /* Today's session, the main row of the three: the same tinted look in the colour of its state
    (--main, set inline by MicrocycleCard), a step stronger — more tint, a firmer edge, bolder title. */
 .today-row.main{background:color-mix(in srgb,var(--main) 22%,var(--surface));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--main) 55%,transparent),var(--lift)}
-.today-row.main:hover,:root[data-theme="light"] .today-row.main:hover{background:color-mix(in srgb,var(--main) 27%,var(--surface))}
+.today-row.main:hover,:root[data-theme="light"] .today-row.main:hover{background-color:color-mix(in srgb,var(--main) 27%,var(--surface))}
 .today-row.main:active{background:color-mix(in srgb,var(--main) 32%,var(--surface))}
 .today-row.main .lbl2{color:color-mix(in srgb,var(--main) 75%,var(--label))}
 .today-row.main .ttl{font-weight:650}
@@ -2655,24 +2655,24 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
   --gloss:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 56%,rgba(0,0,0,.12));
   --corner:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--acc) 6%,transparent),transparent 60%);
 }
-:root[data-theme]:is(.card,.tile):not(.halo){background-image:var(--corner),var(--sheen-box)}
-:root[data-theme]:is(.sect-b,.efftbl,.exnote,.ss-card,.drum-strip,.today-row){background-image:var(--sheen-box)}
-:root[data-theme].halo{
+:root[data-theme] :is(.card,.tile):not(.halo){background-image:var(--corner),var(--sheen-box)}
+:root[data-theme] :is(.sect-b,.efftbl,.exnote,.ss-card,.drum-strip,.today-row){background-image:var(--sheen-box)}
+:root[data-theme] .halo{
   background-image:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--halo-c) var(--halo-a),transparent),transparent 62%),var(--sheen-box);
 }
-:root[data-theme]:is(.item,.sf-rec,.cal-d,.glyph-cell,.prog-day,.micro-btn,.iconbtn,.bw-pm,.seg-sel,
+:root[data-theme] :is(.food-e,.food-vals>div,.food-btn,.item,.sf-rec,.cal-d,.glyph-cell,.prog-day,.micro-btn,.iconbtn,.bw-pm,.seg-sel,
   .btn:not(.ghost):not(.plain):not(.primary),.chip:not(.on)){background-image:var(--sheen-ctl)}
-:root[data-theme]:is(.btn.primary,.chip.on,.dh-go,.lrow-i:not(:has(>.icn-img))),
-:root[data-theme]#tabbar button.start .cir{background-image:var(--gloss)}
+:root[data-theme] :is(.btn.primary,.chip.on,.dh-go,.lrow-i:not(:has(>.icn-img))),
+:root[data-theme] #tabbar button.start .cir{background-image:var(--gloss)}
 /* the workout: the set cards and the hero's columns as boxes, every field, stepper and button in
    them as a control, and the solid accent ones (a ticked set, the start button) glossed */
-:root[data-theme]:is(.dh-col,.st-card,.setswipe>.st-row:not(.st-hd):not(.st-drop)){background-image:var(--sheen-box)}
-:root[data-theme].dh{
+:root[data-theme] :is(.dh-col,.st-card,.setswipe>.st-row:not(.st-hd):not(.st-drop)){background-image:var(--sheen-box)}
+:root[data-theme] .dh{
   background-image:radial-gradient(130% 85% at 100% 0%,color-mix(in srgb,var(--hc) 13%,transparent),transparent 62%),var(--sheen-box);
 }
-:root[data-theme]:is(.stp,.st-cell:not(.rest),.st-row .chk.st-ck:not(.on),.st-add,.st-del,.dh-play,.dh-go.on,.setgo,
+:root[data-theme] :is(.stp,.st-cell:not(.rest),.st-row .chk.st-ck:not(.on),.st-add,.st-del,.dh-play,.dh-go.on,.setgo,
   .setrow .n,.wdock-thumb,.wdock-add,.dh-bar,.wtools,.wview,.giftoggle.inline){background-image:var(--sheen-ctl)}
-:root[data-theme]:is(.chk.on,.ck.on,.wdock-check,.drum-strip .ds-ok,.dh-go.on .dh-go-ic){background-image:var(--gloss)}
+:root[data-theme] :is(.chk.on,.ck.on,.wdock-check,.drum-strip .ds-ok,.dh-go.on .dh-go-ic){background-image:var(--gloss)}
 
 /* Way out of a closed sheet (components/Modals.jsx plays it on an inert copy): the panel drops
    on an ease-in, the reverse of how it rose, and the backdrop fades with it. The copy is
@@ -2687,3 +2687,66 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 @keyframes ghost-fade{to{opacity:0}}
 @keyframes sheetdown{to{transform:translateY(100%)}}
 @keyframes popout{to{transform:translate(-50%,-50%) scale(.96);opacity:0}}
+
+/* ---------- food diary (views/Nutrition.jsx, sheets-food.jsx) ---------- */
+.food-day{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.food-day .iconbtn{flex:none}
+.food-day>:nth-child(2){flex:1;min-width:0;text-align:center}
+.food-sum>.grow,.food-e .grow,.hdr>.grow{flex:1;min-width:0}
+/* the actions wear the coloured boxes of Plan and Progress (.micro-btn), the lead cards their
+   .halo, and the lists the relief of the calendar's days */
+.food-add{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:8px;margin-bottom:12px}
+.food-actions{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:10px 0}
+.micro-btn.food-act{justify-content:center}
+.micro-btn.food-act.add{--c:var(--acc)}
+.micro-btn.food-act.add .disc{color:var(--on-acc)}
+.micro-btn.food-act.scan{--c:var(--blue)}
+.micro-btn.food-act.quick{--c:var(--orange)}
+/* icon alone: as large as the box lets it be, without making the row any taller */
+.micro-btn.food-act.big{position:relative;color:var(--c)}
+.micro-btn.food-act.big .icn{position:absolute;inset:0;width:100%;height:100%;--icon-stroke:1.5}
+.food-blue{--c:var(--blue)}
+.food-teal{--c:var(--teal)}
+.halo:is(.food-blue,.food-teal){--halo-c:var(--c)}
+.btn.food-btn{background:color-mix(in srgb,var(--c,var(--acc)) 16%,var(--surface));color:var(--label);font-weight:600;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,var(--acc)) 32%,transparent),var(--lift)}
+.btn.food-btn .icn{color:var(--c,var(--acc))}
+.btn.food-btn:active{background:color-mix(in srgb,var(--c,var(--acc)) 26%,var(--surface))}
+/* the "+" stays small, but a tap anywhere on the header lands on it */
+.food-meal-h{position:relative}
+.food-meal-h .iconbtn,.food-meal-h .iconbtn:active{position:static;transform:none;background:color-mix(in srgb,var(--acc) 18%,var(--surface));color:var(--acc)}
+.food-meal-h .iconbtn::before{inset:-14px -14px 0;border-radius:var(--r-card) var(--r-card) 0 0;transition:background var(--fast)}
+.food-meal-h .iconbtn:active::before{background:color-mix(in srgb,var(--label) 7%,transparent)}
+.scan-v{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3;margin-bottom:12px}
+.scan-v video{width:100%;height:100%;object-fit:cover;display:block}
+.scan-v i{position:absolute;inset:28% 12%;border:2px solid var(--acc);border-radius:12px}
+.scan-in{display:flex;gap:8px}
+.scan-in .field{flex:1;min-width:0}
+.scan-in .btn{flex:none;width:auto}
+.food-acts{display:flex;flex-direction:column;gap:8px}
+.food-sum{display:flex;align-items:center;gap:18px}
+.food-ringw{position:relative;flex:none;width:calc(112px * var(--fs));aspect-ratio:1}
+.food-ring{width:100%;height:100%;display:block}
+.food-ringw>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.food-ringw b{font-size:calc(24px * var(--fs));letter-spacing:-.02em;line-height:1.1}
+.food-ringw span{font-size:calc(12px * var(--fs));color:var(--label-2)}
+.food-mac+.food-mac{margin-top:10px}
+.food-bar{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden;margin-top:4px}
+.food-bar i{display:block;height:100%;border-radius:3px}
+.food-e{display:flex;align-items:center;gap:12px;margin-top:8px;padding:10px 12px;border-radius:var(--r);cursor:pointer;
+  background:var(--surface-2);box-shadow:var(--lift);transition:background var(--fast)}
+.food-e:active{background:var(--surface-3)}
+.food-e .grow,.food-e .food-n{min-width:0;overflow-wrap:anywhere}
+.food-n{display:block;line-height:1.25}
+.food-k{display:flex;flex-direction:column;align-items:flex-end;flex:none;text-align:right}
+.food-credit{padding:4px 4px 12px}
+.food-credit a{color:inherit;text-decoration:underline}
+.food-amt{display:flex;align-items:center;gap:12px;margin:14px 0 10px}
+.food-amt .field{width:130px;flex:none;font-size:calc(24px * var(--fs));font-weight:600;text-align:center}
+.food-vals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 8px;text-align:center}
+.food-vals>div{padding:9px 4px;border-radius:var(--r);background:var(--surface-2);box-shadow:var(--lift)}
+.food-vals b{display:block;font-size:calc(19px * var(--fs));letter-spacing:-.02em}
+.food-vals span{font-size:calc(12px * var(--fs));color:var(--label-2)}
+.food-sl{margin-top:14px}
+.food-pick{min-height:70vh}
+.field.food-meal{flex:1;min-width:0;background:none;padding-left:0}

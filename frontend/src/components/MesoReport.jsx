@@ -35,6 +35,12 @@ const BodyLine = ({ label, v, unit }) => <div className="lrow">
   <span style={{ whiteSpace: 'nowrap' }}>{fmtNum(v.from)} → {fmtNum(v.to)} {unit} <span className="dim">({signed(v.delta)})</span></span>
 </div>
 
+const eaten = m => fmtNum(m.k) + ' kcal · ' + (m.perKg ? fmtNum(m.perKg) + ' g/kg' : fmtNum(m.p) + ' g')
+const FoodLine = ({ label, m }) => <div className="lrow">
+  <span className="lrow-m"><span className="lrow-t">{label}</span></span>
+  <span className={m ? undefined : 'dim'} style={{ whiteSpace: 'nowrap' }}>{m ? eaten(m) : '—'}</span>
+</div>
+
 function MesoReportSheet() {
   const S = useStore(s => s.S)
   const r = useMemo(() => latestMesoReport(S), [S])
@@ -71,6 +77,11 @@ function MesoReportSheet() {
           {fmtNum(x.from)} → {fmtNum(x.to)} {u} · {signed(x.pct)} %
         </div>
       </div>)}
+    </Section>}
+    {r.nutrition && <Section title={t('Calories and protein a day')}>
+      <FoodLine label={t('Average day')} m={r.nutrition} />
+      {r.micros > 1 && r.nutrition.micros.map((m, i) => <FoodLine key={i} label={t('Microcycle') + ' #' + (i + 1)} m={m} />)}
+      <div className="lrow small dim">{t('{0} of {1} days logged in full', r.nutrition.logged, r.nutrition.days)}</div>
     </Section>}
     {(r.bodyweight || r.measures.length > 0) && <Section title={t('Body')}>
       {r.bodyweight && <BodyLine label={t('Body weight')} v={r.bodyweight} unit={u} />}

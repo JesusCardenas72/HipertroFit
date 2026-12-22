@@ -21,6 +21,12 @@
             </intent-filter>
         </activity>
 
+        <!-- Play services fetches the barcode scanner screen (BarcodeScannerPlugin.java) when the
+             app is installed, rather than on the first scan. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

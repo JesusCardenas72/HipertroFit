@@ -4,6 +4,7 @@ import { t, exerciseNameFor } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { EXIDX } from '../lib/exercises.js'
 import { stalledExercises } from '../lib/stagnation.js'
+import { stallCauses, LOW_PROTEIN } from '../lib/nutrition-stats.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 
 // The exercises that stopped improving (lib/stagnation.js), with what usually gets them moving
@@ -12,6 +13,7 @@ const MAX_SHOWN = 5
 
 export default function StalledCard({ S, onPick }) {
   const stalled = useMemo(() => stalledExercises(S), [S])
+  const food = useMemo(() => (stalled.length ? stallCauses(S) : null), [S, stalled])
   if (!stalled.length) return null
   const nameOf = id => (EXIDX[id] ? exerciseNameFor(EXIDX[id]) : id)
   return <div className="card" data-testid="stalled-card">
@@ -27,6 +29,11 @@ export default function StalledCard({ S, onPick }) {
         <Icon name="chevronRight" style={{ color: 'var(--label-3)', flex: 'none' }} />
       </div>)}
     </div>
+    {food && <div className="small" data-testid="stall-food" style={{ lineHeight: 1.45, marginBottom: 8 }}>
+      {t('A possible cause, from your diary of the last 4 weeks:')}
+      {food.gap && <div>• {t('You ate about {0} kcal a day less than you spend. In a deficit, holding your strength is already good.', fmtNum(food.gap))}</div>}
+      {food.perKg && <div>• {t('You averaged {0} g of protein per kg a day, under {1}.', fmtNum(food.perKg), fmtNum(LOW_PROTEIN))}</div>}
+    </div>}
     <div className="small dim" style={{ lineHeight: 1.45 }}>
       {t('Try a variation of the exercise, another rep range, or fewer sets around it. A deload also often breaks a stall.')}
     </div>

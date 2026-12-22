@@ -109,7 +109,7 @@ Locally, without Docker: `MCP_TOKEN=… OPENGYM_DATA=../data node src/index.js -
 
 ## Tools
 
-Ten read-only tools:
+Twelve read-only tools:
 
 | Tool | What it answers |
 |---|---|
@@ -124,6 +124,7 @@ Ten read-only tools:
 | `training_analysis` | The app's own analysis — the digest *Analyze with AI* sends: microcycle and deload state, effective-set volume per group vs 10–20, double-progression status, 1RM trends, and the app's `findings`. |
 | `training_export` | The full-history file *Full history for an AI* saves: a coaching prompt plus CSV tables — sessions, effective and hard sets per group and microcycle against each group's band, frequency per group and week, exercises, and every work set with RIR and e1RM. `weeks` sets the range (0 = everything). |
 | `suggested_changes` | The concrete changes the app would propose for those findings (a deload, or ±sets on named routine exercises). Never applied from here — the user applies them in the app after reviewing. |
+| `nutrition_summary` | The food diary as averages: the last 28 days and one average day per week, with the days logged, the target and the expenditure. Never individual foods, and only once nutrition is switched on in the app (*Analyze with AI → Include nutrition*); the same switch adds it to `training_analysis` and `training_export`. |
 
 Each tool returns JSON the LLM can format as it likes; structured fields (sets, dates, levels)
 are pre-formatted into human-readable labels in `src/labels.js` so the LLM doesn't need to

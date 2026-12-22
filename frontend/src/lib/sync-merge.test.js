@@ -153,3 +153,23 @@ describe('mergeState', () => {
     expect(strip(merged)).toEqual(strip(remote))
   })
 })
+
+describe('the food diary', () => {
+  const e = (id, d, t, k = 100) => ({ id, d, t, m: 'lunch', src: 'g:1', k })
+  it('two devices logging the same day keep every food, in order', () => {
+    const base = { foodLog: [e('a', '2026-12-01', 1000)], foodPrefs: { 'g:1': { q: 1, u: 'u' } } }
+    const fp = fingerprint(base)
+    const phone = { _ts: 2, foodLog: [...base.foodLog, e('p', '2026-12-01', 3000)], foodPrefs: { ...base.foodPrefs, 'g:2': { q: 5, u: 'g' } } }
+    const tablet = { _ts: 1, foodLog: [...base.foodLog, e('t', '2026-12-01', 2000)], foodPrefs: { ...base.foodPrefs, 'g:3': { q: 9, u: 'g' } } }
+    const m = mergeState(phone, tablet, fp)
+    expect(m.foodLog.map(x => x.id)).toEqual(['a', 't', 'p'])
+    expect(Object.keys(m.foodPrefs).sort()).toEqual(['g:1', 'g:2', 'g:3'])
+  })
+  it('one deletes and the other edits: the deletion stands, and an edit beats it', () => {
+    const base = { foodLog: [e('a', '2026-12-01', 1), e('b', '2026-12-01', 2)] }
+    const fp = fingerprint(base)
+    const phone = { _ts: 2, foodLog: [] }
+    const tablet = { _ts: 1, foodLog: [base.foodLog[0], e('b', '2026-12-01', 2, 250)] }
+    expect(mergeState(phone, tablet, fp).foodLog).toEqual([e('b', '2026-12-01', 2, 250)])
+  })
+})

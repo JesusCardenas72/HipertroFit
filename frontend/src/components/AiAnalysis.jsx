@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import Icon from './Icon.jsx'
-import { Button, Segmented } from './ui.jsx'
+import { Button, Segmented, Switch } from './ui.jsx'
 import { useStore } from '../store/useStore.js'
 import { microNumber } from '../lib/mesocycle.js'
 import { useUI } from '../store/useUI.js'
@@ -17,6 +17,9 @@ import { reportOf, addReport, removeReport, aiErrorKey, providerNotice, actionKe
 import { loadByok, byokReady, callProvider, hostOf } from '../lib/ai-provider.js'
 import { aiProviderSheet } from './AiProviderSheet.jsx'
 import { proposalFor, applyProposal } from '../lib/ai-actions.js'
+import { emptyCoach } from '../lib/coach.js'
+import { isOn } from '../lib/modules.js'
+import { nutritionDigest, nutritionShared } from '../lib/nutrition-stats.js'
 import { confirmSheet } from '../sheets.jsx'
 
 // "Analyze with AI". Three ways out, all starting from the same digest (lib/ai-digest.js):
@@ -187,6 +190,7 @@ function AiAnalysisSheet() {
   const prompt = useMemo(() => buildPrompt(digest, { lang: getLang(), focus }), [digest, focus])
   const [range, setRange] = useState(EXPORT_DEFAULT)
   const exported = useMemo(() => buildExport(S, { weeks: range, nameOf, lang: getLang() }), [S, range])
+  const hasFood = useMemo(() => isOn(S, 'nutrition') && !!nutritionDigest(S), [S])
   const canShare = MOBILE || typeof navigator.share === 'function'
   const findings = digest.findings.map(f => FINDING[f.type] && [...FINDING[f.type](f), f]).filter(Boolean)
   const reports = Array.isArray(S.aiReports) ? S.aiReports : []
@@ -238,6 +242,13 @@ function AiAnalysisSheet() {
 
     <h4 className="sec">{t('Ask an assistant')}</h4>
     <Segmented className="seg-range" value={focus} onChange={setFocus} options={Object.entries(FOCUS_LABEL).map(([value, label]) => ({ value, label: t(label) }))} />
+
+    {hasFood && <div className="row between" style={{ gap: 12, margin: '12px 2px 0', flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+      <div style={{ minWidth: 0 }}><div>{t('Include nutrition')}</div>
+        <div className="muted small">{t('Averages of calories and macros, never what you ate. The same switch lets the Coach read them.')}</div></div>
+      <Switch checked={nutritionShared(S)} aria-label={t('Include nutrition')}
+        onChange={on => update(s => { s.coach = s.coach || emptyCoach(); s.coach.share = { ...(s.coach.share || {}), nutrition: on } })} />
+    </div>}
 
     {(online || direct) && <div style={{ margin: '12px 0 14px' }}>
       <Button variant="primary" icon="sparkles" disabled={busy || outOfQuota} onClick={analyze}>{busy ? t('Analyzing…') : t('Analyze now')}</Button>

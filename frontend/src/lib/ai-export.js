@@ -27,6 +27,7 @@ import { classifyExercise } from './exercise-class.js'
 import { isPerSide, isBw } from './history.js'
 import { EXIDX } from './exercises.js'
 import { mondayOf, todayISO } from './format.js'
+import { nutritionShared, weeklyNutrition } from './nutrition-stats.js'
 import { buildDigest } from './ai-digest.js'
 import { LANGS } from './i18n-core.js'
 
@@ -467,6 +468,7 @@ export function exportContext(S, range, { weeks, today, nameOf = defaultName } =
     adherence: digest.adherence,
     progression: digest.progression,
     bodyweight: digest.bodyweight,
+    ...(digest.nutrition ? { nutrition: digest.nutrition } : {}),
     routines: digest.routines,
     findings: digest.findings,
   }
@@ -530,7 +532,7 @@ function htmlReportSpec(language) {
  * The coaching instructions that open the file. English like ai-prompt.js; the answer comes back
  * in `lang`. `report` 'html' asks for an interactive HTML dashboard, 'text' for a written review.
  */
-export function exportPrompt({ lang = 'en', unit = 'kg', report = 'html' } = {}) {
+export function exportPrompt({ lang = 'en', unit = 'kg', report = 'html', nutrition = false } = {}) {
   const language = LANGS[lang] || LANGS.en
   const html = report !== 'text'
   return [
@@ -558,6 +560,7 @@ export function exportPrompt({ lang = 'en', unit = 'kg', report = 'html' } = {})
     '- effort_by_microcycle and exercise_sessions are the sets already counted per microcycle and per exercise and session: use them for charts, and the sets table for detail.',
     '- week is the Monday of the calendar week. A (week, group) pair missing from week_groups means zero.',
     '- context.findings were computed by the app itself: treat them as facts and explain them, do not contradict them.',
+    ...(nutrition ? ['- context.nutrition is the average day of the food diary over its window, full days only (days_logged of window_days); nutrition_weeks has it per week. Read it with the body-weight trend; a diary with gaps proves little. Carbohydrates exclude fibre. Never advise a more aggressive deficit; no guilt, no moral words about food.'] : []),
     '',
     '## What to analyse, in this order',
     '0. DATA QUALITY: period, sessions, weeks without training, share of rated sets. Say plainly which conclusions the data cannot support.',
@@ -595,6 +598,11 @@ export function exportPrompt({ lang = 'en', unit = 'kg', report = 'html' } = {})
 
 const section = (title, note, body) => ['## ' + title, note, '', '```csv', body, '```'].filter(x => x != null).join('\n')
 
+/** The food diary per week, averages only. Written only when the user shares it. */
+export const nutritionWeekRows = (S, range, today) => weeklyNutrition(S, range.from, today)
+  .map(w => ({ week: w.week, days_logged: w.logged, kcal: w.k, protein_g: w.p, carbs_g: w.c, fat_g: w.f }))
+export const NUTRITION_COLUMNS = ['week', 'days_logged', 'kcal', 'protein_g', 'carbs_g', 'fat_g']
+
 /** The export file name for a day. */
 export const exportFileName = (today = todayISO()) => `hipertrofit-ai-export-${today}.md`
 
@@ -612,10 +620,11 @@ export function buildExport(S, { weeks = EXPORT_DEFAULT, today = todayISO(), nam
   const all = scanSets(S, nameOf)
   const sets = setRows(S, range, nameOf, micro, all)
   const context = exportContext(S, range, { weeks, today, nameOf })
+  const food = nutritionShared(S) ? nutritionWeekRows(S, range, today) : []
   const text = [
     '# HipertroFit training export',
     '',
-    exportPrompt({ lang, unit: context.unit, report }),
+    exportPrompt({ lang, unit: context.unit, report, nutrition: !!(context.nutrition || food.length) }),
     '',
     '---',
     '',
@@ -637,6 +646,7 @@ export function buildExport(S, { weeks = EXPORT_DEFAULT, today = todayISO(), nam
     '',
     section('week_groups', 'Frequency per muscle group and week: sessions that hit it and its effective sets.', toCSV(WEEK_GROUP_COLUMNS, weekGroupRows(range))),
     '',
+    ...(food.length ? [section('nutrition_weeks', 'Average day of the food diary per calendar week, full days only; weeks with fewer than 3 left out.', toCSV(NUTRITION_COLUMNS, food)), ''] : []),
     section('exercises', 'One row per exercise trained in the range; "groups" is what one work set credits each group.', toCSV(EXERCISE_COLUMNS, exerciseRows(S, range, nameOf))),
     '',
     section('exercise_sessions', 'One row per exercise and session: the series for strength charts.', toCSV(EXERCISE_SESSION_COLUMNS, exerciseSessionRows(S, range, nameOf, micro, all))),

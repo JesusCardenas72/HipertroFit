@@ -6,6 +6,7 @@ import { todayISO } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
 import { mesoState } from '../lib/mesocycle.js'
+import { isOn } from '../lib/modules.js'
 import { pausedFor } from '../lib/paused-workout.js'
 import { resumePausedWorkout } from '../sheets.jsx'
 
@@ -25,7 +26,9 @@ export default function TabBar({ onStart }) {
   // During a deload microcycle Home and Stats carry a mark on their tab, so the deload is in
   // view from every screen, not only once you are on one of them.
   const deload = mesoState(S).deload
-  const on = k => cur === k || (cur === 'history' && k === 'stats') || (cur === 'settings' && k === 'home')
+  // With nutrition on, its tab takes the library's place and the library opens from Plan.
+  const food = isOn(S, 'nutrition')
+  const on = k => cur === k || (food && cur === 'library' && k === 'plan') || (cur === 'history' && k === 'stats') || (cur === 'settings' && k === 'home')
 
   // Today's routine left paused in this microcycle: the button resumes it, with the pause glyph.
   const todayR = S.active ? null : effectiveRoutine(S, todayISO())
@@ -54,7 +57,8 @@ export default function TabBar({ onStart }) {
         <span>{S.active || paused ? t('Resume') : t('Start')}</span>
       </button>
       <Tab k="stats" icon="chart" to="/stats" label={t('Stats')} mark={deload} />
-      <Tab k="library" icon="list" to="/library" label={t('Exercises')} />
+      {food ? <Tab k="nutrition" icon="fork" to="/nutrition" label={t('Nutrition')} />
+        : <Tab k="library" icon="list" to="/library" label={t('Exercises')} />}
     </nav>
   )
 }

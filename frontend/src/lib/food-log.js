@@ -1,0 +1,205 @@
+// The food diary: S.foodLog is a flat list, one record per food eaten, so two devices that log the
+// same day merge food by food (lib/sync-merge.js):
+//   { id, d, t, m, src, n, b?, q, u, g, k, p, c, f, fb?, su?, sf?, sa? }
+// d day · t when it was logged · m meal id · src the food's id · q u the amount as entered ("2 unit")
+// · g its grams · the rest what that amount contains. The values are a copy: correcting a food, or
+// the catalogue changing under it, never rewrites what was eaten. src 'q' is a quick add, no food.
+//
+// Pure: every function takes the state (or a store draft) and nothing reads the store.
+import { uid, isoOf } from './format.js'
+import { EXTRAS, MACROS, VALUES, per100, valuesFor } from './food-values.js'
+
+/* ---------- meals ---------- */
+// `n` is a name the user typed; without it the id's own name shows, translated.
+export const MEAL_NAME = { breakfast: 'Breakfast', lunch: 'Lunch', snack: 'Snack', dinner: 'Dinner' }
+const DEFAULT_MEALS = Object.keys(MEAL_NAME).map(id => ({ id }))
+export const mealsOf = S => {
+  const l = S.nutrition?.meals
+  return Array.isArray(l) && l.length ? l : DEFAULT_MEALS
+}
+export const mealName = (m, t) => m.n || t(MEAL_NAME[m.id] || 'Other')
+
+/** The meal it probably is right now: the day split among the meals, from 5 to 24 h. */
+export function mealNow(S, date = new Date()) {
+  const l = mealsOf(S)
+  if (l === DEFAULT_MEALS || l.every(m => MEAL_NAME[m.id])) {
+    const h = date.getHours()
+    const id = h < 5 ? 'dinner' : h < 12 ? 'breakfast' : h < 17 ? 'lunch' : h < 20 ? 'snack' : 'dinner'
+    if (l.some(m => m.id === id)) return id
+  }
+  const h = Math.max(0, date.getHours() - 5)
+  return l[Math.min(l.length - 1, Math.floor(h / 19 * l.length))].id
+}
+
+/* ---------- reading ---------- */
+export const dayEntries = (S, d) => (S.foodLog || []).filter(e => e.d === d)
+
+/** Values added up. An extra is only reported when some entry had it. */
+export function totals(entries) {
+  const out = { k: 0, p: 0, c: 0, f: 0 }
+  for (const e of entries) for (const v of VALUES) if (typeof e[v] === 'number') out[v] = (out[v] || 0) + e[v]
+  for (const v of Object.keys(out)) out[v] = v === 'k' ? Math.round(out[v]) : Math.round(out[v] * 10) / 10
+  return out
+}
+
+/** The extras some of these foods say nothing about: their total is only "at least". */
+export const partial = entries => EXTRAS.filter(v => entries.some(e => typeof e[v] === 'number') && entries.some(e => typeof e[v] !== 'number'))
+
+/** The day by meal, in the user's order; entries of a meal since removed go last, on their own. */
+export function dayByMeal(S, d) {
+  const all = dayEntries(S, d)
+  const meals = mealsOf(S)
+  const known = new Set(meals.map(m => m.id))
+  const out = meals.map(m => ({ meal: m, entries: all.filter(e => e.m === m.id) }))
+  const rest = all.filter(e => !known.has(e.m))
+  if (rest.length) out.push({ meal: { id: rest[0].m || 'other', gone: true }, entries: rest })
+  return out
+}
+
+export const shiftDay = (iso, n) => {
+  const d = new Date(iso + 'T12:00:00')
+  d.setDate(d.getDate() + n)
+  return isoOf(d)
+}
+
+/* ---------- amounts ---------- */
+/** Grams in one `u` of a food. */
+export const unitGrams = (food, u) => (!u || u === 'g' ? 1 : food.por?.[u] || 0)
+/** The units a food can be entered in, grams first. */
+export const unitsOf = food => ['g', ...Object.keys(food.por || {})]
+
+/** What to offer for a food: the amount used last time, else its serving or natural unit, else 100 g. */
+export function startAmount(S, food) {
+  const last = S.foodPrefs?.[food.src]
+  if (last?.q > 0 && unitGrams(food, last.u)) return { q: last.q, u: last.u || 'g' }
+  for (const u of ['serv', 'pot', 'can', 'scoop', 'u', 'um', 'ul']) if (food.por?.[u]) return { q: 1, u }
+  return { q: 100, u: 'g' }
+}
+
+/* ---------- writing (on a store draft) ---------- */
+export function makeEntry(food, { d, m, q, u = 'g' }, now = Date.now()) {
+  const g = Math.round(q * unitGrams(food, u) * 10) / 10
+  const e = { id: uid(), d, t: now, m, src: food.src, n: food.n, q, u, g, ...valuesFor(food, g) }
+  if (food.b) e.b = food.b
+  return e
+}
+
+export function addFood(s, food, at, now = Date.now()) {
+  const e = makeEntry(food, at, now)
+  s.foodLog = [...(s.foodLog || []), e]
+  rememberAmount(s, food.src, e.q, e.u, now)
+  return e
+}
+
+function rememberAmount(s, src, q, u, now) {
+  s.foodPrefs = { ...(s.foodPrefs || {}), [src]: { ...(s.foodPrefs?.[src] || {}), q, u, at: now } }
+}
+
+/** Bare energy, with macros if they are known: a restaurant meal nobody weighed. */
+export function quickAdd(s, { d, m, n, k, p, c, f }, now = Date.now()) {
+  const e = { id: uid(), d, t: now, m, src: 'q', n: n || '', k: Math.round(k) || 0 }
+  if (p > 0) e.p = p
+  if (c > 0) e.c = c
+  if (f > 0) e.f = f
+  s.foodLog = [...(s.foodLog || []), e]
+  return e
+}
+
+/** Another amount (or meal) for a logged food: rescaled from the entry's own values. */
+export function editEntry(s, id, { q, u, m }, food, now = Date.now()) {
+  s.foodLog = (s.foodLog || []).map(e => {
+    if (e.id !== id) return e
+    const next = { ...e }
+    if (m) next.m = m
+    if (q > 0 && food && unitGrams(food, u)) {
+      for (const v of VALUES) delete next[v]
+      const g = Math.round(q * unitGrams(food, u) * 10) / 10
+      Object.assign(next, { q, u, g }, valuesFor(food, g))
+      rememberAmount(s, e.src, q, u, now)
+    }
+    return next
+  })
+}
+
+export const removeEntry = (s, id) => { s.foodLog = (s.foodLog || []).filter(e => e.id !== id) }
+
+/** The same foods on another day, as new records. `meal` limits it to one meal. Returns how many. */
+export function copyDay(s, from, to, meal = null, now = Date.now()) {
+  const src = dayEntries(s, from).filter(e => !meal || e.m === meal)
+  s.foodLog = [...(s.foodLog || []), ...src.map((e, i) => ({ ...e, id: uid(), d: to, t: now + i }))]
+  return src.length
+}
+
+/** The last day before `d` with anything logged (in that meal), looking back up to `max` days. */
+export function lastDayWith(S, d, meal = null, max = 30) {
+  const from = shiftDay(d, -max)
+  let best = null
+  for (const e of S.foodLog || []) if (e.d < d && e.d >= from && (!meal || e.m === meal) && (!best || e.d > best)) best = e.d
+  return best
+}
+
+/* ---------- foods to offer again ---------- */
+/** A logged food as a food per 100 g; null for a quick add. Its unit comes along. */
+export function foodOfEntry(e) {
+  if (!e || e.src === 'q' || !(e.g > 0)) return null
+  const f = { src: e.src, n: e.n, por: {}, ...per100(e) }
+  if (e.b) f.b = e.b
+  if (e.src.startsWith('o:')) f.ean = e.src.slice(2)
+  if (e.u && e.u !== 'g' && e.q > 0) f.por[e.u] = Math.round(e.g / e.q * 100) / 100
+  return f
+}
+
+/** Foods logged lately, most recent first, each once. */
+export function recentFoods(S, limit = 30) {
+  const log = S.foodLog || []
+  const seen = new Set(), out = []
+  for (const e of [...log].sort((a, b) => (b.t || 0) - (a.t || 0))) {
+    if (e.src === 'q' || seen.has(e.src)) continue
+    seen.add(e.src)
+    const f = foodOfEntry(e)
+    if (f) out.push(f)
+    if (out.length >= limit) break
+  }
+  return out
+}
+
+export const isFav = (S, src) => !!S.foodPrefs?.[src]?.fav
+/** Mark or unmark a favourite. The food goes along, so it still shows with no catalogue at hand. */
+export function toggleFav(s, food) {
+  const p = { ...(s.foodPrefs?.[food.src] || {}) }
+  if (p.fav) delete p.fav
+  else {
+    const { src, por, ...rest } = food
+    p.fav = { ...rest, por: por || {} }
+  }
+  s.foodPrefs = { ...(s.foodPrefs || {}), [food.src]: p }
+}
+export const favFoods = S => Object.entries(S.foodPrefs || {}).filter(([, p]) => p.fav)
+  .map(([src, p]) => ({ src, por: {}, ...p.fav })).sort((a, b) => String(a.n).localeCompare(String(b.n)))
+
+/* ---------- the user's own foods ---------- */
+// S.myFoods: [{ id, n, b?, ean?, k, p, c, f, fb?, su?, sf?, sa?, por: { serv: grams } }], per 100 g.
+export const ownFood = f => ({ ...f, src: 'm:' + f.id })
+export const ownFoods = S => (S.myFoods || []).map(ownFood)
+
+export function saveOwnFood(s, f) {
+  const rec = { id: f.id || uid(), n: String(f.n || '').trim(), por: f.por || {} }
+  if (f.b) rec.b = f.b
+  if (f.ean) rec.ean = f.ean
+  for (const v of VALUES) if (typeof f[v] === 'number') rec[v] = f[v]
+  for (const v of MACROS) rec[v] ??= 0
+  const l = s.myFoods || []
+  s.myFoods = l.some(x => x.id === rec.id) ? l.map(x => x.id === rec.id ? rec : x) : [...l, rec]
+  // A favourite holds its own copy of the food: keep it in step.
+  const p = s.foodPrefs?.['m:' + rec.id]
+  if (p?.fav) s.foodPrefs = { ...s.foodPrefs, ['m:' + rec.id]: { ...p, fav: rec } }
+  return ownFood(rec)
+}
+/** Takes the food off the list; what was logged with it stays as it was. */
+export function removeOwnFood(s, id) {
+  s.myFoods = (s.myFoods || []).filter(f => f.id !== id)
+  if (s.foodPrefs?.['m:' + id]) {
+    const { ['m:' + id]: _, ...rest } = s.foodPrefs
+    s.foodPrefs = rest
+  }
+}

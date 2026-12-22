@@ -1,0 +1,612 @@
+# Curated everyday foods: Spanish name | USDA entry | other words people search for | extra portions
+# USDA entry: r: = SR Legacy, n: = FNDDS (survey), f: = Foundation. It must be the start of a
+# description (or all of it, with a final $); the shortest match wins, and build-generic-foods.mjs prints what each one resolved to.
+# Extra portions (code:grams) add to the ones USDA publishes. Codes are in lib/food-portions.js.
+## Carne y aves
+Pollo, pechuga sin piel, cruda|r:Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw|filete pollo pechuga
+Pollo, pechuga sin piel, a la plancha|r:Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, grilled|filete pollo cocinada
+Pollo, pechuga sin piel, asada|r:Chicken, broilers or fryers, breast, meat only, cooked, roasted|horno
+Pollo, pechuga con piel, cruda|r:Chicken, broilers or fryers, breast, meat and skin, raw
+Pollo, muslo sin piel, crudo|r:Chicken, broilers or fryers, dark meat, thigh, meat only, raw|contramuslo
+Pollo, muslo sin piel, asado|r:Chicken, broilers or fryers, thigh, meat only, cooked, roasted|contramuslo
+Pollo, muslo con piel, asado|r:Chicken, broilers or fryers, thigh, meat and skin, cooked, roasted|contramuslo
+Pollo, jamoncito sin piel, crudo|r:Chicken, broilers or fryers, dark meat, drumstick, meat only, raw|muslito pata
+Pollo, jamoncito sin piel, asado|r:Chicken, broilers or fryers, dark meat, drumstick, meat only, cooked, roasted|muslito pata
+Pollo, alitas con piel, crudas|r:Chicken, broilers or fryers, wing, meat and skin, raw|alas
+Pollo, alitas con piel, asadas|r:Chicken, broilers or fryers, wing, meat and skin, cooked, roasted|alas
+Pollo asado con piel|r:Chicken, broilers or fryers, meat and skin, cooked, roasted|entero rustido
+Pollo asado sin piel|r:Chicken, broilers or fryers, meat only, cooked, roasted|entero rustido
+Pollo, carne picada, cruda|r:Chicken, ground, raw|molida
+Pollo, hígado, crudo|r:Chicken, liver, all classes, raw|higaditos
+Nuggets de pollo|n:Chicken nuggets, from other sources|rebozado empanado
+Filete de pollo empanado|n:Chicken fillet, breaded|escalope milanesa
+Pavo, pechuga sin piel, cruda|r:Turkey, whole, breast, meat only, raw|filete
+Pavo, pechuga sin piel, asada|r:Turkey, whole, breast, meat only, cooked, roasted|filete plancha
+Pavo, carne picada, cruda|r:Turkey, Ground, raw|molida
+Pavo, carne picada, cocinada|r:Turkey, Ground, cooked|molida
+Fiambre de pechuga de pavo|f:Lunchmeat, turkey, oven roasted, sliced|embutido lonchas
+Fiambre de pechuga de pollo|f:Lunchmeat, chicken breast, sliced|embutido lonchas
+Ternera, carne picada 5 % grasa, cruda|r:Beef, ground, 95% lean meat / 5% fat, raw|vacuno molida res magra
+Ternera, carne picada 10 % grasa, cruda|r:Beef, ground, 90% lean meat / 10% fat, raw|vacuno molida res
+Ternera, carne picada 15 % grasa, cruda|r:Beef, ground, 85% lean meat / 15% fat, raw|vacuno molida res
+Ternera, carne picada 20 % grasa, cruda|r:Beef, ground, 80% lean meat / 20% fat, raw|vacuno molida res hamburguesa
+Ternera, hamburguesa 10 % grasa, a la plancha|r:Beef, ground, 90% lean meat / 10% fat, patty, cooked, broiled|vacuno res carne
+Ternera, hamburguesa 20 % grasa, a la plancha|r:Beef, ground, 80% lean meat / 20% fat, patty, cooked, broiled|vacuno res carne
+Ternera, solomillo, crudo|f:Beef, tenderloin steak, raw|vacuno filete lomo res buey
+Ternera, solomillo de cadera, crudo|f:Beef, top sirloin steak, raw|vacuno filete res buey bistec
+Ternera, entrecot, crudo|f:Beef, ribeye, steak, boneless, choice, raw|vacuno chuletón lomo alto res buey
+Ternera, lomo bajo, crudo|f:Beef, short loin (NY strip steak), raw|vacuno entrecot res buey
+Ternera, tapa magra, cruda|f:Beef, round, top round, boneless, choice, raw|vacuno filete bistec babilla contra res
+Ternera, falda, cruda|f:Beef, flank, steak, boneless, choice, raw|vacuno res
+Ternera para guisar, cruda|r:Beef, chuck for stew, separable lean and fat, all grades, raw|vacuno estofado ragú res aguja morcillo
+Ternera para guisar, cocinada|r:Beef, chuck for stew, separable lean and fat, all grades, cooked, braised|vacuno estofado ragú res
+Ternera, hígado, crudo|r:Beef, variety meats and by-products, liver, raw|vacuno
+Ternera, hígado, a la plancha|r:Beef, variety meats and by-products, liver, cooked, pan-fried|vacuno
+Callos, crudos|r:Beef, variety meats and by-products, tripe, raw|tripa mondongo
+Cerdo, solomillo, crudo|r:Pork, fresh, loin, tenderloin, separable lean only, raw|filete
+Cerdo, solomillo, asado|r:Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted|filete
+Cerdo, lomo sin grasa, crudo|r:Pork, fresh, loin, center loin (chops), boneless, separable lean only, raw|cinta filete
+Cerdo, lomo sin grasa, a la plancha|r:Pork, fresh, loin, center loin (chops), boneless, separable lean only, cooked, pan-broiled|cinta filete
+Cerdo, chuleta con grasa, cruda|r:Pork, fresh, loin, center loin (chops), bone-in, separable lean and fat, raw
+Cerdo, chuleta con grasa, a la plancha|r:Pork, fresh, loin, center loin (chops), bone-in, separable lean and fat, cooked, broiled
+Cerdo, carne picada, cruda|r:Pork, fresh, ground, raw|molida
+Cerdo, panceta fresca, cruda|r:Pork, fresh, belly, raw|tocino papada
+Cerdo, costillas, crudas|r:Pork, fresh, spareribs, separable lean and fat, raw|costillar
+Cerdo, costillas, asadas|r:Pork, fresh, spareribs, separable lean and fat, cooked, roasted|costillar
+Beicon, crudo|r:Pork, cured, bacon, unprepared|bacon panceta tocineta
+Beicon, frito|r:Pork, cured, bacon, pre-sliced, cooked, pan-fried|bacon panceta tocineta
+Jamón cocido|r:Ham, sliced, regular (approximately 11% fat)|york dulce fiambre lonchas
+Jamón cocido extra magro|r:Ham, sliced, pre-packaged, deli meat (96%fat free|york dulce fiambre bajo en grasa lonchas
+Jamón curado|r:Pork, cured, ham, center slice, country-style, separable lean only, raw|serrano ibérico|sl:15
+Jamón curado tipo italiano|n:Ham, prosciutto|prosciutto parma serrano
+Cordero, pierna, cruda|r:Lamb, leg, whole (shank and sirloin), separable lean and fat, trimmed to 1/4" fat, choice, raw
+Cordero, pierna, asada|r:Lamb, leg, whole (shank and sirloin), separable lean and fat, trimmed to 1/4" fat, choice, cooked, roasted
+Cordero, chuletas, a la plancha|r:Lamb, loin, separable lean and fat, trimmed to 1/4" fat, choice, cooked, broiled|costillas
+Cordero, carne picada, cruda|r:Lamb, ground, raw|molida kebab
+Conejo, crudo|r:Game meat, rabbit, domesticated, composite of cuts, raw
+Conejo, guisado|r:Game meat, rabbit, domesticated, composite of cuts, cooked, stewed
+Pato, sin piel, crudo|r:Duck, domesticated, meat only, raw|magret
+Pato, con piel, asado|r:Duck, domesticated, meat and skin, cooked, roasted|magret confit
+Carne de caballo, cruda|r:Game meat, horse, raw|potro
+Codorniz, cruda|r:Quail, meat and skin, raw
+Chorizo|r:Sausage, pork, chorizo|embutido
+Salami|r:Salami, dry or hard, pork, beef|salchichón embutido
+Salchichón|r:Salami, dry or hard, pork|embutido fuet longaniza
+Pepperoni|r:Pepperoni, beef and pork, sliced|embutido
+Mortadela|r:Mortadella, beef, pork|embutido
+Morcilla|r:Blood sausage|embutido
+Salchicha tipo Frankfurt|r:Frankfurter, meat|perrito hot dog salchichas
+Salchicha de pavo|n:Hot dog, turkey|frankfurt perrito
+Salchicha fresca de cerdo, cocinada|r:Sausage, Italian, pork, mild, cooked, pan-fried|longaniza butifarra
+Paté de hígado|r:Pate, liver, not specified, canned|foie gras untar
+Albóndigas en salsa de tomate|n:Meatballs, NS as to type of meat, with sauce
+## Pescado y marisco
+Salmón, crudo|r:Fish, salmon, Atlantic, farmed, raw|filete lomo rodaja
+Salmón, a la plancha|r:Fish, salmon, Atlantic, farmed, cooked, dry heat|filete lomo horno cocinado
+Salmón ahumado|r:Fish, salmon, chinook, smoked||sl:20
+Atún fresco, crudo|r:Fish, tuna, fresh, yellowfin, raw|filete rodaja bonito sashimi
+Atún fresco, a la plancha|r:Fish, tuna, yellowfin, fresh, cooked, dry heat|filete rodaja bonito
+Atún rojo, crudo|r:Fish, tuna, fresh, bluefin, raw
+Atún en lata al natural, escurrido|r:Fish, tuna, light, canned in water, drained solids|conserva claro|can:56
+Atún en lata en aceite, escurrido|r:Fish, tuna, light, canned in oil, drained solids|conserva claro|can:56
+Merluza, cruda|r:Fish, whiting, mixed species, raw|pescadilla filete rodaja lomo
+Merluza, a la plancha|r:Fish, whiting, mixed species, cooked, dry heat|pescadilla filete rodaja horno
+Bacalao fresco, crudo|r:Fish, cod, Atlantic, raw|filete lomo skrei
+Bacalao fresco, a la plancha|r:Fish, cod, Atlantic, cooked, dry heat|filete lomo horno
+Bacalao salado, sin desalar|r:Fish, cod, Atlantic, dried and salted|seco
+Lubina, cruda|r:Fish, sea bass, mixed species, raw
+Lubina, a la plancha|r:Fish, sea bass, mixed species, cooked, dry heat|horno
+Pargo, crudo|r:Fish, snapper, mixed species, raw|besugo
+Pargo, a la plancha|r:Fish, snapper, mixed species, cooked, dry heat|besugo
+Dorada, cruda|r:Fish, scup, raw|sargo
+Dorada, a la plancha|r:Fish, scup, cooked, dry heat|sargo horno
+Lenguado, crudo|r:Fish, flatfish (flounder and sole species), raw|gallo platija
+Lenguado, a la plancha|r:Fish, flatfish (flounder and sole species), cooked, dry heat|gallo platija
+Rape, crudo|r:Fish, monkfish, raw
+Rape, a la plancha|r:Fish, monkfish, cooked, dry heat
+Emperador, crudo|r:Fish, swordfish, raw|pez espada
+Emperador, a la plancha|r:Fish, swordfish, cooked, dry heat|pez espada
+Trucha, cruda|r:Fish, trout, rainbow, farmed, raw
+Trucha, a la plancha|r:Fish, trout, rainbow, farmed, cooked, dry heat
+Caballa, cruda|r:Fish, mackerel, Atlantic, raw|verdel
+Caballa, a la plancha|r:Fish, mackerel, Atlantic, cooked, dry heat|verdel
+Caballa en lata, escurrida|r:Fish, mackerel, jack, canned, drained solids|conserva
+Boquerones, crudos|r:Fish, anchovy, european, raw|anchoas
+Anchoas en aceite|r:Fish, anchovy, european, canned in oil|conserva filetes
+Sardinas en aceite, escurridas|r:Fish, sardine, Atlantic, canned in oil|conserva lata sardinillas
+Sardinas en tomate, escurridas|r:Fish, sardine, Pacific, canned in tomato sauce|conserva lata
+Arenque, crudo|r:Fish, herring, Atlantic, raw
+Tilapia, cruda|r:Fish, tilapia, raw
+Tilapia, a la plancha|r:Fish, tilapia, cooked, dry heat
+Panga, crudo|r:Fish, catfish, channel, farmed, raw|bagre pangasius
+Abadejo, crudo|r:Fish, pollock, Atlantic, raw|carbonero
+Fletán, crudo|r:Fish, halibut, Atlantic and Pacific, raw|halibut
+Rodaballo, crudo|r:Fish, turbot, european, raw
+Anguila, cruda|r:Fish, eel, mixed species, raw
+Surimi, palitos de cangrejo|r:Crustaceans, crab, alaska king, imitation|gulas krissia
+Varitas de merluza|r:Fish, fish sticks, frozen, prepared|palitos pescado empanado rebozado
+Gambas, crudas|r:Crustaceans, shrimp, raw|langostinos camarones
+Gambas, cocidas|r:Crustaceans, shrimp, cooked|langostinos camarones plancha
+Langosta, cocida|r:Crustaceans, lobster, northern, cooked|bogavante
+Cangrejo, cocido|r:Crustaceans, crab, blue, cooked, moist heat|buey de mar
+Mejillones, crudos|r:Mollusks, mussel, blue, raw
+Mejillones, al vapor|r:Mollusks, mussel, blue, cooked, moist heat|cocidos
+Almejas, crudas|r:Mollusks, clam, mixed species, raw|chirlas
+Almejas, cocidas|r:Mollusks, clam, mixed species, cooked, moist heat|berberechos chirlas
+Berberechos en lata, escurridos|r:Mollusks, clam, mixed species, canned, drained solids|almejas conserva
+Calamar, crudo|r:Mollusks, squid, mixed species, raw|chipirón pota
+Calamares fritos|r:Mollusks, squid, mixed species, cooked, fried|a la romana rabas
+Sepia, cruda|r:Mollusks, cuttlefish, mixed species, raw|choco jibia
+Pulpo, crudo|r:Mollusks, octopus, common, raw
+Pulpo, cocido|r:Mollusks, octopus, common, cooked, moist heat|a la gallega feira
+Vieiras, crudas|r:Mollusks, scallop, mixed species, raw|zamburiñas
+Ostras, crudas|r:Mollusks, oyster, Pacific, raw
+## Huevos
+Huevo entero, crudo|r:Egg, whole, raw, fresh|gallina|u:50
+Huevo cocido|r:Egg, whole, cooked, hard-boiled|duro|u:50
+Huevo frito|r:Egg, whole, cooked, fried|estrellado plancha
+Huevo escalfado|r:Egg, whole, cooked, poached|poché
+Huevos revueltos|r:Egg, whole, cooked, scrambled
+Tortilla francesa|r:Egg, whole, cooked, omelet|huevo omelette
+Clara de huevo|r:Egg, white, raw, fresh|claras pasteurizadas|u:33
+Yema de huevo|r:Egg, yolk, raw, fresh||u:17
+Huevo de codorniz|r:Egg, quail, whole, fresh, raw
+## Lácteos
+Leche entera|r:Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D|vaca|cup:240
+Leche semidesnatada|r:Milk, reduced fat, fluid, 2% milkfat, without added vitamin A and vitamin D|semi vaca|cup:240
+Leche desnatada|r:Milk, nonfat, fluid, without added vitamin A and vitamin D|vaca 0 %|cup:240
+Leche de cabra|r:Milk, goat, fluid
+Leche de oveja|r:Milk, sheep, fluid
+Leche condensada|r:Milk, canned, condensed, sweetened
+Leche evaporada|r:Milk, canned, evaporated, with added vitamin A
+Leche en polvo desnatada|r:Milk, dry, nonfat, regular, without added vitamin A and vitamin D
+Leche con cacao|r:Milk, chocolate, fluid, commercial, reduced fat|batido chocolate cacaolat
+Bebida de soja sin azúcar|n:Soy milk, unsweetened|leche vegetal|cup:240
+Bebida de soja azucarada|n:Soy milk, sweetened|leche vegetal|cup:240
+Bebida de almendra sin azúcar|n:Almond milk, unsweetened|leche vegetal|cup:240
+Bebida de almendra azucarada|n:Almond milk, sweetened|leche vegetal|cup:240
+Bebida de avena|n:Oat milk|leche vegetal|cup:240
+Bebida de arroz|n:Rice milk|leche vegetal|cup:240
+Leche de coco para cocinar|r:Nuts, coconut milk, canned|lata
+Kéfir|n:Kefir|yogur|cup:240
+Yogur natural entero|r:Yogurt, plain, whole milk|yogurt|pot:125
+Yogur natural semidesnatado|r:Yogurt, plain, low fat|yogurt|pot:125
+Yogur natural desnatado|r:Yogurt, plain, skim milk|yogurt 0 %|pot:125
+Yogur griego natural|r:Yogurt, Greek, plain, whole milk|yogurt|pot:125
+Yogur griego desnatado|r:Yogurt, Greek, plain, nonfat|yogurt 0 % proteico skyr|pot:125
+Yogur de frutas|n:Yogurt, whole milk, fruit|yogurt fresa sabores|pot:125
+Yogur de frutas desnatado|n:Yogurt, nonfat milk, fruit|yogurt fresa sabores 0 %|pot:125
+Yogur líquido|n:Yogurt, liquid|yogurt beber
+Yogur de soja|n:Yogurt, soy|yogurt vegetal|pot:125
+Nata para montar|r:Cream, fluid, heavy whipping|crema leche 35 %
+Nata para cocinar|r:Cream, fluid, light (coffee cream or table cream)|crema leche 18 %
+Nata agria|r:Cream, sour, cultured|crème fraîche
+Queso cottage|r:Cheese, cottage, creamed, large or small curd|requesón granulado
+Queso cottage bajo en grasa|r:Cheese, cottage, lowfat, 1% milkfat|requesón granulado
+Requesón|r:Cheese, ricotta, part skim milk|ricotta
+Ricotta|r:Cheese, ricotta, whole milk|requesón queso
+Queso fresco tipo mexicano|r:Cheese, fresh, queso fresco|blanco
+Queso crema|r:Cheese, cream|untar philadelphia
+Queso crema ligero|r:Cheese, cream, low fat|untar philadelphia light
+Mozzarella fresca|r:Cheese, mozzarella, whole milk|queso
+Mozzarella rallada|r:Cheese, mozzarella, low moisture, part-skim, shredded|queso pizza
+Queso feta|r:Cheese, feta
+Queso de cabra, rulo|r:Cheese, goat, soft type
+Queso de cabra curado|r:Cheese, goat, hard type
+Queso curado (valores de cheddar)|r:Cheese, cheddar$|manchego oveja
+Queso cheddar|r:Cheese, cheddar$
+Queso gouda|r:Cheese, gouda|tierno lonchas
+Queso edam|r:Cheese, edam|bola
+Queso emmental|r:Cheese, swiss|suizo
+Queso gruyer|r:Cheese, gruyere
+Queso parmesano|r:Cheese, parmesan, hard|grana padano
+Queso parmesano rallado|r:Cheese, parmesan, grated|grana padano
+Queso provolone|r:Cheese, provolone
+Queso brie|r:Cheese, brie
+Queso camembert|r:Cheese, camembert
+Queso azul|r:Cheese, blue|cabrales gorgonzola
+Queso roquefort|r:Cheese, roquefort|azul
+Queso fundido en lonchas|r:Cheese, pasteurized process, American, without added vitamin D|sándwich tranchetes
+Helado de vainilla|r:Ice creams, vanilla
+Helado de chocolate|r:Ice creams, chocolate
+Flan|n:Flan|huevo
+Natillas|n:Custard|crema
+Arroz con leche|n:Pudding, rice
+Batido de proteínas listo para beber|n:Nutritional drink or shake, high protein, ready-to-drink, NFS|proteico
+Proteína de suero en polvo|n:Nutritional powder mix (EAS Whey Protein Powder)|whey aislado concentrado suplemento batido|scoop:30
+Proteína de soja en polvo|r:Soy protein isolate|aislado suplemento|scoop:30
+## Cereales, pan y pasta
+Arroz blanco, crudo|r:Rice, white, long-grain, regular, raw, unenriched|largo
+Arroz blanco, cocido|r:Rice, white, long-grain, regular, unenriched, cooked without salt|largo hervido
+Arroz redondo, crudo|r:Rice, white, short-grain, raw|bomba sushi
+Arroz redondo, cocido|r:Rice, white, short-grain, cooked|bomba sushi hervido
+Arroz integral, crudo|r:Rice, brown, long-grain, raw
+Arroz integral, cocido|r:Rice, brown, long-grain, cooked|hervido
+Arroz vaporizado, crudo|r:Rice, white, long-grain, parboiled, unenriched, dry|sancochado
+Arroz salvaje, cocido|r:Wild rice, cooked
+Pasta, cruda|r:Pasta, dry, unenriched|macarrones espaguetis seca fideos
+Pasta, cocida|r:Pasta, cooked, unenriched, without added salt|macarrones espaguetis hervida fideos
+Pasta integral, cruda|r:Pasta, whole-wheat, dry|macarrones espaguetis
+Pasta integral, cocida|r:Pasta, whole-wheat, cooked|macarrones espaguetis hervida
+Pasta fresca, cruda|r:Pasta, fresh-refrigerated, plain, as purchased|tallarines
+Pasta fresca, cocida|r:Pasta, fresh-refrigerated, plain, cooked|tallarines
+Pasta de maíz sin gluten, cruda|r:Pasta, gluten-free, corn, dry|macarrones
+Fideos de arroz, crudos|r:Rice noodles, dry|noodles
+Fideos de arroz, cocidos|r:Rice noodles, cooked|noodles
+Fideos de huevo, cocidos|r:Noodles, egg, unenriched, cooked, without added salt|noodles
+Fideos soba, cocidos|r:Noodles, japanese, soba, cooked|noodles
+Ñoquis de patata|n:Gnocchi, potato|gnocchi
+Raviolis de carne, cocidos|n:Ravioli, meat-filled, no sauce|pasta rellena
+Tortellini de queso, cocidos|n:Tortellini, cheese-filled, no sauce|pasta rellena
+Cuscús, crudo|r:Couscous, dry|couscous
+Cuscús, cocido|r:Couscous, cooked|couscous|cup:157
+Quinoa, cruda|r:Quinoa, uncooked|quinua
+Quinoa, cocida|r:Quinoa, cooked|quinua
+Bulgur, crudo|r:Bulgur, dry
+Bulgur, cocido|r:Bulgur, cooked
+Mijo, crudo|r:Millet, raw
+Trigo sarraceno, crudo|r:Buckwheat groats, roasted, dry|alforfón
+Trigo sarraceno, cocido|r:Buckwheat groats, roasted, cooked|alforfón
+Cebada perlada, cruda|r:Barley, pearled, raw
+Espelta, cocida|r:Spelt, cooked
+Avena, copos|r:Cereals, oats, regular and quick, not fortified, dry|oats porridge gachas|tbsp:10
+Avena cocida con agua|r:Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt|porridge gachas
+Harina de avena|r:Oat flour, partially debranned
+Salvado de avena|r:Oat bran, raw
+Salvado de trigo|r:Wheat bran, crude
+Germen de trigo|r:Wheat germ, crude
+Harina de trigo|r:Wheat flour, white, all-purpose, unenriched
+Harina de trigo integral|r:Wheat flour, whole-grain
+Harina de maíz|r:Corn flour, whole-grain, yellow
+Harina de arroz|r:Rice flour, white, unenriched
+Harina de almendra|f:Flour, almond|molida
+Harina de garbanzo|r:Chickpea flour (besan)
+Sémola de trigo|r:Semolina, unenriched
+Almidón de maíz|r:Cornstarch|maicena
+Crema de arroz en polvo|r:Cereals, CREAM OF RICE, dry|cream of rice
+Copos de maíz|r:Cereals ready-to-eat, RALSTON Corn Flakes|corn flakes cereales desayuno
+Cereales de trigo integral|r:Cereals ready-to-eat, POST, Shredded Wheat, original big biscuit|weetabix desayuno
+Granola|r:Cereals ready-to-eat, granola, homemade|cereales desayuno
+Pan blanco, barra|r:Bread, french or vienna (includes sourdough)|baguette masa madre hogaza|sl:30
+Pan de barra integral|r:Bread, french or vienna, whole wheat|baguette
+Pan de molde blanco|r:Bread, white, commercially prepared (includes soft bread crumbs)|sándwich
+Pan de molde integral|r:Bread, whole-wheat, commercially prepared|sándwich
+Pan de molde, tostado|r:Bread, white, commercially prepared, toasted|tostada
+Pan multicereales|r:Bread, multi-grain (includes whole-grain)|semillas
+Pan de centeno|r:Bread, rye||sl:32
+Pan de centeno integral|r:Bread, pumpernickel|alemán negro|sl:26
+Pan sin gluten|r:Bread, gluten-free, white, made with rice flour, corn starch, and/or tapioca
+Pan de pita|r:Bread, pita, white, unenriched
+Pan de pita integral|r:Bread, pita, whole-wheat
+Pan naan|r:Bread, naan, plain
+Pan de hamburguesa|r:Rolls, hamburger or hotdog, plain|bollo perrito
+Pan rallado|r:Bread, crumbs, dry, grated, plain
+Chapata|r:Bread, Italian|ciabatta
+Tortilla de trigo|r:Tortillas, ready-to-bake or -fry, flour, refrigerated|wrap fajita mexicana|u:49
+Tortilla de maíz|r:Tortillas, ready-to-bake or -fry, corn|taco mexicana
+Tortitas de arroz|r:Snacks, rice cakes, brown rice, plain|hinchado
+Galletas saladas|r:Crackers, saltines (includes oyster, soda, soup)|crackers
+Picos de pan|r:Bread, sticks, plain|colines grisines regañás
+Galletas María|r:Cookies, Marie biscuit|dulces
+Galletas de avena|r:Cookies, oatmeal, commercially prepared, regular
+Galletas con pepitas de chocolate|r:Cookies, chocolate chip, commercially prepared, regular, higher fat, unenriched|cookies
+Galletas de chocolate rellenas|r:Cookies, chocolate sandwich, with creme filling, regular|oreo
+Cruasán|r:Croissants, butter|croissant bollería|u:57
+Magdalena|r:Muffins, plain, prepared from recipe|bollería muffin
+Donut glaseado|r:Doughnuts, yeast-leavened, glazed, unenriched|rosquilla bollería berlina
+Churros|n:Churros
+Bizcocho|r:Cake, sponge, commercially prepared
+Tarta de queso|r:Cake, cheesecake, commercially prepared
+Tortitas americanas|r:Pancakes, plain, prepared from recipe|pancakes
+Gofre|r:Waffles, plain, prepared from recipe
+Barrita de cereales|r:Snacks, granola bars, hard, plain|muesli granola
+Barrita de proteínas|n:Nutrition bar (Zone Perfect Classic Crunch)|proteica
+Palomitas de maíz sin aceite|r:Snacks, popcorn, air-popped|aire
+Palomitas de maíz con aceite|r:Snacks, popcorn, oil-popped, microwave, regular flavor|microondas
+Nachos|r:Snacks, tortilla chips, plain, white corn|totopos tortilla chips aperitivo
+Patatas fritas de bolsa|r:Snacks, potato chips, plain, salted|chips papas aperitivo
+## Legumbres y soja
+Lentejas, crudas|r:Lentils, raw|secas pardinas legumbre
+Lentejas, cocidas|r:Lentils, mature seeds, cooked, boiled, without salt|bote pardinas legumbre
+Lentejas rojas, crudas|r:Lentils, pink or red, raw|legumbre
+Garbanzos, crudos|r:Chickpeas (garbanzo beans, bengal gram), mature seeds, raw|secos legumbre
+Garbanzos, cocidos|r:Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt|legumbre
+Garbanzos de bote, escurridos|r:Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained solids|legumbre conserva
+Alubias blancas, crudas|r:Beans, white, mature seeds, raw|judías habichuelas fabes legumbre
+Alubias blancas, cocidas|r:Beans, white, mature seeds, cooked, boiled, without salt|judías habichuelas fabes legumbre bote
+Alubias rojas, crudas|r:Beans, kidney, red, mature seeds, raw|judías frijoles legumbre
+Alubias rojas, cocidas|r:Beans, kidney, red, mature seeds, cooked, boiled, without salt|judías frijoles legumbre bote
+Alubias negras, cocidas|r:Beans, black, mature seeds, cooked, boiled, without salt|judías frijoles legumbre
+Alubias pintas, cocidas|r:Beans, pinto, mature seeds, cooked, boiled, without salt|judías frijoles legumbre
+Alubias en salsa de tomate|r:Beans, baked, canned, plain or vegetarian|baked beans judías
+Judiones, cocidos|r:Lima beans, large, mature seeds, cooked, boiled, without salt|garrofón alubias
+Guisantes secos partidos, crudos|r:Peas, green, split, mature seeds, raw|legumbre
+Altramuces, cocidos|r:Lupins, mature seeds, cooked, boiled, without salt|chochos
+Habas secas, cocidas|r:Broadbeans (fava beans), mature seeds, cooked, boiled, without salt
+Soja, cocida|r:Soybeans, mature cooked, boiled, without salt|legumbre
+Edamame|r:Edamame, frozen, prepared|soja verde
+Soja texturizada|r:Soy flour, defatted|proteína vegetal picada seca
+Tofu firme|r:Tofu, raw, firm, prepared with calcium sulfate|soja
+Tofu blando|r:Tofu, soft, prepared with calcium sulfate|soja sedoso
+Tempeh|r:Tempeh|soja
+Gluten de trigo en polvo|r:Vital wheat gluten|seitán
+Hummus|r:Hummus, commercial|garbanzos crema
+Falafel|r:Falafel, home-prepared|garbanzos
+Cacahuetes crudos|r:Peanuts, all types, raw|maní
+Cacahuetes tostados|r:Peanuts, all types, dry-roasted, without salt|maní
+Cacahuetes fritos con sal|r:Peanuts, all types, oil-roasted, with salt|maní
+Crema de cacahuete|r:Peanut butter, smooth style, without salt|mantequilla maní|tbsp:16
+Cacahuete en polvo desgrasado|r:Peanut flour, defatted|harina crema
+## Frutos secos y semillas
+Almendras|r:Nuts, almonds|crudas frutos secos|handful:30
+Almendras tostadas|r:Nuts, almonds, dry roasted, without salt added|frutos secos|handful:30
+Avellanas|r:Nuts, hazelnuts or filberts|frutos secos|handful:30
+Nueces|r:Nuts, walnuts, english|frutos secos|handful:30
+Nueces pecanas|r:Nuts, pecans|frutos secos|handful:30
+Nueces de Brasil|r:Nuts, brazilnuts, dried|frutos secos
+Nueces de macadamia|r:Nuts, macadamia nuts, raw|frutos secos
+Anacardos crudos|r:Nuts, cashew nuts, raw|frutos secos cajú|handful:30
+Anacardos tostados|r:Nuts, cashew nuts, dry roasted, without salt added|frutos secos cajú|handful:30
+Pistachos|r:Nuts, pistachio nuts, raw|frutos secos|handful:30
+Pistachos tostados con sal|r:Nuts, pistachio nuts, dry roasted, with salt added|frutos secos|handful:30
+Piñones|r:Nuts, pine nuts, dried|frutos secos
+Castañas asadas|r:Nuts, chestnuts, european, roasted
+Mezcla de frutos secos|r:Nuts, mixed nuts, dry roasted, with peanuts, without salt added|cóctel|handful:30
+Crema de almendra|r:Nuts, almond butter, plain, without salt added|mantequilla|tbsp:16
+Crema de anacardo|r:Nuts, cashew butter, plain, without salt added|mantequilla|tbsp:16
+Coco fresco|r:Nuts, coconut meat, raw
+Coco rallado|r:Nuts, coconut meat, dried (desiccated), not sweetened
+Semillas de chía|r:Seeds, chia seeds, dried||tbsp:12
+Semillas de lino|r:Seeds, flaxseed|linaza
+Semillas de sésamo|r:Seeds, sesame seeds, whole, dried|ajonjolí
+Tahini|r:Seeds, sesame butter, tahini, from raw and stone ground kernels|crema sésamo|tbsp:15
+Pipas de girasol|r:Seeds, sunflower seed kernels, dried|semillas
+Pipas de girasol tostadas con sal|r:Seeds, sunflower seed kernels, dry roasted, with salt added|semillas
+Pipas de calabaza|r:Seeds, pumpkin and squash seed kernels, dried|semillas
+Semillas de cáñamo|r:Seeds, hemp seed, hulled
+## Verduras y hortalizas
+Acelgas, crudas|r:Chard, swiss, raw|verdura
+Acelgas, cocidas|r:Chard, swiss, cooked, boiled, drained, without salt|verdura
+Aguacate|r:Avocados, raw, all commercial varieties|palta|u:150
+Ajo|r:Garlic, raw
+Alcachofa, cruda|r:Artichokes, (globe or french), raw|verdura
+Alcachofa, cocida|r:Artichokes, (globe or french), cooked, boiled, drained, without salt|verdura
+Apio|r:Celery, raw
+Berenjena, cruda|r:Eggplant, raw
+Berenjena, cocida|r:Eggplant, cooked, boiled, drained, without salt|asada
+Berros|r:Watercress, raw
+Boniato, crudo|r:Sweet potato, raw, unprepared|batata camote moniato
+Boniato, asado|r:Sweet potato, cooked, baked in skin, flesh, without salt|batata camote moniato
+Boniato, cocido|r:Sweet potato, cooked, boiled, without skin|batata camote moniato hervido
+Brécol, crudo|r:Broccoli, raw|brócoli verdura
+Brécol, cocido|r:Broccoli, cooked, boiled, drained, without salt|brócoli verdura hervido vapor
+Brotes de soja|r:Mung beans, mature seeds, sprouted, raw
+Calabacín, crudo|r:Squash, summer, zucchini, includes skin, raw|zucchini
+Calabacín, cocido|r:Squash, summer, zucchini, includes skin, cooked, boiled, drained, without salt|zucchini
+Calabaza, cruda|r:Squash, winter, butternut, raw|auyama zapallo
+Calabaza, asada|r:Squash, winter, butternut, cooked, baked, without salt|auyama zapallo
+Calabaza, cocida|r:Pumpkin, cooked, boiled, drained, without salt|auyama zapallo
+Canónigos|r:Cornsalad, raw|ensalada
+Cebolla, cruda|r:Onions, raw
+Cebolla, cocida|r:Onions, cooked, boiled, drained, without salt
+Cebolla, pochada|r:Onions, yellow, sauteed|sofrita
+Cebolleta|r:Onions, spring or scallions (includes tops and bulb), raw|cebollino tierna
+Champiñones, crudos|r:Mushrooms, white, raw|setas
+Champiñones, salteados|r:Mushrooms, white, stir-fried|setas plancha
+Setas de ostra, crudas|r:Mushrooms, oyster, raw|girgolas hongos
+Shiitake, crudo|r:Mushrooms, shiitake, raw|setas hongos
+Chirivía, cruda|r:Parsnips, raw|nabo
+Col lombarda, cruda|r:Cabbage, red, raw|repollo morado
+Coles de Bruselas, cocidas|r:Brussels sprouts, cooked, boiled, drained, without salt|verdura
+Coliflor, cruda|r:Cauliflower, raw|verdura arroz de coliflor
+Coliflor, cocida|r:Cauliflower, cooked, boiled, drained, without salt|verdura
+Endibia|r:Chicory, witloof, raw|endivia ensalada
+Escarola|r:Endive, raw|ensalada
+Espárragos verdes, crudos|r:Asparagus, raw|trigueros
+Espárragos verdes, cocidos|r:Asparagus, cooked, boiled, drained|trigueros plancha
+Espárragos blancos en conserva|r:Asparagus, canned, drained solids|lata bote
+Espinacas, crudas|r:Spinach, raw|ensalada verdura
+Espinacas, cocidas|r:Spinach, cooked, boiled, drained, without salt|verdura
+Guindilla|r:Peppers, hot chili, red, raw|chile picante
+Guisantes, crudos|r:Peas, green, raw|arvejas chícharos
+Guisantes, cocidos|r:Peas, green, cooked, boiled, drained, without salt|arvejas chícharos congelados
+Habas tiernas, cocidas|r:Broadbeans, immature seeds, cooked, boiled, drained, without salt|habitas
+Hinojo|r:Fennel, bulb, raw
+Jengibre|r:Ginger root, raw
+Judías verdes, crudas|r:Beans, snap, green, raw|vainas ejotes
+Judías verdes, cocidas|r:Beans, snap, green, cooked, boiled, drained, without salt|vainas ejotes
+Kale, crudo|r:Kale, raw|col rizada
+Kimchi|r:Cabbage, kimchi|col fermentada
+Lechuga iceberg|r:Lettuce, iceberg (includes crisphead types), raw|ensalada
+Lechuga romana|r:Lettuce, cos or romaine, raw|ensalada cogollos
+Lechuga verde|r:Lettuce, green leaf, raw|ensalada
+Maíz dulce en lata, escurrido|r:Corn, sweet, yellow, canned, whole kernel, drained solids|elote choclo
+Mazorca de maíz, cocida|r:Corn, sweet, yellow, cooked, boiled, drained, without salt|elote choclo
+Nabo, crudo|r:Turnips, raw
+Palmitos en conserva|r:Hearts of palm, canned
+Patata, cruda|r:Potatoes, flesh and skin, raw|papa
+Patata, cocida|r:Potatoes, boiled, cooked in skin, flesh, without salt|papa hervida
+Patata, asada con piel|r:Potatoes, baked, flesh and skin, without salt|papa horno
+Patatas fritas|n:Potato, french fries, restaurant|papas caseras aceite
+Puré de patatas|r:Potatoes, mashed, home-prepared, whole milk and butter added|papas
+Pepino|r:Cucumber, with peel, raw|ensalada
+Pepinillos en vinagre|r:Pickles, cucumber, sour|encurtidos
+Perejil|r:Parsley, fresh
+Pimiento rojo, crudo|r:Peppers, sweet, red, raw|morrón
+Pimiento rojo, asado|r:Peppers, sweet, red, cooked, boiled, drained, without salt|morrón piquillo cocido
+Pimiento verde, crudo|r:Peppers, sweet, green, raw
+Pimiento verde, cocido|r:Peppers, sweet, green, cooked, boiled, drained, without salt
+Pimiento amarillo, crudo|r:Peppers, sweet, yellow, raw
+Puerro, crudo|r:Leeks, (bulb and lower leaf-portion), raw
+Puerro, cocido|r:Leeks, (bulb and lower leaf-portion), cooked, boiled, drained, without salt
+Rábano|r:Radishes, raw|rabanito
+Remolacha, cocida|r:Beets, cooked, boiled, drained|betabel
+Repollo, crudo|r:Cabbage, raw|col
+Repollo, cocido|r:Cabbage, cooked, boiled, drained, without salt|col
+Rúcula|r:Arugula, raw|ensalada
+Tomate|r:Tomatoes, red, ripe, raw, year round average|jitomate ensalada
+Tomate cherry|n:Tomatoes, raw|cherri ensalada|u:17
+Tomate triturado en lata|r:Tomato products, canned, puree, without salt added|tamizado conserva passata
+Concentrado de tomate|r:Tomato products, canned, paste, without salt added|pasta conserva
+Tomate seco|r:Tomatoes, sun-dried
+Yuca, cruda|r:Cassava, raw|mandioca
+Zanahoria, cruda|r:Carrots, raw
+Zanahoria, cocida|r:Carrots, cooked, boiled, drained, without salt
+Verduras mixtas congeladas, cocidas|r:Vegetables, mixed, frozen, cooked, boiled, drained, without salt|menestra ensaladilla
+Aceitunas verdes|r:Olives, pickled, canned or bottled, green|olivas
+Aceitunas negras|r:Olives, ripe, canned (small-extra large)|olivas
+Chucrut|r:Sauerkraut, canned|col fermentada
+Alga nori|r:Seaweed, laver, raw|sushi
+Alga wakame|r:Seaweed, wakame, raw|ensalada
+## Fruta
+Albaricoque|r:Apricots, raw|damasco
+Arándanos|r:Blueberries, raw|frutos rojos
+Cerezas|r:Cherries, sweet, raw|picotas
+Chirimoya|r:Cherimoya, raw
+Ciruela|r:Plums, raw
+Ciruelas pasas|r:Plums, dried (prunes), uncooked|secas
+Dátiles|r:Dates, medjool|secos
+Frambuesas|r:Raspberries, raw|frutos rojos
+Fresas|r:Strawberries, raw|fresones frutos rojos
+Granada|r:Pomegranates, raw
+Grosellas|r:Currants, red and white, raw|frutos rojos
+Higos|r:Figs, raw|brevas
+Higos secos|r:Figs, dried, uncooked
+Caqui|r:Persimmons, japanese, raw|persimón
+Kiwi|r:Kiwifruit, green, raw|verde
+Kiwi amarillo|r:Kiwifruit, ZESPRI SunGold, raw|gold
+Lichis|r:Litchis, raw
+Limón|r:Lemons, raw, without peel
+Lima|r:Limes, raw
+Mandarina|r:Tangerines, (mandarin oranges), raw|clementina
+Mango|r:Mangos, raw
+Manzana|r:Apples, raw, with skin|con piel
+Manzana sin piel|r:Apples, raw, without skin
+Compota de manzana sin azúcar|r:Applesauce, canned, unsweetened, without added ascorbic acid|puré
+Maracuyá|r:Passion-fruit, (granadilla), purple, raw|fruta de la pasión
+Melocotón|r:Peaches, yellow, raw|durazno paraguayo
+Melocotón en almíbar|r:Peaches, canned, heavy syrup pack, solids and liquids|durazno lata
+Melón cantalupo|r:Melons, cantaloupe, raw
+Melón|r:Melons, casaba, raw|piel de sapo
+Membrillo|r:Quinces, raw
+Moras|r:Blackberries, raw|zarzamora frutos rojos
+Naranja|r:Oranges, raw, all commercial varieties
+Nectarina|r:Nectarines, raw
+Níspero|r:Loquats, raw
+Orejones de albaricoque|r:Apricots, dried, sulfured, uncooked|secos
+Papaya|r:Papayas, raw
+Pera|r:Pears, raw
+Piña|r:Pineapple, raw, all varieties|ananá
+Piña en su jugo|r:Pineapple, canned, juice pack, solids and liquids|lata ananá
+Plátano|r:Bananas, raw|banana
+Plátano macho frito|r:Plantains, yellow, fried, Latino restaurant
+Pomelo|r:Grapefruit, raw, pink and red, all areas|toronja
+Sandía|r:Watermelon, raw
+Uvas|r:Grapes, red or green (European type, such as Thompson seedless), raw
+Pasas|r:Raisins, dark, seedless|uvas secas
+## Aceites, grasas y salsas
+Aceite de oliva|r:Oil, olive, salad or cooking|virgen extra aove|tbsp:10,tsp:4.5
+Aceite de girasol|r:Oil, sunflower, linoleic, (approx. 65%)||tbsp:10,tsp:4.5
+Aceite de coco|r:Oil, coconut
+Aceite de aguacate|r:Oil, avocado
+Aceite de colza|r:Oil, canola|canola
+Aceite de sésamo|r:Oil, sesame, salad or cooking
+Mantequilla|r:Butter, without salt||tbsp:14
+Mantequilla con sal|r:Butter, salted||tbsp:14
+Ghee|r:Butter, Clarified butter (ghee)|mantequilla clarificada
+Margarina|r:Margarine, regular, 80% fat, composite, tub, without salt
+Manteca de cerdo|r:Lard
+Mayonesa|r:Salad dressing, mayonnaise, regular|mahonesa alioli
+Mayonesa ligera|r:Salad dressing, mayonnaise, light|mahonesa light
+Ketchup|r:Catsup|salsa tomate
+Mostaza|r:Mustard, prepared, yellow
+Tomate frito|r:Sauce, pasta, spaghetti/marinara, ready-to-serve|salsa marinara
+Salsa barbacoa|r:Sauce, barbecue|bbq
+Salsa de soja|r:Soy sauce made from soy and wheat (shoyu)
+Salsa pesto|r:Sauce, pesto, ready-to-serve, refrigerated
+Salsa picante|r:Sauce, ready-to-serve, pepper or hot|tabasco sriracha
+Salsa mexicana|r:Sauce, salsa, ready-to-serve|pico de gallo
+Salsa César|r:Salad dressing, caesar dressing, regular|aliño
+Vinagreta|r:Salad dressing, home recipe, vinegar and oil|aliño
+Guacamole|n:Guacamole, NFS|aguacate
+Tzatziki|n:Tzatziki dip|salsa yogur
+Bechamel|r:Sauce, homemade, white, medium|salsa blanca
+Vinagre balsámico|r:Vinegar, balsamic|módena
+Vinagre|r:Vinegar, red wine
+Miso|r:Miso|soja pasta
+## Dulces
+Azúcar|r:Sugars, granulated|blanco|tsp:4
+Azúcar moreno|r:Sugars, brown|panela
+Miel|r:Honey||tsp:7
+Mermelada|r:Jams and preserves|confitura
+Sirope de arce|r:Syrups, maple|jarabe
+Sirope de agave|r:Sweetener, syrup, agave|jarabe
+Crema de cacao y avellanas|r:Chocolate-flavored hazelnut spread|nocilla nutella|tbsp:18
+Chocolate negro 70-85 %|r:Chocolate, dark, 70-85% cacao solids|cacao tableta|oz:10
+Chocolate negro 45-59 %|r:Chocolate, dark, 45- 59% cacao solids|cacao tableta|oz:10
+Chocolate con leche|r:Candies, milk chocolate|tableta|oz:10
+Chocolate blanco|r:Candies, white chocolate|tableta|oz:10
+Cacao puro en polvo|r:Cocoa, dry powder, unsweetened|desgrasado
+Gominolas|r:Candies, gumdrops, starch jelly pieces|chuches golosinas
+Caramelos|r:Candies, hard|golosinas
+Gelatina|r:Gelatin desserts, dry mix, prepared with water|postre
+Turrón de almendra|r:Candies, nougat, with almonds|navidad
+## Bebidas
+Agua|r:Beverages, water, tap, drinking||cup:240
+Café solo|r:Beverages, coffee, brewed, prepared with tap water|negro americano|cup:120
+Café espresso|n:Coffee, espresso|expreso solo|cup:30
+Café con leche|n:Coffee, cafe con leche|latte cortado|cup:200
+Capuchino|n:Coffee, Cappuccino|cappuccino
+Té|n:Tea, hot, leaf, black|infusión|cup:240
+Té verde|n:Tea, hot, leaf, green|infusión|cup:240
+Zumo de naranja natural|r:Orange juice, raw|jugo exprimido|cup:200
+Zumo de manzana|r:Apple juice, canned or bottled, unsweetened, without added ascorbic acid|jugo|cup:200
+Zumo de piña|r:Pineapple juice, canned or bottled, unsweetened, without added ascorbic acid|jugo|cup:200
+Zumo de uva|r:Grape juice, canned or bottled, unsweetened, without added ascorbic acid|jugo mosto|cup:200
+Zumo de tomate|r:Tomato juice, canned, without salt added|jugo|cup:200
+Refresco de cola|r:Beverages, carbonated, cola, regular|coca cola pepsi|can:330
+Refresco de cola sin azúcar|n:Soft drink, cola, diet|zero light coca cola pepsi|can:330
+Refresco de naranja|r:Beverages, carbonated, orange|fanta|can:330
+Refresco de limón|r:Beverages, carbonated, lemon-lime soda, no caffeine|sprite seven up|can:330
+Tónica|r:Beverages, carbonated, tonic water||can:330
+Bebida isotónica|n:Sports drink (Powerade)|aquarius gatorade
+Bebida energética|n:Energy drink (Red Bull)|monster|can:250
+Bebida energética sin azúcar|n:Energy drink, sugar-free (Red Bull)|monster zero|can:250
+Agua de coco|r:Nuts, coconut water (liquid from coconuts)
+Cerveza|r:Alcoholic beverage, beer, regular, all|caña|can:330,cup:200
+Cerveza sin alcohol|n:Beer, nonalcoholic|caña 0,0|can:330,cup:200
+Vino tinto|r:Alcoholic beverage, wine, table, red|copa|cup:150
+Vino blanco|r:Alcoholic beverage, wine, table, white|copa|cup:150
+Licor 40 %|r:Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 80 proof|ginebra ron vodka whisky chupito copa|cup:50
+Sangría|n:Sangria|tinto de verano
+## Platos preparados
+Gazpacho|n:Soup, gazpacho|sopa fría salmorejo|cup:240
+Paella de marisco|n:Paella with seafood|arroz
+Tortilla de patatas|n:Egg omelet or scrambled egg, with potatoes and/or onions|española huevo
+Pizza de queso|n:Pizza, cheese, from restaurant or fast food, thin crust|margarita|sl:86
+Pizza de pepperoni|n:Pizza with pepperoni, from restaurant or fast food, thin crust||sl:62
+Lasaña de carne|n:Lasagna with meat, home recipe|pasta
+Pasta boloñesa|n:Pasta with tomato-based sauce and meat, home recipe|espaguetis macarrones carne
+Pasta carbonara|n:Pasta with cream sauce and meat, home recipe|espaguetis nata beicon
+Macarrones con queso|n:Macaroni or noodles with cheese|pasta mac cheese
+Arroz frito con pollo|n:Rice, fried, with chicken|chino tres delicias
+Hamburguesa con pan|n:Hamburger, on white bun, 1 medium patty|burger
+Hamburguesa con queso|n:Cheeseburger, on white bun, 1 medium patty|burger cheeseburger
+Perrito caliente|n:Hot dog sandwich, meat and poultry, on white bun|hot dog frankfurt
+Kebab|n:Gyro sandwich|döner shawarma
+Burrito de ternera|n:Burrito, beef, with beans and rice, cheese|mexicano
+Burrito de pollo|n:Burrito, chicken, with beans and rice, cheese|mexicano
+Taco de pollo|n:Taco, corn tortilla, chicken, cheese|mexicano
+Sushi, maki de salmón|n:Sushi roll, salmon
+Sushi, nigiri de salmón|n:Sushi, topped with salmon
+Sushi, maki de atún|n:Sushi roll tuna
+Rollito de primavera|n:Egg roll, meatless|chino
+Sopa de pollo con fideos|n:Soup, chicken noodle|caldo
+Sopa de verduras|n:Soup, vegetable|crema puré
+Lentejas guisadas con carne|n:Soup, lentil, with meat|estofadas chorizo
+Caldo de pollo|r:Soup, chicken broth, ready-to-serve|consomé
+Ensalada César sin salsa|n:Caesar salad, with romaine, no dressing|lechuga
+Ensaladilla con patata y mayonesa|n:Potato salad with egg, made with mayonnaise|rusa
+Tabulé|n:Tabbouleh|ensalada cuscús
+Quiche|n:Quiche with meat, poultry or fish|tarta salada
+Empanada de carne|n:Empanada, beef, with vegetables|empanadilla

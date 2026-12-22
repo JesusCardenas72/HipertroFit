@@ -18,6 +18,7 @@ import { e1rmSeries } from './onerm.js'
 import { rirOf } from './effort.js'
 import { isWarmupRow } from './workout-model.js'
 import { EXIDX } from './exercises.js'
+import { nutritionDigest, nutritionShared } from './nutrition-stats.js'
 import { todayISO } from './format.js'
 
 const DAY = 86400000
@@ -215,6 +216,9 @@ export function buildDigest(S, { now = Date.now(), today = todayISO(), weeks = D
       })).filter(e => e.sets),
     })),
   }
+  // Averages of the diary, only once switched on: food is more personal than a set of squats.
+  const nutrition = nutritionShared(S) && nutritionDigest(S, today)
+  if (nutrition) digest.nutrition = nutrition
   const nextId = nextStepOf(S)
   const nextRoutine = nextId && (S.routines || []).find(r => r.id === nextId)
   digest.microcycle.next_routine = nextRoutine ? nextRoutine.name || null : null

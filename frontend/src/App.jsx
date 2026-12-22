@@ -21,6 +21,7 @@ import { MicrocycleEndNotifier } from './components/MicrocycleActions.jsx'
 import SessionNotifier from './components/SessionNotifier.jsx'
 import { UpdateNotifier } from './components/AppUpdate.jsx'
 import { MOBILE } from './lib/mobile.js'
+import { setNutritionTab } from './lib/screen-nav.js'
 import RestTimer from './components/RestTimer.jsx'
 import TimerFlash from './components/TimerFlash.jsx'
 import Splash from './components/Splash.jsx'
@@ -41,6 +42,8 @@ import { isOn } from './lib/modules.js'
 const CoachChat = lazy(() => import('./views/CoachChat.jsx'))
 const CoachIntake = lazy(() => import('./views/CoachIntake.jsx'))
 const CoachSetup = lazy(() => import('./views/CoachSetup.jsx'))
+// The food diary, with its catalogue: loaded when its tab is first opened.
+const Nutrition = lazy(() => import('./views/Nutrition.jsx'))
 const lazyEl = El => <Suspense fallback={null}><El /></Suspense>
 
 // last known scrollY per route, so back-navigation can put the page where it was
@@ -75,6 +78,8 @@ function Shell() {
   const activeId = useStore(s => s.S.active?.id)
   const active = useStore(s => !!s.S.active)
   const coachOn = useStore(s => isOn(s.S, 'coach'))
+  const nutritionOn = useStore(s => isOn(s.S, 'nutrition'))
+  setNutritionTab(nutritionOn)   // before the slider below reads the bar's order
   const keepAwake = useStore(s => s.S.keepAwake)
   const exNameStyle = useStore(s => s.S.exNameStyle)
   const exNames = useStore(s => s.S.exNames)
@@ -149,6 +154,7 @@ function Shell() {
         <Route path="/stats" element={<Stats />} />
         <Route path="/history" element={<History />} />
         <Route path="/library" element={<Library />} />
+        {nutritionOn && <Route path="/nutrition" element={lazyEl(Nutrition)} />}
         <Route path="/settings" element={<Settings />} />
         <Route path="/admin" element={user?.admin ? <Admin /> : <Navigate to="/home" replace />} />
         {/* The Coach screens gate themselves on the instance config; the routes exist whenever the

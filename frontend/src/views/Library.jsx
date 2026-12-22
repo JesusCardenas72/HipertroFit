@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { EXDB, BODYPARTS, allExercises, equipmentOf, matchExercise } from '../lib/exercises.js'
 import { activeProfile, exAvailable, ADJUSTABLE, adjustableFor } from '../lib/equipment.js'
@@ -9,6 +10,7 @@ import { glyphOfMuscle } from '../lib/glyphs.js'
 import { bestWeightFor, workSetCounts } from '../lib/history.js'
 import { favoriteMap, favoritesFirst } from '../lib/favorites.js'
 import { fmtNum } from '../lib/format.js'
+import { isOn } from '../lib/modules.js'
 import { t, exerciseNameFor } from '../lib/i18n.js'
 import { Thumb } from '../components/Media.jsx'
 import { exerciseDetailSheet, addToRoutineSheet, customExSheet, importExercisesSheet, FavoriteStar } from '../sheets.jsx'
@@ -17,6 +19,7 @@ import { Button } from '../components/ui.jsx'
 import { tappable, useRevealActiveChip } from '../lib/use-sheet-keyboard.js'
 
 export default function Library() {
+  const nav = useNavigate()
   const S = useStore(s => s.S)
   const [q, setQ] = useState('')
   const [scope, setScope] = useState('')   // '' = all, 'fav' / 'nofav' = favourite or not, 'trained' = in history
@@ -59,7 +62,10 @@ export default function Library() {
   useRevealActiveChip(eqStrip, eqOn)
 
   return <>
-    <div className="hdr"><div><h1>{t('Exercises')}</h1><div className="sub">{t('{0} exercises with animations', EXDB.length)}</div></div></div>
+    <div className="hdr">
+      {/* With Nutrition in the bar this screen opens from Plan, so it needs the way back. */}
+      {isOn(S, 'nutrition') && <button className="iconbtn" data-back="/plan" onClick={() => nav('/plan')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>}
+      <div className="grow"><h1>{t('Exercises')}</h1><div className="sub">{t('{0} exercises with animations', EXDB.length)}</div></div></div>
     <div className="search" style={{ marginBottom: 10 }}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
       <input className="input" placeholder={t('Search…')} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} /></div>
     {profile && <div className="small dim row" style={{ margin: '-4px 2px 10px', gap: 6, alignItems: 'center' }}>

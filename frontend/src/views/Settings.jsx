@@ -316,6 +316,11 @@ export default function Settings() {
       <Row icon="sparkles" iconTint="var(--green)" title={t('AI Coach')} subtitle={t('Reviews your training and suggests changes. You still say yes or no.')}>
         <Switch checked={isOn(S, 'coach')} onChange={v => update(s => { s.modules = { ...(s.modules || {}), coach: v } })} />
       </Row>
+      {/* Nutrition (lib/modules.js): off gives its tab back to the exercise library and hides the
+          diary; nothing logged is deleted. */}
+      <Row icon="fork" iconTint="var(--orange)" title={t('Nutrition')} subtitle={t('Food diary with calorie and macro targets. Takes the place of Exercises in the bar; that opens from Plan.')}>
+        <Switch checked={isOn(S, 'nutrition')} onChange={v => update(s => { s.modules = { ...(s.modules || {}), nutrition: v } })} />
+      </Row>
       {/* On the phone the Coach runs here, with no server: a model on this device (Ollama in
           Termux), on the home network, or a provider with your own key (views/CoachSetup.jsx). */}
       {MOBILE && isOn(S, 'coach') && <Row icon="wrench" iconTint="var(--green)" title={t('Set up the Coach on this phone')}

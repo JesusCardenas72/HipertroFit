@@ -218,4 +218,34 @@ describe('Drive folder sync', () => {
       expect(latestData().workouts.map(w => w.id)).toEqual(both)
     })
   })
+
+  it('meals go up at most once an hour, and anything else takes them along at once', async () => {
+    const phone = await device({ workouts: [workout('a', '2026-12-16')] })
+    await enable(phone)
+    const n = folder.length
+    const eat = id => phone.getState().update(s => { s.foodLog = [...s.foodLog, { id, d: today, t: Date.now(), m: 'lunch', src: 'q', n: id, k: 100 }] })
+    eat('1')
+    await vi.advanceTimersByTimeAsync(20000)
+    eat('2')
+    await vi.advanceTimersByTimeAsync(20000)
+    expect(folder.length).toBe(n)
+    await vi.advanceTimersByTimeAsync(3600e3)
+    expect(folder.length).toBe(n + 1)
+    expect(latestData().foodLog.map(e => e.id)).toEqual(['1', '2'])
+
+    eat('3')
+    phone.getState().update(s => { s.restSec = 77 })
+    await vi.advanceTimersByTimeAsync(9000)
+    expect(folder.length).toBe(n + 2)
+    expect(latestData().foodLog).toHaveLength(3)
+  })
+
+  it('a device with nothing but meals is merged, not replaced', async () => {
+    const phone = await device({ workouts: [workout('a', '2026-12-16')] })
+    await enable(phone)
+    const tablet = await device({ foodLog: [{ id: 'x', d: today, t: 1, m: 'lunch', src: 'q', k: 100 }] })
+    await enable(tablet)
+    expect(tablet.getState().S.foodLog.map(e => e.id)).toEqual(['x'])
+    expect(tablet.getState().S.workouts.map(w => w.id)).toEqual(['a'])
+  })
 })

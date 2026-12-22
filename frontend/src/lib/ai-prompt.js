@@ -80,6 +80,7 @@ export function buildPrompt(digest, { lang = 'en', focus = 'overview', json = fa
     '- "findings" were computed by the app itself; treat them as facts and explain them, do not contradict them.',
     '- volume.current is the microcycle in progress (may be incomplete); volume.planned is what the programming prescribes.',
     '- progression.state is one of first, climbing, ready, fatigue, deload, bodyweight.',
+    ...(digest.nutrition ? ['- nutrition is the average day of the food diary over its window, full days only (days_logged of window_days). Read it with the body-weight trend; a diary with gaps proves little. Carbohydrates exclude fibre. Never advise a more aggressive deficit; no guilt, no moral words about food.'] : []),
     '',
     'Rules for your answer:',
     '- Use only the numbers in the data. Never invent figures; if something cannot be judged from the data, say so.',
