@@ -72,6 +72,8 @@ dependencies {
     // Google Drive sync (GoogleDrivePlugin): the Drive token comes from Play services'
     // AuthorizationClient, since Google's sign-in page does not run inside the WebView.
     implementation "com.google.android.gms:play-services-auth:21.3.0"
+    // Product barcodes (BarcodeScannerPlugin): the scanner screen lives in Play services.
+    implementation "com.google.android.gms:play-services-code-scanner:16.1.0"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

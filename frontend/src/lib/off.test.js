@@ -32,6 +32,9 @@ describe('asking', () => {
     await expect(productOnline('1', vi.fn(async () => { throw new TypeError('net') }))).rejects.toMatchObject({ code: 'offline' })
     await expect(searchOnline('x', 'es', res({}, 429))).rejects.toMatchObject({ code: 'busy' })
   })
+  it('keeps the name of a product whose values are unusable', async () => {
+    expect(await productOnline('1', res({ product: { ...P, nutriments: {} } }))).toEqual({ food: null, name: 'Yogur natural', b: 'Hacendado' })
+  })
   it('search drops the unusable and the repeated', async () => {
     const l = await searchOnline('yogur & fruta', 'es', res({ hits: [P, P, { code: '1' }] }))
     expect(l).toHaveLength(1)

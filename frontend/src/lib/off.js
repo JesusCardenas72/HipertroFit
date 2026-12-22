@@ -9,6 +9,8 @@ const NUTRIENT = { k: 'energy-kcal', p: 'proteins', c: 'carbohydrates', f: 'fat'
 
 const n = v => { const x = typeof v === 'string' ? parseFloat(v) : v; return Number.isFinite(x) ? x : null }
 
+const brandOf = p => String((Array.isArray(p.brands) ? p.brands[0] : p.brands) || '').split(',')[0].replace(/^[a-z]{2}:/, '').trim().slice(0, 40)
+
 /** An API product as a food; null when it lacks a name or its macros, or they cannot be true. */
 export function foodOfProduct(p) {
   if (!p || !p.code || !p.product_name) return null
@@ -17,8 +19,8 @@ export function foodOfProduct(p) {
     const v = n(p.nutriments?.[id + '_100g'])
     if (v != null && v >= 0) f[k] = k === 'k' ? Math.round(v) : Math.round(v * 100) / 100
   }
-  const brand = String((Array.isArray(p.brands) ? p.brands[0] : p.brands) || '').split(',')[0].replace(/^[a-z]{2}:/, '').trim()
-  if (brand) f.b = brand.slice(0, 40)
+  const brand = brandOf(p)
+  if (brand) f.b = brand
   const serving = n(p.serving_quantity)
   if (serving > 0 && serving <= 1000) f.por.serv = Math.round(serving * 10) / 10
   return f.n && plausible(f) ? f : null
@@ -50,10 +52,12 @@ async function get(url, kind, fetcher) {
   } finally { clearTimeout(tm) }
 }
 
-/** The product with this barcode: { food } — food null when it is there but unusable — or null. */
+/** The product with this barcode: { food, name, b } — food null when it is there but its values are
+ *  unusable, so its name can still be offered — or null. */
 export async function productOnline(code, fetcher = fetch) {
   const j = await get(`https://world.openfoodfacts.org/api/v3/product/${encodeURIComponent(code)}.json?fields=${FIELDS}`, 'product', fetcher)
-  return j?.product ? { food: foodOfProduct({ code, ...j.product }) } : null
+  const p = j?.product
+  return p ? { food: foodOfProduct({ code, ...p }), name: String(p.product_name || '').trim().slice(0, 80), b: brandOf(p) } : null
 }
 
 /** Foods matching a text. */

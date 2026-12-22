@@ -92,3 +92,26 @@ it('switched off, the bar goes back to the exercise library', async () => {
   expect(tabs()).toMatch(/Exercises/)
   expect(tabs()).not.toMatch(/Nutrition/)
 })
+
+it('an unknown barcode is created from the label and recognised the next time, offline', async () => {
+  const typeCode = async () => {
+    await click(byText(/^Scan a barcode$/))
+    type(document.querySelector('.scan-in input'), '4006381333931')
+    await act(async () => {
+      document.querySelector('.scan-in').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+      await new Promise(r => setTimeout(r, 30))
+    })
+  }
+  const f = l => document.querySelector(`.sheet input[aria-label="${l}"]`)
+  await typeCode()
+  await click(byText(/^Create it from the label$/))
+  type(document.querySelector('.sheet input[placeholder="Name"]'), 'Galletas')
+  type(f('Carbs'), '70'); type(f('Protein'), '7'); type(f('Fat'), '15')
+  await click(buttons().filter(b => b.textContent === 'Save').pop())
+  expect(S().myFoods[0]).toMatchObject({ n: 'Galletas', ean: '4006381333931', k: 443 })
+  await act(async () => useUI.setState({ sheets: [] }))
+  await typeCode()
+  expect(document.querySelector('.sheet h3').textContent).toBe('Galletas')
+  await click(buttons().filter(b => b.textContent === 'Add').pop())
+  expect(S().foodLog[0]).toMatchObject({ n: 'Galletas', src: 'm:' + S().myFoods[0].id })
+})

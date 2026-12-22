@@ -2693,6 +2693,15 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .food-day .iconbtn{flex:none}
 .food-day>:nth-child(2){flex:1;min-width:0;text-align:center}
 .food-sum>.grow,.food-e .grow,.hdr>.grow{flex:1;min-width:0}
+.food-add{display:flex;gap:10px;margin-bottom:12px}
+.food-add .btn:first-child{flex:1}
+.food-add .btn:last-child{flex:none;width:auto;padding-left:20px;padding-right:20px}
+.scan-v{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3;margin-bottom:12px}
+.scan-v video{width:100%;height:100%;object-fit:cover;display:block}
+.scan-v i{position:absolute;inset:28% 12%;border:2px solid var(--acc);border-radius:12px}
+.scan-in{display:flex;gap:8px}
+.scan-in .field{flex:1;min-width:0}
+.scan-in .btn{flex:none;width:auto}
 .food-acts{display:flex;flex-direction:column;gap:8px}
 .food-sum{display:flex;align-items:center;gap:18px}
 .food-ringw{position:relative;flex:none;width:calc(112px * var(--fs));aspect-ratio:1}

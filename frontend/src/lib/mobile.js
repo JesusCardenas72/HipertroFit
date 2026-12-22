@@ -239,7 +239,7 @@ export function androidPluginBox(core, name) {
 
 // Resolves to the box (or null); unwrap it with `(await get())?.plugin` at the point of use —
 // returning the bare plugin from an async function would hit the same thenable trap again.
-function lazyAndroidPlugin(name) {
+export function lazyAndroidPlugin(name) {
   if (!MOBILE) return () => Promise.resolve(null)
   let once = null
   return () => {

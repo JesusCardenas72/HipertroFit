@@ -13,6 +13,8 @@ import { plausible, kcalOf, valuesFor } from './lib/food-values.js'
 import { asBarcode, hayOf, mergeResults, parseQuery, searchIndex } from './lib/food-search.js'
 import { loadGenerics, loadProducts, productByCode, searchGenerics, searchProducts } from './lib/food-pack.js'
 import { productOnline, searchOnline } from './lib/off.js'
+import { findByCode, isStoreCode, sameCode, validCode } from './lib/barcode.js'
+import { canScanWeb, scanNative, scanWeb } from './lib/scanner.js'
 import {
   addFood, editEntry, favFoods, foodOfEntry, isFav, mealName, mealsOf, ownFoods, quickAdd, recentFoods,
   removeEntry, removeOwnFood, saveOwnFood, startAmount, toggleFav, unitGrams, unitsOf, MEAL_NAME
@@ -95,6 +97,9 @@ function AmountSheet({ food, d, meal, entry, onDone, close }) {
       {entry && <Button variant="danger" icon="trash" onClick={() => { update(s => removeEntry(s, entry.id)); close() }}>{t('Delete')}</Button>}
       {own && !entry && <Button variant="ghost" icon="pencil" onClick={() => { close(); openOwnFood({ food: own }) }}>{t('Edit this food')}</Button>}
     </div>
+    {food.src.startsWith('o:') && !entry && <Button variant="ghost" icon="pencil" onClick={() => {
+      close(); openOwnFood({ seed: food, onSaved: f => openAmount({ food: f, d, meal: m, onDone }) })
+    }}>{t('Correct its values')}</Button>}
     {sourceOf(food) && <div className="small dim" style={{ marginTop: 10 }}>{sourceOf(food)}</div>}
   </>
 }
@@ -153,11 +158,12 @@ function QuickSheet({ d, meal, entry, onDone, close }) {
 }
 
 /* ============================ the user's own foods ============================ */
-function OwnFoodSheet({ food, name = '', ean, onSaved, close }) {
+// `seed` fills in a new one: a product whose values are wrong, or one only its name is known of.
+function OwnFoodSheet({ food, seed, note, onSaved, close }) {
   const update = useStore(s => s.update)
-  const [f, setF] = useState(() => food ? { ...food } : { n: name, ean })
+  const [f, setF] = useState(() => ({ ...(food || seed) }))
   const set = (k, v) => setF(o => ({ ...o, [k]: v }))
-  const [serv, setServ] = useState(food?.por?.serv ?? null)
+  const [serv, setServ] = useState((food || seed)?.por?.serv ?? null)
   const save = () => {
     if (!f.n?.trim()) { toast(t('Give it a name')); return }
     const v = { k: f.k ?? Math.round(kcalOf(f)), p: f.p || 0, c: f.c || 0, f: f.f || 0 }
@@ -179,6 +185,7 @@ function OwnFoodSheet({ food, name = '', ean, onSaved, close }) {
   </div>
   return <>
     <h3>{food ? t('Edit this food') : t('New food')}</h3>
+    {note && <div className="muted small" style={{ marginBottom: 10 }}>{note}</div>}
     <TextField value={f.n || ''} maxLength={80} placeholder={t('Name')} onChange={e => set('n', e.target.value)} />
     <div style={{ height: 8 }} />
     <TextField value={f.b || ''} maxLength={40} placeholder={t('Brand (optional)')} onChange={e => set('b', e.target.value)} />
@@ -246,19 +253,21 @@ function FoodPicker({ d, meal: startMeal, close }) {
     const text = q.trim()
     if (!text) return []
     if (code) {
-      const mine = own.filter(f => f.ean === code)
+      const mine = own.filter(f => sameCode(f.ean, code))
       const hit = pack ? productByCode(pack, code) : null
-      return mergeResults([mine, hit ? [hit] : []])
+      return mine.length ? mine : hit ? [hit] : []
     }
     if (text.length < 2) return []
     const words = parseQuery(text)
     const idx = l => l.map(food => ({ food, name: hayOf(food.n), hay: hayOf(food.n, food.b) }))
+    // A product the user has corrected shows up once, as theirs.
+    const fixed = f => f.src.startsWith('o:') && own.some(o => sameCode(o.ean, f.ean))
     return mergeResults([
       searchIndex(idx(own), words, 10),
       searchIndex(idx(recents), words, 8),
       gen ? searchGenerics(gen, text, 15) : [],
       pack ? searchProducts(pack, text, 40) : []
-    ])
+    ]).filter(f => !fixed(f))
   }, [q, code, own, recents, gen, pack])
 
   const pick = f => openAmount({ food: enrich(f), d, meal })
@@ -287,7 +296,8 @@ function FoodPicker({ d, meal: startMeal, close }) {
     <SearchField ref={input} value={q} placeholder={t('Food, brand or barcode number')} enterKeyHint="search" autoComplete="off"
       onChange={e => setQ(e.target.value)} onClear={() => setQ('')} />
     {!q.trim() ? <>
-      <div className="row" style={{ gap: 8, margin: '10px 0' }}>
+      <div className="row" style={{ gap: 8, margin: '10px 0', flexWrap: 'wrap' }}>
+        <Button size="sm" icon="barcode" onClick={() => openScanner({ d, meal })}>{t('Scan')}</Button>
         <Button size="sm" icon="bolt" onClick={() => open(c => <QuickSheet d={d} meal={meal} close={c} />)}>{t('Quick add')}</Button>
         <Button size="sm" icon="plus" onClick={() => openOwnFood({ onSaved: f => openAmount({ food: f, d, meal }) })}>{t('New food')}</Button>
       </div>
@@ -306,12 +316,94 @@ function FoodPicker({ d, meal: startMeal, close }) {
         {on?.error && <div className="small dim" style={{ padding: 10 }}>{on.error === 'busy' ? t('Too many searches in a minute. Wait a moment.') : t('Open Food Facts cannot be reached.')}</div>}
         {extra && (extra.length ? <><h4 className="sec">{t('Open Food Facts online')}</h4>{rows(extra)}</>
           : <div className="muted small" style={{ padding: '10px 4px' }}>{t('Nothing else found online.')}</div>)}
-        <Button variant="ghost" icon="plus" onClick={() => openOwnFood({ name: code ? '' : q.trim(), ean: code || undefined, onSaved: f => openAmount({ food: f, d, meal }) })}>{t('Create it yourself')}</Button>
+        <Button variant="ghost" icon="plus" onClick={() => openOwnFood({ seed: code ? { ean: code } : { n: q.trim() }, onSaved: f => openAmount({ food: f, d, meal }) })}>{t('Create it yourself')}</Button>
       </div>}
     </>}
   </div>
 }
 export const openFoodPicker = props => ui().openSheet(close => <FoodPicker {...props} close={close} />, { className: 'food-sheet' })
+
+/* ============================ barcode ============================ */
+const PROBLEM = {
+  downloading: 'Google is still downloading the scanner to this phone. Try again in a minute, or type the number.',
+  failed: 'The camera scanner could not be opened. Type the number instead.',
+  denied: 'The browser has no permission to use the camera. Type the number instead.',
+}
+
+// One sheet for the whole trip: the camera where the browser can read codes, the number typed
+// anywhere, and what became of it. The Android app has already scanned when it opens (`first`).
+function ScanSheet({ d, meal, first, problem: trouble, close }) {
+  const [camera, setCamera] = useState(false)
+  const [problem, setProblem] = useState(trouble || null)
+  const [typed, setTyped] = useState('')
+  const [state, setState] = useState(null)   // { code, busy } | { code, missing, name, b } | { code, error }
+  const video = useRef(null)
+  const alive = useRef(true)
+  const turn = useRef(0)
+
+  const look = useCallback(async code => {
+    const mine = ++turn.current
+    setState({ code, busy: true })
+    const r = await findByCode(code, { own: ownFoods(useStore.getState().S), pack: loadProducts, online: productOnline })
+    // Closed, or another code asked for, while this one was being looked up.
+    if (!alive.current || mine !== turn.current) return
+    if (r.food) { close(); openAmount({ food: r.food, d, meal }) } else setState({ code, ...r })
+  }, [d, meal, close])
+
+  useEffect(() => {
+    alive.current = true
+    if (first) look(first)
+    else if (!trouble) canScanWeb().then(ok => alive.current && setCamera(ok))
+    return () => { alive.current = false }
+  }, [])
+  const filming = camera && !state && !problem
+  useEffect(() => filming ? scanWeb(video.current, look, setProblem) : undefined, [filming, look])
+
+  const submit = e => {
+    e.preventDefault()
+    const code = asBarcode(typed)
+    if (!code) { toast(t('A barcode has 8, 12 or 13 digits')); return }
+    look(code)
+  }
+  const again = () => { setState(null); setTyped(''); close(); openScanner({ d, meal }) }
+  const create = () => {
+    close()
+    openOwnFood({
+      seed: { ean: state.code, n: state.name, b: state.b },
+      note: isStoreCode(state.code) ? t('The shop prints this code with the weight or price of each packet, so the next one will not be recognised. Look for it by name.') : null,
+      onSaved: f => openAmount({ food: f, d, meal })
+    })
+  }
+  return <>
+    <h3>{t('Scan a barcode')}</h3>
+    {filming && <div className="scan-v"><video ref={video} muted playsInline /><i /></div>}
+    {problem && !state && <div className="muted small" style={{ marginBottom: 12 }}>{t(PROBLEM[problem])}</div>}
+    {state?.busy ? <div className="muted" role="status" style={{ padding: '18px 2px' }}>{t('Looking up {0}…', state.code)}</div>
+      : state ? <>
+        <div role="status" style={{ margin: '4px 0 14px' }}><b>{state.name || state.code}</b>
+          <div className="muted small">
+            {state.missing ? (state.name ? t('Open Food Facts lists it without usable values. Copy them from the label.') : t('It is not in the catalogue or in Open Food Facts.'))
+              : state.error === 'busy' ? t('Too many searches in a minute. Wait a moment.')
+                : t('It is not in the catalogue on this device, and Open Food Facts cannot be reached.')}
+            {!validCode(state.code) && ' ' + t('The number does not look right: check the digits.')}
+          </div></div>
+        <div className="food-acts">
+          <Button variant="primary" icon="plus" onClick={create}>{t('Create it from the label')}</Button>
+          {state.error && <Button icon="reset" onClick={() => look(state.code)}>{t('Try again')}</Button>}
+          <Button variant="ghost" icon="barcode" onClick={again}>{t('Another code')}</Button>
+        </div>
+      </> : <form className="scan-in" onSubmit={submit}>
+        <TextField value={typed} inputMode="numeric" autoComplete="off" maxLength={17} placeholder={t('Or type the number')} aria-label={t('Barcode number')} onChange={e => setTyped(e.target.value)} />
+        <Button variant="tinted" type="submit">{t('Search')}</Button>
+      </form>}
+  </>
+}
+
+export async function openScanner({ d, meal }) {
+  const r = await scanNative()
+  if (r && !r.code && !r.problem) return   // backed out of Google's scanner
+  open(close => <ScanSheet d={d} meal={meal} first={r?.code} problem={r?.problem} close={close} />)
+}
 
 /* ============================ daily targets ============================ */
 const ACT = {

@@ -8,7 +8,7 @@ import { fmtDate, fmtNum, todayISO } from '../lib/format.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { copyDay, dayByMeal, dayEntries, lastDayWith, mealName, mealNow, shiftDay, totals } from '../lib/food-log.js'
 import { targets } from '../lib/nutrition-math.js'
-import { amountText, macroLine, noteText, openEntry, openFoodPicker, openGoals } from '../sheets-food.jsx'
+import { amountText, macroLine, noteText, openEntry, openFoodPicker, openGoals, openScanner } from '../sheets-food.jsx'
 
 // The food diary: one day at a time — what is left of the day's targets, and each meal's foods.
 
@@ -104,7 +104,10 @@ export default function Nutrition() {
       <button className="iconbtn" aria-label={t('Next day')} onClick={() => setD(shiftDay(d, 1))}><Icon name="chevronRight" /></button>
     </div>
     <Summary S={S} d={d} sum={sum} />
-    <Button variant="primary" icon="plus" onClick={() => openFoodPicker({ d, meal: mealNow(S) })} style={{ marginBottom: 12 }}>{t('Add food')}</Button>
+    <div className="food-add">
+      <Button variant="primary" icon="plus" onClick={() => openFoodPicker({ d, meal: mealNow(S) })}>{t('Add food')}</Button>
+      <Button variant="tinted" icon="barcode" aria-label={t('Scan a barcode')} title={t('Scan a barcode')} onClick={() => openScanner({ d, meal: mealNow(S) })} />
+    </div>
     {last && <Button variant="tinted" icon="copy" onClick={copyAll} style={{ marginBottom: 12 }}>
       {last === shiftDay(d, -1) ? t('Copy all of yesterday') : t('Copy the whole day from {0}', fmtDate(last, true))}</Button>}
     {dayByMeal(S, d).map(x => <Meal key={x.meal.id} S={S} d={d} meal={x.meal} entries={x.entries} />)}

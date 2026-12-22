@@ -1,6 +1,6 @@
 # Plan: control de la alimentación en HipertroFit
 
-Estado (22-12-2026): **fases 0 y 1 implementadas**, a falta de probarlas en un móvil real. Las demás
+Estado (22-12-2026): **fases 0, 1 y 2 implementadas**, a falta de probarlas en un móvil real. Las demás
 están pendientes.
 
 ## 1. Resumen
@@ -150,7 +150,7 @@ foodPrefs: { [src]: { q, u, fav, at } }                        // última cantid
 | `lib/food-search.js` | Normalizar, buscar y ordenar (tuyos → recientes → genéricos → productos) |
 | `lib/food-pack.js` | Leer el catálogo |
 | `lib/off.js` | OFF v3: límite de peticiones, unidades, validación |
-| `lib/barcode.js` | Validar EAN/UPC y elegir escáner |
+| `lib/barcode.js`, `lib/scanner.js` | Validar EAN/UPC y saber qué alimento es; leer con la cámara |
 | `views/Nutrition.jsx`, `sheets-food.jsx` | Pantalla del día; buscar, cantidad, alimento propio, receta |
 | `scripts/build-food-pack.mjs` | Genera los catálogos desde OFF y USDA |
 
@@ -158,9 +158,14 @@ Todos los `lib/` llevan su test. El módulo se activa o desactiva con `lib/modul
 
 ### Escáner
 
-- **Android:** plugin Java propio sobre el lector de códigos de Google Play services, igual que
-  `GoogleDrivePlugin.java`. No requiere permiso de cámara ni paquete npm.
+- **Android:** plugin Java propio (`BarcodeScannerPlugin.java`) sobre el lector de códigos de Google
+  Play services, igual que `GoogleDrivePlugin.java`. No requiere permiso de cámara ni paquete npm.
+  Google descarga el lector una vez, al instalar la app.
 - **Web en Chrome/Android:** `BarcodeDetector` del navegador, si está disponible.
+- **Qué alimento es:** primero los tuyos (corregir un producto crea uno propio con su código, que
+  prevalece), luego el catálogo y por último OFF. Si no está, se crea con la etiqueta.
+- **Códigos de tienda** (EAN-13 que empieza por 2, lo pesado en mostrador): llevan el peso o el
+  precio, así que cada paquete tiene otro. La app lo avisa.
 - **iPhone:** Safari no lo ofrece; se teclea el código. Se puede añadir después `zxing-wasm`.
 
 ### Catálogo
