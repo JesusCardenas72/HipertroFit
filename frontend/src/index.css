@@ -1701,8 +1701,8 @@ h4.sec{
 /* Only where a pointer really hovers — on a phone :hover sticks to the row after the tap.
    Lighter than :active, which goes all the way to --surface-3, so the two stay distinct. */
 @media (hover:hover){
-  .today-row:hover{background:color-mix(in srgb,var(--surface-2),var(--surface-3) 60%)}
-  :root[data-theme="light"] .today-row:hover{background:color-mix(in srgb,var(--surface-2),var(--surface-3) 85%)}
+  .today-row:hover{background-color:color-mix(in srgb,var(--surface-2),var(--surface-3) 60%)}
+  :root[data-theme="light"] .today-row:hover{background-color:color-mix(in srgb,var(--surface-2),var(--surface-3) 85%)}
 }
 
 /* ------------------------------------------- tablet and desktop (≥720px) --- */
@@ -2439,7 +2439,7 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .item.free .tag{background:color-mix(in srgb,var(--blue) 22%,transparent);color:var(--blue)}
 /* The same freestyle colour under the home screen's "Today" row and in the check-in sheet. */
 .today-row.free{margin-top:8px;background:color-mix(in srgb,var(--blue) 16%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 35%,transparent),var(--lift)}
-.today-row.free:hover,:root[data-theme="light"] .today-row.free:hover{background:color-mix(in srgb,var(--blue) 21%,var(--surface))}
+.today-row.free:hover,:root[data-theme="light"] .today-row.free:hover{background-color:color-mix(in srgb,var(--blue) 21%,var(--surface))}
 .today-row.free:active{background:color-mix(in srgb,var(--blue) 26%,var(--surface))}
 .today-row.free .lrow-i{--tint:var(--blue)}
 .today-row.free .ttl{color:var(--blue);text-transform:none}
@@ -2447,14 +2447,14 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 /* Home: "Log extra work" under the freestyle row — the same row in the neutral surface. */
 /* Log extra work: the same blue tile as the freestyle workout beside it. */
 .today-row.extra{margin-top:8px;background:color-mix(in srgb,var(--blue) 16%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 35%,transparent),var(--lift)}
-.today-row.extra:hover,:root[data-theme="light"] .today-row.extra:hover{background:color-mix(in srgb,var(--blue) 21%,var(--surface))}
+.today-row.extra:hover,:root[data-theme="light"] .today-row.extra:hover{background-color:color-mix(in srgb,var(--blue) 21%,var(--surface))}
 .today-row.extra:active{background:color-mix(in srgb,var(--blue) 26%,var(--surface))}
 .today-row.extra .ttl{color:var(--blue);text-transform:none}
 .today-row.extra .chev{color:var(--blue)}
 /* Today's session, the main row of the three: the same tinted look in the colour of its state
    (--main, set inline by MicrocycleCard), a step stronger — more tint, a firmer edge, bolder title. */
 .today-row.main{background:color-mix(in srgb,var(--main) 22%,var(--surface));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--main) 55%,transparent),var(--lift)}
-.today-row.main:hover,:root[data-theme="light"] .today-row.main:hover{background:color-mix(in srgb,var(--main) 27%,var(--surface))}
+.today-row.main:hover,:root[data-theme="light"] .today-row.main:hover{background-color:color-mix(in srgb,var(--main) 27%,var(--surface))}
 .today-row.main:active{background:color-mix(in srgb,var(--main) 32%,var(--surface))}
 .today-row.main .lbl2{color:color-mix(in srgb,var(--main) 75%,var(--label))}
 .today-row.main .ttl{font-weight:650}
@@ -2655,24 +2655,24 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
   --gloss:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 56%,rgba(0,0,0,.12));
   --corner:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--acc) 6%,transparent),transparent 60%);
 }
-:root[data-theme]:is(.card,.tile):not(.halo){background-image:var(--corner),var(--sheen-box)}
-:root[data-theme]:is(.sect-b,.efftbl,.exnote,.ss-card,.drum-strip,.today-row){background-image:var(--sheen-box)}
-:root[data-theme].halo{
+:root[data-theme] :is(.card,.tile):not(.halo){background-image:var(--corner),var(--sheen-box)}
+:root[data-theme] :is(.sect-b,.efftbl,.exnote,.ss-card,.drum-strip,.today-row){background-image:var(--sheen-box)}
+:root[data-theme] .halo{
   background-image:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--halo-c) var(--halo-a),transparent),transparent 62%),var(--sheen-box);
 }
-:root[data-theme]:is(.item,.sf-rec,.cal-d,.glyph-cell,.prog-day,.micro-btn,.iconbtn,.bw-pm,.seg-sel,
+:root[data-theme] :is(.food-e,.food-vals>div,.food-btn,.item,.sf-rec,.cal-d,.glyph-cell,.prog-day,.micro-btn,.iconbtn,.bw-pm,.seg-sel,
   .btn:not(.ghost):not(.plain):not(.primary),.chip:not(.on)){background-image:var(--sheen-ctl)}
-:root[data-theme]:is(.btn.primary,.chip.on,.dh-go,.lrow-i:not(:has(>.icn-img))),
-:root[data-theme]#tabbar button.start .cir{background-image:var(--gloss)}
+:root[data-theme] :is(.btn.primary,.chip.on,.dh-go,.lrow-i:not(:has(>.icn-img))),
+:root[data-theme] #tabbar button.start .cir{background-image:var(--gloss)}
 /* the workout: the set cards and the hero's columns as boxes, every field, stepper and button in
    them as a control, and the solid accent ones (a ticked set, the start button) glossed */
-:root[data-theme]:is(.dh-col,.st-card,.setswipe>.st-row:not(.st-hd):not(.st-drop)){background-image:var(--sheen-box)}
-:root[data-theme].dh{
+:root[data-theme] :is(.dh-col,.st-card,.setswipe>.st-row:not(.st-hd):not(.st-drop)){background-image:var(--sheen-box)}
+:root[data-theme] .dh{
   background-image:radial-gradient(130% 85% at 100% 0%,color-mix(in srgb,var(--hc) 13%,transparent),transparent 62%),var(--sheen-box);
 }
-:root[data-theme]:is(.stp,.st-cell:not(.rest),.st-row .chk.st-ck:not(.on),.st-add,.st-del,.dh-play,.dh-go.on,.setgo,
+:root[data-theme] :is(.stp,.st-cell:not(.rest),.st-row .chk.st-ck:not(.on),.st-add,.st-del,.dh-play,.dh-go.on,.setgo,
   .setrow .n,.wdock-thumb,.wdock-add,.dh-bar,.wtools,.wview,.giftoggle.inline){background-image:var(--sheen-ctl)}
-:root[data-theme]:is(.chk.on,.ck.on,.wdock-check,.drum-strip .ds-ok,.dh-go.on .dh-go-ic){background-image:var(--gloss)}
+:root[data-theme] :is(.chk.on,.ck.on,.wdock-check,.drum-strip .ds-ok,.dh-go.on .dh-go-ic){background-image:var(--gloss)}
 
 /* Way out of a closed sheet (components/Modals.jsx plays it on an inert copy): the panel drops
    on an ease-in, the reverse of how it rose, and the backdrop fades with it. The copy is
