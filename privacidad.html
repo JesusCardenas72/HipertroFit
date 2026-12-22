@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HipertroFit — Política de privacidad</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:720px;margin:0 auto;padding:24px;background:#0c0e12;color:#e8e8ea;line-height:1.55}
+  h1{font-size:1.6em;margin-bottom:.2em} h2{font-size:1.15em;margin-top:1.6em}
+  a{color:#6cf} .muted{color:#9a9aa2;font-size:.9em}
+</style>
+</head>
+<body>
+<h1>Política de privacidad de HipertroFit</h1>
+<p class="muted">Última actualización: 17 de diciembre de 2026</p>
+
+<p>HipertroFit es una aplicación de registro de entrenamientos de código abierto (AGPL-3.0). No tiene
+cuentas propias, ni publicidad, ni analítica, ni rastreo de ningún tipo. Esta página explica qué datos
+maneja y dónde quedan.</p>
+
+<h2>Datos que guarda la aplicación</h2>
+<p>Tus rutinas, entrenamientos, pesos, medidas, ajustes y ejercicios personalizados se guardan
+<strong>en tu propio dispositivo</strong>. El autor de HipertroFit no recibe ni almacena ninguno de
+estos datos.</p>
+
+<h2>Sincronización con Google Drive (opcional)</h2>
+<p>Si activas <em>Conectar con Google Drive</em>, la aplicación te pide, a través de Google, el
+permiso <code>https://www.googleapis.com/auth/drive.file</code>. Con él, HipertroFit:</p>
+<ul>
+  <li>crea en tu Google Drive una carpeta llamada «HipertroFit» y guarda en ella copias de tus
+    datos de entrenamiento (archivos <code>NNNNN.AAAA-MM-DD-hipertrofit.bckup.json</code>);</li>
+  <li>lee esas copias para restaurar la más reciente y mantener sincronizados tus dispositivos;</li>
+  <li>mueve a la papelera de Drive las copias más antiguas cuando hay más de 100.</li>
+</ul>
+<p>Ese permiso <strong>solo da acceso a los archivos que crea la propia aplicación</strong>: no puede
+ver, leer ni modificar ningún otro archivo de tu Drive. La comunicación va directamente de tu
+dispositivo a los servidores de Google; no pasa por ningún servidor del autor. No se obtiene tu
+nombre, correo ni ningún otro dato de tu cuenta de Google.</p>
+<p>El uso y la transferencia a cualquier otra aplicación de la información recibida de las API de
+Google se ajustan a la
+<a href="https://developers.google.com/terms/api-services-user-data-policy">Política de datos de
+usuario de los servicios de API de Google</a>, incluidos los requisitos de Uso Limitado. Los datos
+obtenidos de Google Drive solo se usan para la sincronización descrita aquí; no se venden, no se
+comparten con terceros, no se usan para publicidad ni para entrenar modelos de IA.</p>
+<p>Puedes desconectarlo en cualquier momento desde <em>Ajustes ▸ Datos ▸ Desconectar Google
+Drive</em>, o retirar el acceso en <a href="https://myaccount.google.com/permissions">tu cuenta de
+Google</a>. La carpeta y sus copias siguen en tu Drive hasta que tú las borres.</p>
+
+<h2>Funciones opcionales que contactan con otros servicios</h2>
+<ul>
+  <li><strong>Análisis con IA</strong>: solo si lo configuras con tu propio proveedor y clave; los
+    datos que decides analizar se envían a ese proveedor.</li>
+  <li><strong>Actualizaciones</strong>: la app consulta <code>version.json</code> en esta misma web
+    para saber si hay una versión nueva. No envía ningún dato tuyo.</li>
+  <li><strong>Imágenes de ejercicios</strong>: se descargan de un CDN público (jsDelivr) sin enviar
+    datos personales.</li>
+</ul>
+
+<h2>Borrado de datos</h2>
+<p>Desinstalar la aplicación o usar <em>Ajustes ▸ Restablecer todo</em> borra los datos del
+dispositivo. Las copias de Drive se borran eliminando la carpeta «HipertroFit» de tu Drive.</p>
+
+<h2>Contacto</h2>
+<p>Dudas o solicitudes: <a href="https://github.com/JesusCardenas72/HipertroFit/issues">abre una
+incidencia en el repositorio de HipertroFit en GitHub</a>.</p>
+</body>
+</html>
