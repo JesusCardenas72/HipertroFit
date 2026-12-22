@@ -44,6 +44,12 @@ const sourceOf = food => food.src.startsWith('g:') ? t('USDA reference: {0}', fo
   : food.src.startsWith('o:') ? t('Open Food Facts, entered by users. Check it against the label.')
   : null
 
+// The coloured box with its icon on a disc that Plan and Progress use (.micro-btn). Without a
+// label (give it an aria-label) the icon fills the box.
+export const ActionBtn = ({ cls, icon, label, ...rest }) => <button type="button" className={'micro-btn food-act ' + cls + (label ? '' : ' big')} {...rest}>
+  {label ? <><span className="disc"><Icon name={icon} /></span><span className="t">{label}</span></> : <Icon name={icon} />}
+</button>
+
 /* ============================ how much ============================ */
 // `onItem` turns every sheet below into "pick an ingredient": the amount goes to a recipe or a
 // saved meal instead of the diary (`entry` is then the item being changed).
@@ -313,14 +319,14 @@ function FoodPicker({ d, meal, onItem, close }) {
     <SearchField ref={input} value={q} placeholder={t('Food, brand or barcode number')} enterKeyHint="search" autoComplete="off"
       onChange={e => setQ(e.target.value)} onClear={() => setQ('')} />
     {!q.trim() ? <>
-      <div className="row" style={{ gap: 8, margin: '10px 0', flexWrap: 'wrap' }}>
-        <Button size="sm" icon="barcode" onClick={() => openScanner(at)}>{t('Scan')}</Button>
-        {!onItem && <Button size="sm" icon="bolt" onClick={() => open(c => <QuickSheet d={d} meal={meal} close={c} />)}>{t('Quick add')}</Button>}
-        <Button size="sm" icon="plus" onClick={() => openOwnFood({ onSaved: f => openAmount({ food: f, ...at }) })}>{t('New food')}</Button>
+      <div className="micro-actions food-actions">
+        <ActionBtn cls="scan" icon="barcode" label={t('Scan')} onClick={() => openScanner(at)} />
+        {!onItem && <ActionBtn cls="quick" icon="bolt" label={t('Quick add')} onClick={() => open(c => <QuickSheet d={d} meal={meal} close={c} />)} />}
+        <ActionBtn cls="add" icon="plus" label={t('New food')} onClick={() => openOwnFood({ onSaved: f => openAmount({ food: f, ...at }) })} />
       </div>
       <Segmented value={tab} onChange={setTab} options={[{ value: 'recent', label: t('Recent') }, { value: 'fav', label: t('Favourites') }, { value: 'own', label: t('My foods') }, { value: 'dish', label: t('Recipes') }]} />
       <div style={{ height: 10 }} />
-      {tab === 'dish' && !onItem && <Button size="sm" icon="plus" style={{ marginBottom: 10 }} onClick={() => openRecipe({ d, meal })}>{t('New recipe')}</Button>}
+      {tab === 'dish' && !onItem && <Button size="sm" className="food-btn" icon="plus" style={{ marginBottom: 10 }} onClick={() => openRecipe({ d, meal })}>{t('New recipe')}</Button>}
       {tab === 'dish' && sets.length > 0 && <><h4 className="sec">{t('Saved meals')}</h4>
         <div className="sect-b" style={{ marginBottom: 10 }}>{sets.map(r => <MealRow key={r.id} r={r} onPick={() => open(c => <SavedMealSheet id={r.id} d={d} meal={meal} close={c} />)} />)}</div></>}
       {tab === 'dish' && sets.length > 0 && dishes.length > 0 && <h4 className="sec">{t('Recipes')}</h4>}
@@ -332,7 +338,7 @@ function FoodPicker({ d, meal, onItem, close }) {
       {pack === false && <div className="small dim" style={{ padding: 10 }}>{t('The product catalogue could not be read; only everyday foods are searched.')}</div>}
       {!results.length && pack !== null && q.trim().length > 1 && !on && <div className="muted small" style={{ padding: '14px 4px' }}>{t('Nothing found on this device.')}</div>}
       {q.trim().length > 2 && <div style={{ marginTop: 12 }}>
-        {!on && <Button icon="globe" onClick={goOnline}>{t('Search Open Food Facts online')}</Button>}
+        {!on && <Button className="food-btn food-blue" icon="globe" onClick={goOnline}>{t('Search Open Food Facts online')}</Button>}
         {on?.busy && <div className="small dim" style={{ padding: 10 }}>{t('Searching…')}</div>}
         {on?.error && <div className="small dim" style={{ padding: 10 }}>{on.error === 'busy' ? t('Too many searches in a minute. Wait a moment.') : t('Open Food Facts cannot be reached.')}</div>}
         {extra && (extra.length ? <><h4 className="sec">{t('Open Food Facts online')}</h4>{rows(extra)}</>

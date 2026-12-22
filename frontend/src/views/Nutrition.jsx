@@ -9,7 +9,7 @@ import { tappable } from '../lib/use-sheet-keyboard.js'
 import { copyDay, dayByMeal, dayEntries, lastDayWith, mealName, mealNow, partial, shiftDay, totals } from '../lib/food-log.js'
 import { addWater, dayTargets, waterGoal, waterOf } from '../lib/food-day.js'
 import { acceptProposal, declineProposal, proposal } from '../lib/expenditure.js'
-import { EXTRA_NAME, amountText, macroLine, noteText, openEntry, openFoodPicker, openGoals, openSaveMeal, openScanner } from '../sheets-food.jsx'
+import { ActionBtn, EXTRA_NAME, amountText, macroLine, noteText, openEntry, openFoodPicker, openGoals, openSaveMeal, openScanner } from '../sheets-food.jsx'
 
 // The food diary: one day at a time — what is left of the day's targets, and each meal's foods.
 
@@ -34,7 +34,7 @@ function Summary({ T, list, sum }) {
   const least = partial(list)
   const extras = EXTRA_NAME.filter(([k]) => sum[k] != null)
   const left = T ? T.k - sum.k : null
-  return <div className="card" data-testid="food-summary">
+  return <div className="card halo" data-testid="food-summary">
     <div className="food-sum">
       <div className="food-ringw">
         <Ring value={sum.k} max={T?.k} />
@@ -62,7 +62,7 @@ function Adjust({ S }) {
   const p = useMemo(() => proposal(S), [S.foodLog, S.bodyweight, S.nutrition, S.meso, S.workouts])
   if (!p) return null
   const w = p.m.perWeek
-  return <section className="card" data-testid="food-adjust">
+  return <section className="card halo food-blue" data-testid="food-adjust">
     <h2 style={{ marginTop: 0 }}>{t('Your target, with your own data')}</h2>
     <p style={{ margin: '0 0 8px' }}>{t('Change from {0} to {1} kcal a day?', fmtNum(p.target), fmtNum(p.next))}</p>
     <p className="small muted" style={{ margin: '0 0 12px' }}>
@@ -81,15 +81,15 @@ function Water({ S, d }) {
   const goal = waterGoal(S), ml = waterOf(S, d)
   if (!(goal > 0)) return null
   const add = n => update(s => addWater(s, d, n))
-  return <section className="card" data-testid="food-water">
+  return <section className="card halo food-teal" data-testid="food-water">
     <div className="row between" style={{ flexWrap: 'nowrap' }}>
       <h2 style={{ margin: 0 }}>{t('Water')}</h2>
       <span className="small"><b>{fmtNum(ml)}</b><span className="dim"> / {fmtNum(goal)} ml</span></span>
     </div>
     <div className="food-bar" style={{ margin: '10px 0 12px' }}><i style={{ width: Math.min(100, ml / goal * 100) + '%', background: 'var(--teal)' }} /></div>
     <div className="row" style={{ gap: 8 }}>
-      <Button size="sm" onClick={() => add(200)} icon="plus">200 ml</Button>
-      <Button size="sm" onClick={() => add(500)} icon="plus">500 ml</Button>
+      <Button size="sm" className="food-btn" onClick={() => add(200)} icon="plus">200 ml</Button>
+      <Button size="sm" className="food-btn" onClick={() => add(500)} icon="plus">500 ml</Button>
       {ml > 0 && <Button size="sm" variant="ghost" icon="minus" aria-label={t('Take away {0} ml', 100)} onClick={() => add(-100)}>100</Button>}
     </div>
   </section>
@@ -105,7 +105,8 @@ function Meal({ S, d, meal, entries, T }) {
     useUI.getState().toast(t('{0} foods copied', n))
   }
   return <section className="card food-meal-c">
-    <div className="row between" style={{ flexWrap: 'nowrap' }}>
+    {/* The whole header adds to the meal: the button's hit area covers it (.food-meal-h). */}
+    <div className="row between food-meal-h" style={{ flexWrap: 'nowrap' }}>
       <h2 style={{ margin: 0 }}>{mealName(meal, t)}</h2>
       <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
         {(entries.length > 0 || (meal.pct > 0 && T)) && <span className="muted small">{fmtNum(sum.k)}{meal.pct > 0 && T ? ' / ' + fmtNum(Math.round(T.k * meal.pct / 100)) : ''} kcal</span>}
@@ -151,10 +152,10 @@ export default function Nutrition() {
     <Summary T={T} list={list} sum={sum} />
     {d === today && <Adjust S={S} />}
     <div className="food-add">
-      <Button variant="primary" icon="plus" onClick={() => openFoodPicker({ d, meal: mealNow(S) })}>{t('Add food')}</Button>
-      <Button variant="tinted" icon="barcode" aria-label={t('Scan a barcode')} title={t('Scan a barcode')} onClick={() => openScanner({ d, meal: mealNow(S) })} />
+      <ActionBtn cls="add" icon="plus" label={t('Add food')} onClick={() => openFoodPicker({ d, meal: mealNow(S) })} />
+      <ActionBtn cls="scan" icon="barcode" aria-label={t('Scan a barcode')} onClick={() => openScanner({ d, meal: mealNow(S) })} />
     </div>
-    {last && <Button variant="tinted" icon="copy" onClick={copyAll} style={{ marginBottom: 12 }}>
+    {last && <Button className="food-btn food-blue" icon="copy" onClick={copyAll} style={{ marginBottom: 12 }}>
       {last === shiftDay(d, -1) ? t('Copy all of yesterday') : t('Copy the whole day from {0}', fmtDate(last, true))}</Button>}
     {dayByMeal(S, d).map(x => <Meal key={x.meal.id} S={S} d={d} meal={x.meal} entries={x.entries} T={T} />)}
     <Water S={S} d={d} />
