@@ -15,7 +15,8 @@
 //
 // Pure: takes the state, returns figures.
 import { shiftDay } from './food-log.js'
-import { KCAL_PER_KG, currentTdee, targets } from './nutrition-math.js'
+import { KCAL_PER_KG, currentTdee, profileOf, targets } from './nutrition-math.js'
+import { averageActivity, tracked } from './activity.js'
 import { mesoState } from './mesocycle.js'
 import { todayISO } from './format.js'
 
@@ -91,7 +92,7 @@ export function weightTrend(points) {
  * weigh-ins, or none near both ends · 'odd' — so far from possible that the diary must be short.
  */
 export function measured(S, today = todayISO()) {
-  const now = currentTdee(S, Number(today.slice(0, 4)))
+  const now = currentTdee(S, Number(today.slice(0, 4)), null, today)
   if (!now) return { ok: false, why: 'profile', logged: 0 }
   const kcal = new Map()
   const from = shiftDay(today, -MAX_DAYS)
@@ -141,14 +142,16 @@ export function proposal(S, today = todayISO()) {
   const m = measured(S, today)
   if (!m.ok) return null
   const year = Number(today.slice(0, 4))
-  const from = currentTdee(S, year)
+  const from = currentTdee(S, year, null, today)
   const diff = m.k - from
   if (Math.abs(diff) < WORTH) return null
   const to = Math.round((from + Math.max(-STEP, Math.min(STEP, diff))) / 10) * 10
-  const after = { ...S, nutrition: { ...n, learned: { k: to, at: today } } }
-  return { from, to, target: targets(S, year).k, next: targets(after, year).k, m }
+  const act = tracked(S) ? averageActivity(S, profileOf(S, year), today) : null
+  const learned = { k: to, at: today, ...(act != null ? { act } : {}) }
+  const after = { ...S, nutrition: { ...n, learned } }
+  return { from, to, act, target: targets(S, year, null, today).k, next: targets(after, year, null, today).k, m }
 }
 
 /* ---------- writing (on a store draft) ---------- */
-export const acceptProposal = (s, p, today = todayISO()) => { s.nutrition = { ...s.nutrition, learned: { k: p.to, at: today } } }
+export const acceptProposal = (s, p, today = todayISO()) => { s.nutrition = { ...s.nutrition, learned: { k: p.to, at: today, ...(p.act != null ? { act: p.act } : {}) } } }
 export const declineProposal = (s, today = todayISO()) => { s.nutrition = { ...s.nutrition, askedAt: today } }

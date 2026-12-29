@@ -2714,6 +2714,16 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .btn.food-btn:active{background:color-mix(in srgb,var(--c,var(--acc)) 26%,var(--surface))}
 /* the "+" stays small, but a tap anywhere on the header lands on it */
 .food-meal-h{position:relative}
+.food-meal-m{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px;margin-top:8px;font-size:calc(13px * var(--fs));line-height:1.3}
+/* the meals, pinned while the diary scrolls; .food-cap paints the status bar's strip above them */
+.food-cap{position:sticky;top:calc(var(--sat) + 8px);height:0;z-index:20}
+.food-cap::before{content:'';position:absolute;left:-50vw;right:-50vw;top:calc(-1 * (var(--sat) + 8px));height:var(--sat);background:var(--bg)}
+.food-jump{position:sticky;top:var(--sat);z-index:19;padding:6px 0;margin:-6px 0 6px}
+.food-jump::before{content:'';position:absolute;z-index:-1;inset:0 -50vw;background:var(--bg)}
+.food-jump .chip{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;padding:5px 8px;border-radius:var(--r);line-height:1.25}
+.food-jump .chip b{font-weight:600}
+.food-jump .chip span{font-size:calc(12px * var(--fs));color:var(--label-2)}
+.food-meal-c{scroll-margin-top:calc(var(--sat) + 66px * var(--fs))}
 .food-meal-h .iconbtn,.food-meal-h .iconbtn:active{position:static;transform:none;background:color-mix(in srgb,var(--acc) 18%,var(--surface));color:var(--acc)}
 .food-meal-h .iconbtn::before{inset:-14px -14px 0;border-radius:var(--r-card) var(--r-card) 0 0;transition:background var(--fast)}
 .food-meal-h .iconbtn:active::before{background:color-mix(in srgb,var(--label) 7%,transparent)}

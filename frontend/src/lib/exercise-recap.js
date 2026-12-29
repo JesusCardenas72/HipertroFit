@@ -32,7 +32,7 @@ export function exerciseRecap(S, exId, cfg = null, n = 3) {
   const recent = []
   for (let i = workouts.length - 1; i >= 0; i--) {
     const w = workouts[i]
-    if (current != null && w.id === current) continue
+    if (current != null && (w.id === current || w.session === current)) continue
     let top = null
     ;(w.entries || []).forEach(e => {
       if (e.id !== exId) return

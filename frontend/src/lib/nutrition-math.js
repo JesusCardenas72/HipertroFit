@@ -5,7 +5,12 @@
 // week, protein 1.6–2.2 g/kg, fat 0.5–1.5 g/kg). Losing: Helms et al. 2014 (0.5–1 % a week, protein
 // 2.3–3.1 g per kg of *lean* mass, which is about 2–2.6 g/kg of body weight at 15 % fat).
 //
-// Training energy is never added on top: the activity level already counts it.
+// Training energy is never added on top of an activity level, which already counts it. With
+// S.nutrition.burn === 'tracked' the level is left out: an inactive day, plus the day's own steps
+// and weight sessions (lib/activity.js).
+import { activityOf, averageActivity, tracked } from './activity.js'
+import { todayISO } from './format.js'
+
 export const KCAL_PER_KG = 7700
 
 export const ACTIVITY = ['sedentary', 'low', 'active', 'very']
@@ -59,10 +64,16 @@ export function profileOf(S, year = new Date().getFullYear()) {
 }
 
 /** The expenditure in use: the one learned from the user's own data (lib/expenditure.js), else the
- *  formula's. null without a complete profile. */
-export function currentTdee(S, year) {
+ *  formula's. With the movement tracked it is that of day `iso`, or of an average day without one.
+ *  null without a complete profile. */
+export function currentTdee(S, year, iso, today = todayISO()) {
   const pr = profileOf(S, year)
-  return pr && (S.nutrition?.learned?.k > 0 ? S.nutrition.learned.k : tdee(pr))
+  if (!pr) return null
+  const l = S.nutrition?.learned
+  if (!tracked(S)) return l?.k > 0 ? l.k : tdee(pr)
+  // Learned is the whole average day, with what movement added to it then (act).
+  const base = l?.k > 0 && l.act >= 0 ? l.k - l.act : tdee({ ...pr, activity: 'sedentary' })
+  return base + (iso ? activityOf(S, iso, pr, today).k : averageActivity(S, pr, today))
 }
 
 /**
@@ -71,7 +82,7 @@ export function currentTdee(S, year) {
  * energy; 'noCarbs' — protein and fat already take all of it.
  * A kcal figure typed by hand (kcalOverride) wins, and is enough without a height or an age.
  */
-export function targets(S, year) {
+export function targets(S, year, iso, today) {
   const n = S.nutrition || {}
   const pr = profileOf(S, year)
   const kg = latestKg(S)
@@ -82,7 +93,7 @@ export function targets(S, year) {
     else if (pr.kg / (pr.cm / 100) ** 2 < 18.5) { goal = 'keep'; notes.push('lowBmi') }
   }
   const def = GOAL_DEFAULTS[goal]
-  const base = currentTdee(S, year)
+  const base = currentTdee(S, year, iso, today)
   let k = null
   if (n.kcalOverride > 0) k = Math.round(n.kcalOverride)
   else if (pr) {

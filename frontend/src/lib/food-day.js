@@ -7,6 +7,7 @@ import { sequenceDays } from './sequence-days.js'
 import { mondayOf } from './program.js'
 import { mesoState } from './mesocycle.js'
 import { todayISO } from './format.js'
+import { tracked } from './activity.js'
 import { FLOOR, sexOf, targets } from './nutrition-math.js'
 
 /** Training minus rest day, as a share of the daily energy. */
@@ -24,9 +25,10 @@ export function weekTypes(S, iso, today = todayISO()) {
 /** The targets of day `iso`, as targets() gives them, plus `type`: 'train', 'rest' or null (every
  *  day alike). */
 export function dayTargets(S, iso, today = todayISO()) {
-  const T = targets(S, Number(today.slice(0, 4)))
+  const T = targets(S, Number(today.slice(0, 4)), iso, today)
   const share = S.nutrition?.split
-  if (!T || !(share > 0) || !(T.c > 0)) return T && { ...T, type: null }
+  // A tracked day already has its own figure: moving carbs on top would count the training twice.
+  if (!T || tracked(S) || !(share > 0) || !(T.c > 0)) return T && { ...T, type: null }
   const week = weekTypes(S, iso, today)
   const n = week.filter(x => x.train).length
   if (!n || n === 7) return { ...T, type: null }

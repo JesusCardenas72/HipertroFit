@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addFood, copyDay, dayByMeal, dayEntries, editEntry, favFoods, foodOfEntry, lastDayWith, mealNow, ownFoods, quickAdd,
-  recentFoods, removeEntry, removeOwnFood, saveOwnFood, shiftDay, startAmount, toggleFav, totals
+  recentFoods, removeEntry, removeOwnFood, saveOwnFood, shareOfDay, shiftDay, startAmount, toggleFav, totals
 } from './food-log.js'
 import { per100, plausible, valuesFor } from './food-values.js'
 
@@ -122,6 +122,14 @@ describe('foods to use again', () => {
     expect(s.foodLog[0].k).toBe(180)
     removeOwnFood(s, s.myFoods[0].id)
     expect([s.myFoods, s.foodPrefs, s.foodLog.length]).toEqual([[], {}, 1])
+  })
+})
+
+describe('shareOfDay', () => {
+  it('compares each macro with the day, and says nothing without a figure', () => {
+    expect(shareOfDay({ k: 500, p: 45, c: 60, f: 30 }, { p: 160, c: 240, f: 0 })).toEqual({ p: 28, c: 25, f: null })
+    expect(shareOfDay({ p: 200 }, { p: 160, c: 240, f: 70 })).toEqual({ p: 125, c: 0, f: 0 })
+    expect(shareOfDay({ p: 10, c: 10, f: 10 }, null)).toEqual({ p: null, c: null, f: null })
   })
 })
 

@@ -124,7 +124,9 @@ No igualaremos el tamaño de su base de datos ni sus integraciones con relojes.
    falta 14 días completos de 28, y no se habla de déficit si el peso está subiendo.
 6. **Coach, análisis con IA y MCP** reciben un resumen (medias y adherencia), no cada comida, y con
    consentimiento aparte: un solo interruptor, apagado por defecto (`S.coach.share.nutrition`).
-7. **Sin doble conteo.** Las kcal del entreno no se suman al presupuesto: ya están en el gasto.
+7. **Sin doble conteo.** Con un nivel de actividad fijo, las kcal del entreno no se suman: ya están
+   en el gasto. Como alternativa (`lib/activity.js`), se parte de un día sin actividad y se suman los
+   pasos apuntados y las pesas registradas de cada día; entonces no se reparten carbohidratos aparte.
 
 **Límites de seguridad:** solo adultos; aviso cuando el objetivo sea muy bajo o la bajada muy rápida;
 sin mensajes de culpa ni rachas de restricción; texto que aclare que no es consejo médico.

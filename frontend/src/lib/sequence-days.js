@@ -17,6 +17,7 @@ import { REST } from './program.js'
 import { blockFill, cycleStartOf, isExtra, addDays } from './microcycle.js'
 import { effectiveRoutineId } from './history.js'
 import { todayISO } from './format.js'
+import { isPartial } from './workout-parts.js'
 
 const isRest = step => !step || step === REST
 
@@ -56,7 +57,11 @@ export function sequenceQueue(S, count) {
 export function sequenceDays(S, n, from, today = todayISO()) {
   const workouts = (S && S.workouts) || []
   const dayPlan = (S && S.dayPlan) || {}
-  const loggedOn = iso => workouts.filter(w => w.d === iso && !isExtra(w)).at(-1) || null
+  // A day with only part of a session (lib/workout-parts.js) was trained too.
+  const loggedOn = iso => {
+    const l = workouts.filter(w => w.d === iso && !isExtra(w))
+    return l.filter(w => !isPartial(w)).at(-1) || l.at(-1) || null
+  }
   const dates = Array.from({ length: n }, (_, i) => addDays(from, i))
   const last = from && dates[dates.length - 1]
 

@@ -3,9 +3,10 @@ import { t } from '../lib/i18n.js'
 import { fmtDate, todayISO } from '../lib/format.js'
 import { daysBetween } from '../lib/program.js'
 import { isExtra } from '../lib/microcycle.js'
+import { isPartial } from '../lib/workout-parts.js'
 import { cycleHistory } from '../lib/cycle-history.js'
 import { groupVolume } from '../lib/volume.js'
-import { resumableOf } from '../lib/paused-workout.js'
+import { unfiledPaused } from '../lib/paused-workout.js'
 import { useUI } from '../store/useUI.js'
 import { DeloadBadge } from './Deload.jsx'
 import Icon from './Icon.jsx'
@@ -17,9 +18,9 @@ import Icon from './Icon.jsx'
 /** [the microcycle shown, choose(id | null for the running one), every microcycle newest first]. */
 export function useCycleChoice(S) {
   const [id, setId] = useState(null)
-  // The running one also carries the sessions left paused in it: their done sets are trained
-  // work and count in its figures (lib/paused-workout.js).
-  const list = useMemo(() => cycleHistory(S).map(c => (c.current ? { ...c, paused: resumableOf(S) } : c)), [S])
+  // The running one also carries what paused sessions hold and history does not yet
+  // (lib/paused-workout.js).
+  const list = useMemo(() => cycleHistory(S).map(c => (c.current ? { ...c, paused: unfiledPaused(S) } : c)), [S])
   const cycle = (id != null && list.find(c => c.id === id && !c.current)) || list[0]
   return [cycle, setId, list]
 }
@@ -31,7 +32,7 @@ export const cycleDates = c => fmtDate(c.start) + ' – ' + (c.current ? t('toda
 export function cycleStats(c) {
   const vol = groupVolume([...c.workouts, ...(c.paused || [])])
   const days = daysBetween(c.start, c.current ? todayISO() : c.end) + 1
-  return { sessions: c.workouts.filter(w => !isExtra(w)).length, planned: c.sessions, len: c.len, effective: vol.effective, days: Math.max(1, days) }
+  return { sessions: c.workouts.filter(w => !isExtra(w) && !isPartial(w)).length, planned: c.sessions, len: c.len, effective: vol.effective, days: Math.max(1, days) }
 }
 
 /** One line of those figures, for under the picker and the rows of the list. */

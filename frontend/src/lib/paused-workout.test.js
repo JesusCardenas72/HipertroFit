@@ -1,163 +1,232 @@
 import { describe, it, expect } from 'vitest'
-import { pausedList, isResumable, resumableOf, pausedFor, pausedOn, pauseActive, resumePaused, discardPaused } from './paused-workout.js'
+import { pausedList, pausedFor, pausedOn, pauseActive, resumePaused, discardPaused } from './paused-workout.js'
+import { fileSession, stampSets } from './file-workout.js'
+import { wholeWorkouts } from './workout-parts.js'
 import { closeCycle } from './cycle-history.js'
-import { cyclePosition } from './microcycle.js'
+import { cyclePosition, nextStepOf } from './microcycle.js'
+import { cycleVolume } from './volume.js'
+import { lastEntryFor } from './history.js'
+import { sessionsFor } from './progression.js'
+import { sequenceDays } from './sequence-days.js'
+import { mergeState } from './sync-merge.js'
 import { REST } from './program.js'
 
-const PPL_SEQ = ['pushA', 'pullA', 'legs', REST, 'pushB', 'pullB', 'legs', REST]
-const at = (d, hh = '10:00') => Date.parse(d + 'T' + hh + ':00')
-const w = (d, routineId) => ({ id: d + routineId, d, start: at(d), end: at(d, '11:00'), routineId, entries: [] })
+const at = (d, hh = '10:00') => new Date(d + 'T' + hh + ':00').getTime()
+const MON = '2026-03-02', WED = '2026-03-04', NEXT = '2026-03-12'
+const target = { sets: 3, reps: 8, mode: 'reps' }
 const session = (d, routineId = 'pushA', over = {}) => ({
-  id: 'a-' + d + '-' + routineId, d, start: at(d), routineId, name: routineId, bw: 80, cur: 1,
+  id: 'a-' + routineId, d, start: at(d), routineId, name: routineId, bw: 80, cur: 1,
   entries: [
-    { id: 'bench', sets: [{ w: 60, r: 8, done: true }, { w: 60, r: 8, done: false }] },
-    { id: 'ohp', sets: [{ w: 40, r: 8, done: false }] },
+    { id: 'bench', target, sets: [1, 2, 3].map(() => ({ w: 60, r: 8, done: false })) },
+    { id: 'ohp', target, sets: [1, 2, 3].map(() => ({ w: 40, r: 8, done: false })) },
   ],
   ...over,
 })
 const state = (over = {}) => ({
-  workouts: [],
-  cycleLog: [],
-  active: null,
-  paused: [],
-  program: { on: true, seq: PPL_SEQ, anchor: '2026-03-02', cycleStart: '2026-03-02', strategy: 'ppl' },
+  workouts: [], cycleLog: [], active: null, paused: [], exWeights: {}, bodyweight: [], routines: [], dayPlan: {}, week: {}, unit: 'kg',
+  program: { on: true, seq: ['pushA', 'pullA', REST], anchor: MON, cycleStart: MON, strategy: 'custom' },
   ...over,
 })
+// Ticks `n` more sets of an exercise at a moment, as the store does.
+const lift = (S, id, n, when) => {
+  const active = JSON.parse(JSON.stringify(S.active))
+  let k = n
+  active.entries.find(e => e.id === id).sets.forEach(s => { if (!s.done && k-- > 0) s.done = true })
+  stampSets(active, when)
+  return { ...S, active }
+}
+const pause = (S, when) => ({ ...S, ...pauseActive(S, when) })
+const resume = (S, id, when, d) => ({ ...S, ...resumePaused(S, id, when, d) })
+const finish = (S, when) => {
+  const f = fileSession(S, S.active, { now: when, final: true })
+  return { ...S, workouts: f.workouts, exWeights: f.exWeights, active: null, prs: f.prs }
+}
+const setsOf = w => w.entries.map(e => [e.id, e.sets.filter(s => s.done).length])
+// Monday: the bench and one press, then paused.
+const monday = () => pause(lift(lift(state({ active: session(MON) }), 'bench', 3, at(MON, '10:10')), 'ohp', 1, at(MON, '10:20')), at(MON, '10:25'))
 
-describe('pausing the running session', () => {
-  it('takes it off the screen with everything logged in it, and stops its clock', () => {
-    const A = session('2026-03-02')
-    const patch = pauseActive(state({ active: A }), at('2026-03-02', '10:25'), '2026-03-02')
-    expect(patch.active).toBe(null)
-    expect(patch.paused).toHaveLength(1)
-    expect(patch.paused[0]).toEqual({ ...A, pausedAt: at('2026-03-02', '10:25') })
+describe('pausing', () => {
+  it('files what was done on that day, and keeps the whole session for later', () => {
+    const S = monday()
+    expect(S.active).toBe(null)
+    expect(S.workouts).toHaveLength(1)
+    const w = S.workouts[0]
+    expect(w).toMatchObject({ d: MON, start: at(MON), end: at(MON, '10:25'), session: 'a-pushA', partial: true, vol: 60 * 8 * 3 + 40 * 8 })
+    expect(setsOf(w)).toEqual([['bench', 3], ['ohp', 1]])
+    expect(JSON.stringify(w)).not.toMatch(/"at"|"fd"/)
+    expect(S.paused[0].entries.map(e => e.sets.length)).toEqual([3, 3])
+    expect(S.exWeights.bench).toEqual({ w: 60, d: MON })
   })
-
-  it('does not file it: the microcycle neither advances nor counts it', () => {
-    const S = state({ active: session('2026-03-02') })
-    const after = { ...S, ...pauseActive(S, at('2026-03-02', '10:25'), '2026-03-02') }
-    expect(after.workouts).toEqual([])
-    expect(cyclePosition(after).sessions).toBe(0)
+  it('counts its volume once, and is not a session of the microcycle yet', () => {
+    const S = monday()
+    expect(cyclePosition(S).sessions).toBe(0)
+    expect(nextStepOf(S)).toBe('pushA')
+    expect(cycleVolume(S).sessions).toBe(0)
+    expect(cycleVolume(S).total).toBe(4)
   })
-
+  it('files nothing when nothing was done', () => {
+    const S = pause(state({ active: session(MON) }), at(MON, '10:05'))
+    expect(S.workouts).toEqual([])
+    expect(S.paused).toHaveLength(1)
+  })
   it('has nothing to pause without a session, nor for a past workout being logged', () => {
     expect(pauseActive(state())).toBe(null)
-    expect(pauseActive(state({ active: session('2026-02-20', 'pushA', { backfill: { durationMin: 60 } }) }))).toBe(null)
+    expect(pauseActive(state({ active: session(MON, 'pushA', { backfill: { durationMin: 60 } }) }))).toBe(null)
   })
-
-  it('keeps one pause per routine: pausing it again supersedes the older one', () => {
-    const old = { ...session('2026-03-02'), id: 'old', pausedAt: at('2026-03-02', '10:20') }
-    const other = { ...session('2026-03-03', 'pullA'), pausedAt: at('2026-03-03', '10:20') }
-    const S = state({ paused: [old, other], active: session('2026-03-04') })
-    const patch = pauseActive(S, at('2026-03-04', '10:30'), '2026-03-04')
-    expect(patch.paused.map(p => p.id).sort()).toEqual(['a-2026-03-03-pullA', 'a-2026-03-04-pushA'])
-  })
-
-  it('lets several sessions stay paused at once', () => {
-    const S = state({ paused: [{ ...session('2026-03-02'), pausedAt: 1 }], active: session('2026-03-03', 'pullA') })
-    expect(pauseActive(S, at('2026-03-03', '11:00'), '2026-03-03').paused).toHaveLength(2)
+  it('lets several wait at once, two of one routine included', () => {
+    let S = pause({ ...monday(), active: session(WED, 'pullA') }, at(WED, '11:00'))
+    S = pause({ ...S, active: session(WED, 'pushA', { id: 'b' }) }, at(WED, '12:00'))
+    expect(pausedList(S).map(p => p.id)).toEqual(['b', 'a-pullA', 'a-pushA'])
   })
 })
 
-describe('resuming it', () => {
-  const paused = { ...session('2026-03-02'), pausedAt: at('2026-03-02', '10:25') }
-
-  it('brings it back where it was, without the time it spent paused on the clock', () => {
-    const S = state({ paused: [paused] })
-    const now = at('2026-03-04', '18:00')
-    const patch = resumePaused(S, paused.id, now, '2026-03-04')
-    expect(patch.paused).toEqual([])
-    expect(patch.active.entries).toEqual(paused.entries)
-    expect(patch.active.cur).toBe(1)
-    expect(patch.active.pausedAt).toBeUndefined()
-    // 25 minutes had been trained when it was paused; the clock picks up from there.
-    expect(now - patch.active.start).toBe(25 * 60000)
+describe('resuming and finishing', () => {
+  it('picks up any day, without the time spent paused on the clock', () => {
+    const now = at(WED, '18:00')
+    const S = resume(monday(), 'a-pushA', now, WED)
+    expect(S.paused).toEqual([])
+    expect(S.active).toMatchObject({ d: WED, cur: 1 })
+    expect(S.active.pausedAt).toBeUndefined()
+    expect(now - S.active.start).toBe(25 * 60000)
   })
-
-  it('moves it to the day it is resumed, where it will be filed', () => {
-    const patch = resumePaused(state({ paused: [paused] }), paused.id, at('2026-03-04', '18:00'), '2026-03-04')
-    expect(patch.active.d).toBe('2026-03-04')
+  it('files the rest on the day it is done, and counts one session', () => {
+    let S = resume(monday(), 'a-pushA', at(WED, '18:00'), WED)
+    S = finish(lift(S, 'ohp', 2, at(WED, '18:08')), at(WED, '18:10'))
+    expect(S.workouts.map(w => [w.d, w.id, !!w.partial, setsOf(w)])).toEqual([
+      [MON, 'a-pushA-' + MON, true, [['bench', 3], ['ohp', 1]]],
+      [WED, 'a-pushA', false, [['ohp', 2]]],
+    ])
+    expect(S.workouts[1]).toMatchObject({ start: at(WED, '18:00'), end: at(WED, '18:10') })
+    expect(cyclePosition(S).sessions).toBe(1)
+    expect(nextStepOf(S)).toBe('pullA')
+    expect(cycleVolume(S)).toMatchObject({ total: 6, sessions: 1 })
+    expect(sequenceDays(S, 1, MON, WED)[0].state).toBe('done')
   })
-
-  it('needs the running session out of the way first', () => {
-    const S = state({ paused: [paused], active: session('2026-03-04', 'pullA') })
-    expect(resumePaused(S, paused.id, at('2026-03-04', '18:00'), '2026-03-04')).toBe(null)
+  it('paused and finished on one day, it is one workout without the pause in its time', () => {
+    let S = resume(monday(), 'a-pushA', at(MON, '18:00'), MON)
+    S = finish(lift(S, 'ohp', 2, at(MON, '18:08')), at(MON, '18:10'))
+    expect(S.workouts).toHaveLength(1)
+    expect(S.workouts[0]).toMatchObject({ id: 'a-pushA', d: MON, start: at(MON), end: at(MON, '10:35') })
+    expect(S.workouts[0].partial).toBeUndefined()
+    expect(setsOf(S.workouts[0])).toEqual([['bench', 3], ['ohp', 3]])
   })
-
-  it('cannot resume what is not there', () => {
-    expect(resumePaused(state({ paused: [paused] }), 'nope', at('2026-03-04'), '2026-03-04')).toBe(null)
+  it('finished with nothing more done, the last part becomes the session', () => {
+    const S = finish(resume(monday(), 'a-pushA', at(WED), WED), at(WED, '10:01'))
+    expect(S.workouts).toHaveLength(1)
+    expect(S.workouts[0]).toMatchObject({ id: 'a-pushA', d: MON })
+    expect(cyclePosition(S).sessions).toBe(1)
+  })
+  it('another session can be done in between', () => {
+    let S = { ...monday(), active: session(WED, 'pullA') }
+    expect(resumePaused(S, 'a-pushA')).toBe(null)
+    S = finish(lift(S, 'bench', 3, at(WED, '10:10')), at(WED, '10:30'))
+    expect(S.paused).toHaveLength(1)
+    expect(nextStepOf(S)).toBe('pushA')
+    expect(resume(S, 'a-pushA', at(WED, '18:00'), WED).active.id).toBe('a-pushA')
+  })
+  it('outlives its microcycle, and is a session of the one it is finished in', () => {
+    let S = monday()
+    S = { ...S, ...closeCycle(S, 'custom', '2026-03-10') }
+    expect(S.paused).toHaveLength(1)
+    S = finish(lift(resume(S, 'a-pushA', at(NEXT), NEXT), 'ohp', 2, at(NEXT, '10:05')), at(NEXT, '10:06'))
+    expect(cyclePosition(S)).toMatchObject({ start: '2026-03-10', sessions: 1 })
+    expect(cycleVolume(S).total).toBe(2)
+  })
+  it('a session never paused is written as it always was', () => {
+    const S = finish(lift(state({ active: session(MON) }), 'bench', 2, at(MON, '10:10')), at(MON, '10:30'))
+    expect(S.workouts).toHaveLength(1)
+    expect(S.workouts[0]).toMatchObject({ id: 'a-pushA', d: MON, start: at(MON), end: at(MON, '10:30'), prs: ['bench'] })
+    expect(S.workouts[0].entries).toEqual([expect.objectContaining({ id: 'bench', sets: [
+      { w: 60, r: 8, done: true }, { w: 60, r: 8, done: true }, { w: 60, r: 8, done: false }] })])
+    expect(S.workouts[0]).not.toHaveProperty('session')
+    expect(S.workouts[0]).not.toHaveProperty('partial')
   })
 })
 
-describe('only within its microcycle', () => {
-  const paused = { ...session('2026-03-03', 'pullA'), pausedAt: at('2026-03-03', '10:30') }
-
-  it('can be taken up at any moment while the microcycle runs', () => {
-    const S = state({ paused: [paused], workouts: [w('2026-03-02', 'pushA'), w('2026-03-05', 'legs')] })
-    expect(isResumable(S, paused, '2026-03-03')).toBe(true)
-    expect(isResumable(S, paused, '2026-03-07')).toBe(true)
-    expect(resumableOf(S, '2026-03-07').map(p => p.id)).toEqual([paused.id])
+describe('the day a set is done', () => {
+  it('splits a session left open overnight, never paused', () => {
+    let S = lift(state({ active: session(MON) }), 'bench', 3, at(MON, '10:10'))
+    S = finish(lift(S, 'ohp', 3, at(WED, '09:00')), at(WED, '09:05'))
+    expect(S.workouts.map(w => [w.d, !!w.partial, w.end])).toEqual([[MON, true, at(MON, '10:10')], [WED, false, at(WED, '09:05')]])
+    expect(cyclePosition(S).sessions).toBe(1)
   })
+  it('finished a day late, it stays on the day it was done, without the wait in its time', () => {
+    const S = finish(lift(state({ active: session(MON) }), 'bench', 3, at(MON, '10:10')), at(WED, '09:00'))
+    expect(S.workouts).toHaveLength(1)
+    expect(S.workouts[0]).toMatchObject({ d: MON, end: at(MON, '10:10') })
+  })
+  it('a filed set corrected later is corrected in history, and one taken back leaves it', () => {
+    let S = resume(monday(), 'a-pushA', at(WED), WED)
+    S.active.entries[0].sets[0].r = 10
+    S.active.entries[1].sets[0].done = false
+    stampSets(S.active, at(WED))
+    S = pause(S, at(WED, '10:05'))
+    expect(setsOf(S.workouts[0])).toEqual([['bench', 3]])
+    expect(S.workouts[0].entries[0].sets[0].r).toBe(10)
+    expect(S.workouts[0].vol).toBe(60 * 26)
+    // Ticked again, it is that day's.
+    S = pause(lift(resume(S, 'a-pushA', at(WED, '11:00'), WED), 'ohp', 1, at(WED, '11:01')), at(WED, '11:02'))
+    expect(S.workouts.map(w => [w.d, setsOf(w)])).toEqual([[MON, [['bench', 3]]], [WED, [['ohp', 1]]]])
+  })
+})
 
-  it('cannot once the microcycle is closed', () => {
-    const S = state({ paused: [paused], workouts: [w('2026-03-02', 'pushA')] })
-    const after = { ...S, ...closeCycle(S, 'ppl', '2026-03-06') }
+describe('what the progression reads', () => {
+  const before = { id: 'w0', d: '2026-02-26', start: at('2026-02-26'), end: at('2026-02-26', '11:00'), routineId: 'pushA',
+    entries: ['bench', 'ohp'].map(id => ({ id, target, sets: [1, 2, 3].map(() => ({ w: 35, r: 8, done: true })) })) }
+  it('an exercise left halfway is not last time yet; a finished one is', () => {
+    const S = { ...monday() }; S.workouts = [before, ...S.workouts]
+    expect(lastEntryFor(S, 'bench')).toMatchObject({ d: MON })
+    expect(lastEntryFor(S, 'ohp')).toMatchObject({ d: '2026-02-26' })
+  })
+  it('the running session is not its own last time', () => {
+    const S = resume({ ...monday() }, 'a-pushA', at(WED), WED); S.workouts = [before, ...S.workouts]
+    expect(lastEntryFor(S, 'bench')).toMatchObject({ d: '2026-02-26' })
+  })
+  it('an exercise split over two days is judged whole', () => {
+    let S = resume(monday(), 'a-pushA', at(WED), WED)
+    S = finish(lift(S, 'ohp', 2, at(WED, '10:05')), at(WED, '10:06'))
+    const ohp = sessionsFor(S, 'ohp')
+    expect(ohp).toHaveLength(1)
+    expect(ohp[0]).toMatchObject({ d: WED, reps: [8, 8, 8], ok: true })
+    expect(sessionsFor(S, 'bench')[0]).toMatchObject({ d: MON, ok: true })
+    S.workouts[1].feel = { chest: { pump: 8 } }
+    expect(wholeWorkouts(S)[0].feel).toEqual({ chest: { pump: 8 } })
+  })
+  it('history without parts is read as it is', () => {
+    const S = state({ workouts: [before] })
+    expect(wholeWorkouts(S)).toBe(S.workouts)
+  })
+})
+
+describe('dropping one, and finding them', () => {
+  it('what was done stays in history', () => {
+    const S = monday(), after = { ...S, ...discardPaused(S, 'a-pushA') }
     expect(after.paused).toEqual([])
-    // Even with the entry still on record (a state from before closing cleared it), its day is
-    // now in the block behind.
-    expect(isResumable({ ...after, paused: [paused] }, paused, '2026-03-06')).toBe(false)
-    expect(resumePaused({ ...after, paused: [paused] }, paused.id, at('2026-03-06'), '2026-03-06')).toBe(null)
+    expect(after.workouts).toEqual(S.workouts)
   })
-
-  it('cannot once all its days, rest days included, have passed', () => {
-    const done = ['pushA', 'pullA', 'legs', 'pushB', 'pullB', 'legs']
-    const days = ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-06', '2026-03-07', '2026-03-08']
-    const S = state({ paused: [paused], workouts: done.map((r, i) => w(days[i], r)) })
-    // Complete on the 8th, its last rest day is the 9th: still resumable then, not after.
-    expect(isResumable(S, paused, '2026-03-09')).toBe(true)
-    expect(isResumable(S, paused, '2026-03-10')).toBe(false)
-    expect(resumableOf(S, '2026-03-10')).toEqual([])
+  it('one paused before pausing filed anything goes to the day it was paused', () => {
+    const old = session(MON, 'pushA', { pausedAt: at(MON, '10:25') })
+    old.entries[0].sets.forEach(s => { s.done = true })
+    const S = state({ paused: [old] })
+    expect(cycleVolume(S).total).toBe(3)
+    expect(resume(S, old.id, at(WED), WED).workouts.map(w => [w.d, w.end])).toEqual([[MON, at(MON, '10:25')]])
+    expect(discardPaused(S, old.id).workouts.map(w => w.d)).toEqual([MON])
   })
-
-  it('survives the gap day when a block is closed after the day’s session', () => {
-    // Closed on the 6th with a session already logged that day: the new block opens on the 7th.
-    const S0 = state({ workouts: [w('2026-03-02', 'pushA'), w('2026-03-06', 'pullA')] })
-    const S = { ...S0, ...closeCycle(S0, 'ppl', '2026-03-06') }
-    expect(cyclePosition(S).start).toBe('2026-03-07')
-    const late = { ...session('2026-03-06', 'legs'), pausedAt: at('2026-03-06', '20:00') }
-    expect(isResumable({ ...S, paused: [late] }, late, '2026-03-06')).toBe(true)
+  it('by routine and by day, never a freestyle one by routine', () => {
+    const S = pause({ ...monday(), active: session(WED, null, { id: 'free' }) }, at(WED, '11:00'))
+    expect(pausedFor(S, 'pushA').id).toBe('a-pushA')
+    expect(pausedFor(S, 'pullA')).toBe(null)
+    expect(pausedFor(S, null)).toBe(null)
+    expect(pausedOn(S, WED).id).toBe('free')
+    expect(pausedOn(S, '2026-03-05')).toBe(null)
   })
-})
-
-describe('finding them', () => {
-  const a = { ...session('2026-03-02', 'pushA'), pausedAt: at('2026-03-02', '10:30') }
-  const b = { ...session('2026-03-03', 'pullA'), pausedAt: at('2026-03-03', '10:30') }
-  const free = { ...session('2026-03-03', null, { id: 'free' }), pausedAt: at('2026-03-03', '19:00') }
-  const S = state({ paused: [a, b, free] })
-
-  it('lists the most recently paused first', () => {
-    expect(resumableOf(S, '2026-03-04').map(p => p.id)).toEqual(['free', b.id, a.id])
-  })
-
-  it('by routine — never for a freestyle session', () => {
-    expect(pausedFor(S, 'pullA', '2026-03-04')).toBe(b)
-    expect(pausedFor(S, 'legs', '2026-03-04')).toBe(null)
-    expect(pausedFor(S, null, '2026-03-04')).toBe(null)
-  })
-
-  it('by the day it was trained', () => {
-    expect(pausedOn(S, '2026-03-02', '2026-03-04')).toBe(a)
-    expect(pausedOn(S, '2026-03-03', '2026-03-04')).toBe(free)
-    expect(pausedOn(S, '2026-03-04', '2026-03-04')).toBe(null)
-  })
-
   it('drops malformed entries and reads a profile saved before pausing existed', () => {
-    expect(pausedList({ paused: [null, { id: 'x' }, a] })).toEqual([a])
+    expect(pausedList({ paused: [null, { id: 'x' }] })).toEqual([])
     expect(pausedList({})).toEqual([])
-    expect(resumableOf(state({ paused: undefined }), '2026-03-04')).toEqual([])
   })
-
-  it('discards one, keeping the rest', () => {
-    expect(discardPaused(S, b.id, '2026-03-04').paused.map(p => p.id)).toEqual(['free', a.id])
+  it('paused on one device and finished on another, it is there once', () => {
+    const phone = { ...monday(), _ts: 1 }
+    const done = { ...finish(lift(resume(phone, 'a-pushA', at(WED), WED), 'ohp', 2, at(WED, '10:05')), at(WED, '10:06')), _ts: 2 }
+    expect(mergeState(phone, done, null).workouts.map(w => w.id)).toEqual(['a-pushA-' + MON, 'a-pushA'])
   })
 })

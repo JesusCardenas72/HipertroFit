@@ -27,6 +27,7 @@
 
 import { REST, sessionsPerRound, emptyProgram } from './program.js'
 import { todayISO, isoOf } from './format.js'
+import { isPartial } from './workout-parts.js'
 
 /** Sessions per microcycle by training strategy. `custom` counts the user's own sequence. */
 export const STRATEGIES = [
@@ -272,9 +273,11 @@ export const trainingSteps = program =>
  * step, see blockFill). And
  * with no sequence to be outside of (no program, or an all-freestyle log) every session is
  * the plan, or the block would never advance at all.
+ *
+ * Nor is a part of a session not finished yet (lib/workout-parts.js): the one that finishes it is.
  */
 export const isPlannedSession = (S, w) =>
-  !isExtra(w) && (!trainingSteps(S && S.program).length || !!(w && w.routineId))
+  !isExtra(w) && !isPartial(w) && (!trainingSteps(S && S.program).length || !!(w && w.routineId))
 
 /**
  * Loose work logged outside any session (lib/extra-log.js). Never a step of the block, with

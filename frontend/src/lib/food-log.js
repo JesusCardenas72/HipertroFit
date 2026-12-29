@@ -42,6 +42,11 @@ export function totals(entries) {
   return out
 }
 
+/** What a meal brings of the day's protein, carbs and fat, in % of `day` (the targets, or without
+ *  them what was eaten). null where the day has none to compare with. */
+export const shareOfDay = (sum, day) =>
+  Object.fromEntries(['p', 'c', 'f'].map(v => [v, day?.[v] > 0 ? Math.round((sum[v] || 0) / day[v] * 100) : null]))
+
 /** The extras some of these foods say nothing about: their total is only "at least". */
 export const partial = entries => EXTRAS.filter(v => entries.some(e => typeof e[v] === 'number') && entries.some(e => typeof e[v] !== 'number'))
 

@@ -16,6 +16,7 @@
 //   · fewer sets than prescribed                       → miss
 // So a session that fell apart can never advance the load as though it had succeeded.
 
+import { wholeWorkouts } from './workout-parts.js'
 import { modeOf, repStep, rerampWarmups } from './history.js'
 import { EXIDX } from './exercises.js'
 import { isWarmupRow } from './workout-model.js'
@@ -156,7 +157,7 @@ export function repsFell(sets) {
 /** Every past session for one exercise, oldest first. `fallback` — see readSession. */
 export function sessionsFor(S, exId, fallback) {
   const out = []
-  ;(S.workouts || []).forEach(w => {
+  wholeWorkouts(S).forEach(w => {
     // A planned deload remains a real workout for history and statistics, but it cannot become
     // the baseline for the next regular prescription. The routine flag is copied onto the
     // active session, then onto this completed workout, so later routine edits do not rewrite it.

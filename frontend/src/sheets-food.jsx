@@ -591,7 +591,7 @@ function GoalSheet({ close }) {
     if (out.meals && !out.meals.length) delete out.meals
     // A learned expenditure belongs to the life it was measured in; a new goal's first week is water.
     const was = S.nutrition || {}
-    if (['activity', 'sex', 'birthYear', 'heightCm'].some(k => was[k] !== out[k])) delete out.learned
+    if (['burn', 'effort', 'activity', 'sex', 'birthYear', 'heightCm'].some(k => was[k] !== out[k])) delete out.learned
     if (S.nutrition && (was.goal || 'keep') !== out.goal) out.since = todayISO()
     update(s => { s.nutrition = out })
     close()
@@ -608,11 +608,17 @@ function GoalSheet({ close }) {
         <span className="lrow-v">{kg ? `${fmtNum(kg)} kg` : t('Log')}</span>
       </div>
     </div>
-    <h4 className="sec">{t('Activity, training included')}</h4>
-    <div className="sect-b">{ACTIVITY.map(a => <div key={a} className="lrow tap" {...tappable(() => set({ activity: a }))} aria-pressed={n.activity === a}>
+    <h4 className="sec">{t('Activity')}</h4>
+    <Segmented value={n.burn === 'tracked' ? 'tracked' : 'level'} onChange={v => set({ burn: v === 'tracked' ? v : null })} options={[
+      { value: 'level', label: t('A fixed level') }, { value: 'tracked', label: t('Steps and training') }]} />
+    {n.burn === 'tracked' ? <>
+      <div className="small muted" style={{ margin: '8px 2px' }}>{t('An inactive day, plus the steps you write down and the weight sessions you log. How hard are your sessions?')}</div>
+      <Segmented value={n.effort || 'moderate'} onChange={effort => set({ effort })} options={[
+        { value: 'light', label: t('Gentle') }, { value: 'moderate', label: t('Normal') }, { value: 'hard', label: t('Intense') }]} />
+    </> : <div className="sect-b" style={{ marginTop: 10 }}>{ACTIVITY.map(a => <div key={a} className="lrow tap" {...tappable(() => set({ activity: a }))} aria-pressed={n.activity === a}>
       <span className="lrow-m"><span className="lrow-t">{t(ACT[a][0])}</span><span className="lrow-s">{t(ACT[a][1])}</span></span>
       {n.activity === a && <Icon name="check" className="accent" />}
-    </div>)}</div>
+    </div>)}</div>}
     <h4 className="sec">{t('Goal')}</h4>
     <Segmented value={n.goal} onChange={goal => set({ goal, rate: null, proteinPerKg: null })} options={[
       { value: 'lose', label: t('Lose fat') }, { value: 'keep', label: t('Maintain') }, { value: 'gain', label: t('Gain muscle') }]} />
@@ -625,11 +631,13 @@ function GoalSheet({ close }) {
       <Slider value={n.fatPerKg || DEFAULT_FAT} min={FAT_RANGE[0]} max={FAT_RANGE[1]} step={0.1} onChange={v => set({ fatPerKg: Math.round(v * 10) / 10 })} /></div>
     <div className="sect-b" style={{ marginTop: 10 }}>{num(t('Set the calories by hand'), 'kcalOverride', 'kcal', { decimal: false, placeholder: T && !n.kcalOverride ? String(T.k) : '' })}</div>
 
+    {n.burn !== 'tracked' && <>
     <h4 className="sec">{t('Training and rest days')}</h4>
     <Segmented value={n.split || 0} onChange={split => set({ split: split || null })} options={SPLITS.map((v, i) => ({ value: v, label: [t('All the same'), t('Some difference'), t('More difference')][i] }))} />
     <div className="small muted" style={{ margin: '8px 2px' }}>
       {days.every(Boolean) && days.length ? t('Training day: {0} kcal and {1} g of carbs. Rest day: {2} kcal and {3} g. The week adds up to the same.', fmtNum(days[0].k), days[0].c, fmtNum(days[1].k), days[1].c)
         : t('More carbohydrate when you train and less when you rest, following your plan. The week adds up to the same.')}</div>
+    </>}
 
     <div className="card" style={{ marginTop: 14 }}>
       {T ? <>
@@ -645,7 +653,7 @@ function GoalSheet({ close }) {
         {T.notes.map(k => <div key={k} className="small" style={{ marginTop: 8, color: 'var(--orange)' }}>{noteText(k)}</div>)}
       </> : <div className="muted small">{t('Fill in your year of birth, height and weight, or set the calories by hand.')}</div>}
     </div>
-    <div className="small dim" style={{ margin: '8px 0' }}>{t('An estimate to start from, not medical advice. Training is already counted in the activity level.')}</div>
+    <div className="small dim" style={{ margin: '8px 0' }}>{n.burn === 'tracked' ? t('An estimate to start from, not medical advice. The figure above is an average day; each day has its own.') : t('An estimate to start from, not medical advice. Training is already counted in the activity level.')}</div>
 
     <h4 className="sec">{t('Meals')}</h4>
     <div className="sect-b">{meals.map(m => <div key={m.id} className="lrow">

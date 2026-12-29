@@ -13,7 +13,7 @@ import { exerciseRestChoice, restBetweenExercisesSec } from '../lib/rest-between
 import { sessionHasRestPicks } from '../lib/session-rest.js'
 import { Thumb } from '../components/Media.jsx'
 import { startFlow, exercisePicker, exConfigSheet, topWeightSheet, finishWorkout, workoutCompleteSheet, confirmSheet, sessionNoteSheet, swapActiveWorkoutExercise, pauseWorkout, resumePausedWorkout, discardPausedWorkout } from '../sheets.jsx'
-import { resumableOf } from '../lib/paused-workout.js'
+import { pausedList } from '../lib/paused-workout.js'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 import { applyPrescription, loadScaleFor } from '../lib/progression.js'
@@ -61,8 +61,8 @@ function StartChooser() {
   const todayR = effectiveRoutine(S, todayISO())
   const todayOvr = S.dayPlan[todayISO()] !== undefined
   const others = S.routines.filter(r => r !== todayR)
-  // Sessions left paused in this microcycle come first: they are already under way.
-  const paused = resumableOf(S)
+  // Paused sessions come first: they are already under way.
+  const paused = pausedList(S)
   const resumeTag = { color: 'var(--orange)', background: 'color-mix(in srgb,var(--orange) 16%,transparent)' }
   return <div className="narrow">
     <div className="hdr"><div><h1>{t('Start workout')}</h1><div className="sub">{t(DAYN[new Date().getDay()])} — {todayR ? t('today is {0}', todayR.name) : t('rest day, but no one’s stopping you')}</div></div></div>
@@ -1061,7 +1061,7 @@ function ActiveWorkout() {
             the session keeps running and the tab bar's Resume brings you back to it. */}
         <div className="row" style={{ gap: 2, flex: 'none' }}>
         <button className="iconbtn" aria-label={t('Home')} title={t('Home')} onClick={() => nav('/home')}><Icon name="house" /></button>
-        <button className="iconbtn" aria-label={t('Discard')} onClick={() => confirmSheet({ title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true, onConfirm: () => { update(s => { s.active = null }); stopRest(); stopWork(); nav('/home') } })}><Icon name="xmark" /></button>
+        <button className="iconbtn" aria-label={t('Discard')} onClick={() => confirmSheet({ title: t('Discard workout?'), message: A.filedMs ? t('What you did before pausing stays in your history. The sets logged since then will be lost.') : t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true, onConfirm: () => { update(s => { s.active = null }); stopRest(); stopWork(); nav('/home') } })}><Icon name="xmark" /></button>
         </div>
         {/* Tapping the title folds the session's own line (position, note, rest between
             exercises) away and back, in every view. */}
@@ -1070,7 +1070,7 @@ function ActiveWorkout() {
           <div className="wtop-name"><span>{A.name}</span><Icon name={slimTop ? 'chevronDown' : 'chevronUp'} /></div>
           <div className="sub">{A.backfill ? fmtDate(A.d, true) : <Elapsed start={A.start} />}{estSec > 0 && <> / {t('~{0} min', Math.round(estSec / 60))}</>} ·{t('{0} sets', done + '/' + total)}{A.rirGoal != null && <> · <span className="wtop-rir" title={t('Target effort this microcycle')}>{goalLabel(S, A.rirGoal)}</span></>}{slimTop && !!A.entries.length && <> · {position}</>}</div>
         </button>
-        {/* Pause sets the session aside unfiled, to be resumed within this microcycle; a past
+        {/* Pause files what is done and sets the rest aside, to be resumed any day; a past
             workout being logged has no clock to stop. */}
         <div className="row" style={{ gap: 2, flex: 'none' }}>
         {!A.backfill && <button className="iconbtn" style={{ color: 'var(--orange)' }} aria-label={t('Pause')} title={t('Pause')}

@@ -75,6 +75,11 @@ signed Android APK, and deploys the demo/docs site. The Gitea and GitHub workflo
     time-based). Rules implement a shared policy interface; adding a new one plugs in here.
   - `onerm.js` — estimated 1RM from logged sets.
   - `finish-workout.js` — reduces a completed session back into state (weights advance, PRs, etc).
+  - `file-workout.js` / `paused-workout.js` / `workout-parts.js` — every set is filed on the day it
+    was ticked (`at`, stamped in the store's `update`). Pausing files what is done as a workout with
+    `session` + `partial: true` (volume yes, a session of the microcycle no) and keeps the session in
+    `S.paused`, which never expires; finishing turns the last part into the session. Anything that
+    asks "what did I do last time" must read `wholeWorkouts(S)`, not `S.workouts`.
   - `recovery.js` / `recovery-view.js` — fatigue/muscle-recovery model.
   - `workout-model.js`, `supersetFlow.js` — in-session workout state machine, incl. supersets.
   - `exercises.js` / `exercises-data.js` — the exercise library (1,324 built-ins + user-defined).
@@ -115,6 +120,10 @@ Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exerci
   causes, AI digest/export, MCP). `api/coach/core/context.js` `nutritionOf` repeats the rule for the
   Coach; a parity test pins them. Assistants get it only with `S.coach.share.nutrition` on (off by
   default), and never a food's name.
+- `lib/activity.js`: with `S.nutrition.burn === 'tracked'` the activity level is dropped — inactive
+  day + typed steps (`S.steps`) + logged weight sessions, per day; the carb split is then ignored.
+- Each meal's header shows its macros and their share of the day (`shareOfDay` in `lib/food-log.js`:
+  of the target, or of what was eaten without targets); `MealBar` stays pinned to jump between meals.
 - `lib/nutrition-math.js`: targets. Never a deficit under 18 or with a BMI below 18.5.
 - Carbs are **without fibre** everywhere. Food-only changes reach Drive at most once an hour
   (`foodOnlyChange`/`foodWait` in `lib/drive-sync.js`).

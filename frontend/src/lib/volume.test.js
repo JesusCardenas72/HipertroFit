@@ -460,10 +460,6 @@ describe('plannedAhead', () => {
     // 2 done + 1 still to do of a minimum of 14: the same gap as before anything was trained.
     expect(minimumGaps(cycleVolume(st, TODAY), plannedAhead(st, TODAY)).find(g => g.key === 'biceps').remaining).toBe(11)
   })
-  it('stops counting a paused session once it can no longer be resumed', () => {
-    const st = { ...S(), program: { ...S().program, cycleStart: '2026-09-02' }, paused: [pausedPush] }
-    expect(cycleVolume(st, TODAY).groups.biceps).toBe(0)
-  })
 })
 
 describe('volume target method', () => {

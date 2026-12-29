@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
+import { isPartial } from '../lib/workout-parts.js'
 import { WorkoutRow, workoutDetailSheet, logPastWorkoutSheet, logExtraSheet } from '../sheets.jsx'
 import { Button } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
@@ -11,7 +12,7 @@ export default function History() {
   const S = useStore(s => s.S)
   return <>
     <div className="hdr"><button className="iconbtn" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginLeft: 12 }}><h1>{t('History')}</h1><div className="sub">{t('{0} workouts', S.workouts.length)}</div></div></div>
+      <div style={{ flex: 1, marginLeft: 12 }}><h1>{t('History')}</h1><div className="sub">{t('{0} workouts', S.workouts.filter(w => !isPartial(w)).length)}</div></div></div>
     <DeloadStatus />
     <Button icon="plus" onClick={logPastWorkoutSheet} style={{ marginBottom: 8 }}>{t('Log a past workout')}</Button>
     <Button icon="dumbbell" onClick={logExtraSheet} style={{ marginBottom: 12 }}>{t('Log extra work')}</Button>

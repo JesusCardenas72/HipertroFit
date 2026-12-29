@@ -4,6 +4,7 @@ import { isCardio, isBodyweightEq } from './exercises.js'
 import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, normalizeMode, extraVolumeOf, nextDropWeight, splitBurstReps } from './workout-model.js'
 import { programStep, REST } from './program.js'
 import { nextStepOf, isExtra } from './microcycle.js'
+import { wholeWorkouts } from './workout-parts.js'
 import { snapLoad } from './load-scale.js'
 const objectOf = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
 // Completed-state-independent work rows whose authoritative mode matches the requested mode.
@@ -213,8 +214,9 @@ export function unpairSuperset(items, idx) {
 }
 
 export function lastEntryFor(S, exId) {
-  for (let i = S.workouts.length - 1; i >= 0; i--) {
-    const en = S.workouts[i].entries.find(e => e.id === exId)
+  const workouts = wholeWorkouts(S)
+  for (let i = workouts.length - 1; i >= 0; i--) {
+    const en = workouts[i].entries.find(e => e.id === exId)
     if (!en) continue
     // Work sets only. Every caller asks the same question — "what did you actually lift last
     // time" — to seed the next session's rows, to size a freestyle config, and to print "Last
@@ -226,7 +228,7 @@ export function lastEntryFor(S, exId) {
     // `target` is what the session prescribed; finished workouts carry it so labels and the
     // progression engine can read a session back the way it was logged. Older workouts have
     // none — modeOf() falls back to the body part for them, which is what they were.
-    if (done.length) return { d: S.workouts[i].d, sets: done, target: en.target || null }
+    if (done.length) return { d: workouts[i].d, sets: done, target: en.target || null }
   }
   return null
 }
@@ -377,7 +379,7 @@ export function sessionSetCount(S, cfg, { useTarget = false } = {}) {
   const planned = Math.max(1, cfg.sets || 1)
   if (useTarget) return planned
   const mode = modeOf(cfg)
-  const workouts = S.workouts || []
+  const workouts = wholeWorkouts(S)
   for (let i = workouts.length - 1; i >= 0; i--) {
     if (workouts[i].excludeFromProgression === true) continue
     const en = (workouts[i].entries || []).find(e => e.id === cfg.id)

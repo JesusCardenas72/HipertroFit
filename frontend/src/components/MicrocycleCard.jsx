@@ -3,6 +3,7 @@ import { t } from '../lib/i18n.js'
 import { todayISO, mondayOf, DAYS, fmtDate } from '../lib/format.js'
 import { effectiveRoutine, nextSessionRoutine } from '../lib/history.js'
 import { sequenceDays } from '../lib/sequence-days.js'
+import { isPartial } from '../lib/workout-parts.js'
 import { cyclePosition, isExtra, cycleEndOf } from '../lib/microcycle.js'
 import { splitOf, splitLabel } from '../lib/plan-builder.js'
 import { rirGoalOf } from '../lib/mesocycle.js'
@@ -13,7 +14,7 @@ import { DeloadBadge, DeloadStatus } from './Deload.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { dayOverrideSheet, startFlow, loadStarterPlan, resumePausedWorkout, Calendar, logExtraSheet } from '../sheets.jsx'
-import { resumableOf, pausedFor, pausedOn } from '../lib/paused-workout.js'
+import { pausedList, pausedFor, pausedOn } from '../lib/paused-workout.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { glyphOf } from '../lib/glyphs.js'
 import Icon from './Icon.jsx'
@@ -70,10 +71,11 @@ export default function MicrocycleCard() {
   const planned = todayDay ? (todayDay.state === 'planned' ? routineOf(todayDay.routineId) : null) : effectiveRoutine(S, today)
   const next = planned || nextSessionRoutine(S)
   // Loose extra work logged today is not today's session — the row keeps offering it.
-  const doneToday = S.workouts.filter(w => w.d === today && !isExtra(w)).at(-1) || null
-  // A session left paused in this microcycle is what today offers first: the one of today's
-  // routine when there is one, else the last one paused (lib/paused-workout.js).
-  const pausedNow = S.active ? null : (next && pausedFor(S, next.id, today)) || resumableOf(S, today)[0] || null
+  const doneToday = S.workouts.filter(w => w.d === today && !isExtra(w) && !isPartial(w)).at(-1) || null
+  // The routine due, left paused: today resumes it. Any other paused session waits in a row of its
+  // own, so it never stands in the way of starting the next one (lib/paused-workout.js).
+  const pausedNow = S.active ? null : next && pausedFor(S, next.id)
+  const pausedRest = S.active ? [] : pausedList(S).filter(p => p !== pausedNow && p.id !== pausedNow?.id)
   // The colour of the "Today" row, as its tag says it: running or paused, done, deload, to start.
   // Green to start, not the accent: with a blue accent it would melt into the blue tiles below.
   const mainTint = S.active || pausedNow ? 'var(--orange)' : doneToday ? 'var(--green)'
@@ -111,11 +113,11 @@ export default function MicrocycleCard() {
     <div className="prog-prev week7">
       {days.map(d => {
         const r = routineOf(d.routineId)
-        const done = d.state === 'done'
+        // A session left paused on this day: two bars in place of its glyph, until it is finished.
+        const paused = (d.state !== 'done' || isPartial(d.done)) && pausedOn(S, d.iso)
+        const done = d.state === 'done' && !paused
         // A day reads as a deload when it was trained as one, or — not trained yet — when this
         // microcycle is the deload.
-        // A session left paused on this day, still resumable: two bars in place of its glyph.
-        const paused = !done && pausedOn(S, d.iso, today)
         const dl = done ? isDeloadWorkout(d.done) : meso.deload && d.state === 'planned'
         const label = done ? (d.done.name || r?.name || t('Workout done'))
           : paused ? t('{0} — paused', paused.name)
@@ -173,6 +175,16 @@ export default function MicrocycleCard() {
         : next ? <span className="tag acc">{t('Start')}</span>
         : <Icon name="plus" className="chev" />}
     </div>
+    {pausedRest.map(p => <div key={p.id} className="today-row" data-testid="paused-row" {...tappable(() => resumePausedWorkout(p.id))}>
+      <div className="row" style={{ gap: 9, minWidth: 0 }}>
+        <span className="lrow-i" style={{ background: 'var(--orange)' }}><Icon name="pause" /></span>
+        <div style={{ minWidth: 0 }}>
+          <div className="lbl2">{fmtDate(p.d, true)}</div>
+          <div className="ttl">{t('{0} — paused', p.name)}</div>
+        </div>
+      </div>
+      <span className="tag" style={{ color: 'var(--orange)', background: 'color-mix(in srgb,var(--orange) 16%,transparent)' }}>{t('Resume')}</span>
+    </div>)}
     {/* Under today's session, side by side: a session without routine (for a day off the plan)
         and the sets done outside a session, which show up in the Volume card below. With no
         session to start the freestyle tile goes and the other one takes the full row. */}

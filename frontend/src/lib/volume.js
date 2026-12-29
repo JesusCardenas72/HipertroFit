@@ -27,7 +27,8 @@ import { volumeMusclesOf, LATS, REAR_DELTS } from './muscles.js'
 import { EXIDX } from './exercises.js'
 import { rirOf } from './effort.js'
 import { isWarmupRow } from './workout-model.js'
-import { resumableOf } from './paused-workout.js'
+import { pausedList, unfiledPaused } from './paused-workout.js'
+import { isPartial } from './workout-parts.js'
 import { todayISO } from './format.js'
 
 // This project's volume threshold. Distinct from effort.js HARD_RIR (3), which labels a
@@ -247,14 +248,13 @@ export function groupVolume(workouts, pick = isEffectiveSet) {
  * how many that is, so the UI can show the block filling up rather than implying the count
  * is final.
  *
- * A session left paused in the block (lib/paused-workout.js) adds the sets already done in it:
- * they were trained, whether or not the session is ever finished. It is not a session of the
- * block yet, so `sessions` does not count it.
+ * What was done in a session left paused is in it too, filed when it was paused; until it is
+ * finished `sessions` does not count it. Only sets a paused session holds unfiled are added.
  */
-export function cycleVolume(S, today = todayISO()) {
+export function cycleVolume(S) {
   const win = cycleWorkouts(S)
   // Loose extra work adds its sets but is not a session of the block.
-  return { ...groupVolume([...win, ...resumableOf(S, today)]), sessions: win.filter(w => !isExtra(w)).length }
+  return { ...groupVolume([...win, ...unfiledPaused(S)]), sessions: win.filter(w => !isExtra(w) && !isPartial(w)).length }
 }
 
 // Credit the work sets of a paused session still to do — its plan from here on.
@@ -353,7 +353,7 @@ export function plannedAhead(S, today = todayISO()) {
   for (const g of VOLUME_GROUPS) groups[g.key] = 0
   if (workoutDaysOver(S, today)) return { groups }
   const routines = (S && S.routines) || []
-  const paused = resumableOf(S, today).filter(p => p.routineId)
+  const paused = pausedList(S).filter(p => p.routineId)
   for (const step of cycleStrip(S)) {
     if (step.state === 'done') continue
     const k = paused.findIndex(p => p.routineId === step.routineId)

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { stampSets } from '../lib/file-workout.js'
 import { api, setRemoteAuth } from '../lib/api.js'
 import { localTZ } from '../lib/format.js'
 import { registerCustom, registerMuscleEdits, registerPatternEdits } from '../lib/exercises.js'
@@ -58,7 +59,7 @@ export const DEF = {
   sessionNotice: true,
   exWeights: {}, workouts: [], active: null, customEx: [], gifSize: 'full',
   // Sessions left paused instead of finished — each one the running session as it was, plus
-  // `pausedAt`. Resumable while their microcycle runs; not counted until finished. See
+  // `pausedAt`. What was done in them is already in `workouts`. See
   // lib/paused-workout.js.
   paused: [],
   // How the active workout draws its sets: 'drum' (one at a time, full size — components/SetDrum)
@@ -109,7 +110,7 @@ export const DEF = {
   // worked out from (null = never set up), the diary, the user's own foods, and per food the last
   // amount and whether it is a favourite. The catalogue is not here: see lib/food-pack.js.
   // Recipes and saved meals are lib/recipes.js; water, ml by day, lib/food-day.js.
-  nutrition: null, foodLog: [], myFoods: [], foodPrefs: {}, recipes: [], water: {},
+  nutrition: null, foodLog: [], myFoods: [], foodPrefs: {}, recipes: [], water: {}, steps: {},
 }
 const clone = o => JSON.parse(JSON.stringify(o))
 
@@ -122,7 +123,7 @@ function loadState() {
 }
 
 export const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length ||
-  (st.foodLog || []).length || (st.myFoods || []).length || (st.recipes || []).length || Object.keys(st.water || {}).length)
+  (st.foodLog || []).length || (st.myFoods || []).length || (st.recipes || []).length || Object.keys(st.water || {}).length || Object.keys(st.steps || {}).length)
 
 // Fingerprint of the state this device last agreed on with the server (lib/sync-merge.js), per
 // account: what a pull or a rejected push merges against, so neither device's changes are lost.
@@ -379,6 +380,8 @@ export const useStore = create((set, get) => {
         })
       }
       mut(draft)
+      // Every way of ticking a set goes through here; reading an untouched `active` would copy it.
+      if ('value' in (Object.getOwnPropertyDescriptor(draft, 'active') || {})) stampSets(draft.active)
       const S = {}
       for (const k of Object.keys(draft)) {
         S[k] = Object.getOwnPropertyDescriptor(draft, k).get ? prev[k] : draft[k]

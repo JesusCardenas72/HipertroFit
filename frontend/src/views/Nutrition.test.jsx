@@ -154,6 +154,17 @@ it('a recipe takes its ingredients from the picker and is logged by the serving'
   expect(S().foodLog[1]).toMatchObject({ n: 'Paella', m: 'dinner', u: 'serv', g: 200, k: 720 })
 })
 
+it('each meal shows its macros and share of the day, and the bar goes to it', async () => {
+  await setS({ foodLog: [log('a'), log('b', { m: 'dinner', p: 21, c: 26, f: 0 })] })
+  const meal = id => document.getElementById('food-meal-' + id)
+  // Without targets, of what was eaten: 7 of 28 g of protein, 78 of 104 of carbs, all the fat.
+  expect(meal('lunch').querySelector('.food-meal-m').textContent).toBe('Protein7 g · 25%Carbs78 g · 75%Fat1 g · 100%')
+  expect(meal('breakfast').querySelector('.food-meal-m')).toBe(null)
+  meal('dinner').scrollIntoView = vi.fn()
+  await click(byText(/^Go to Dinner$/))
+  expect(meal('dinner').scrollIntoView).toHaveBeenCalled()
+})
+
 it('water goes up and down', async () => {
   await click(byText(/^500 ml$/))
   await click(byText(/^Take away 100 ml$/))
@@ -173,4 +184,13 @@ it('the target is only corrected when the user says so', async () => {
   await click(byText(/^Change it$/))
   expect(S().nutrition.learned.k).toBeGreaterThan(2600)
   expect(box()).toBe(null)
+})
+
+it('counts steps and sessions once switched on', async () => {
+  await act(async () => useStore.getState().update(s => { s.nutrition = { birthYear: 1990, heightCm: 175, activity: 'low', goal: 'keep' } }))
+  await click(byText(/^Count them$/))
+  expect(S().nutrition.burn).toBe('tracked')
+  type(box.querySelector('input[aria-label="Steps"]'), '10000')
+  expect(S().steps).toEqual({ [todayISO()]: 10000 })
+  expect(box.querySelector('[data-testid=food-move]').textContent).toMatch(/Steps: 217 kcal/)
 })

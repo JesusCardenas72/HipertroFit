@@ -17,7 +17,7 @@ export default function NutritionTrend({ S }) {
   const weeks = useMemo(() => (isOn(S, 'nutrition') ? weeklyNutrition(S, shiftDay(today, -WEEKS * 7), today) : []),
     [S.foodLog, S.modules, S.bodyweight, S.unit, today])
   const points = useMemo(() => weeks.map(w => ({ t: Date.parse(w.week + 'T12:00:00'), d: w.week, y: w[what] })), [weeks, what])
-  const T = useMemo(() => targets(S), [S.nutrition, S.bodyweight, S.unit, S.body])
+  const T = useMemo(() => targets(S), [S.nutrition, S.bodyweight, S.unit, S.body, S.steps, S.workouts])
   if (!weeks.length) return null
   const a = average(S, shiftDay(today, -WINDOW), shiftDay(today, -1))
   return <div className="card" data-testid="nutrition-trend">

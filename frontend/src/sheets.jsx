@@ -6,7 +6,8 @@ import { activeProfile, exAvailable, ALL_EQUIPMENT, ADJUSTABLE, newProfile, adju
 import { fmtDate, fmtNum, fmtVol, fmtDur, durPart, todayISO, isoOf, uid, exCount, DAYN, MONTHS_LONG } from './lib/format.js'
 import { cyclePosition, cycleEndOf, opensNextCycle } from './lib/microcycle.js'
 import { closeCycle, keepCycle, closableToday } from './lib/cycle-history.js'
-import { resumableOf, pausedFor, pauseActive, resumePaused, discardPaused } from './lib/paused-workout.js'
+import { isPartial } from './lib/workout-parts.js'
+import { pausedFor, pauseActive, resumePaused, discardPaused } from './lib/paused-workout.js'
 import FreePlanVolume from './components/FreePlanVolume.jsx'
 import PickerGaps from './components/PickerGaps.jsx'
 import { usePersistedToggle } from './lib/use-persisted-toggle.js'
@@ -50,7 +51,7 @@ import { buildSessionEntries } from './lib/session-start.js'
 import { workoutsOn, backfillStart } from './lib/backfill.js'
 import { buildExtraEntry, fileExtraEntry } from './lib/extra-log.js'
 import { removeSetFromHistory, removeEntryFromHistory, removalScope } from './lib/history-edit.js'
-import { finishWorkout, workoutCompleteSheet } from './sheets-finish.jsx'
+import { finishWorkout, workoutCompleteSheet, snapshotFor } from './sheets-finish.jsx'
 import { ProgramSheet, programSheet } from './sheets-program.jsx'
 import { copyExSheet, customExSheet, deleteCustomEx, importExercisesSheet, muscleEditSheet, renameExSheet } from './sheets-custom-exercise.jsx'
 import { importFromApp, importFromHevy } from './sheets-import.jsx'
@@ -1508,7 +1509,7 @@ export function WorkoutRow({ w, onClick }) {
   const dl = isDeloadWorkout(w)
   return <div className={'item' + (dl ? ' deload' : '')} {...tappable(onClick)}>
     <span className="lrow-i" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19, ...(dl ? { background: 'var(--deload)', color: '#fff' } : {}) }}><Icon name={glyph} /></span>
-    <div className="grow"><div className="tt">{w.name}{dl && <> <DeloadBadge pct={w.deload} /></>}</div>
+    <div className="grow"><div className="tt">{w.name}{dl && <> <DeloadBadge pct={w.deload} /></>}{isPartial(w) && <> <span className="tag">{t('Part')}</span></>}</div>
       <div className="ss">{[fmtDate(w.d, true), ...durPart(w.end - w.start), t('{0} sets', setsDone(w)), fmtVol(w.vol, st.unit)].join(' · ')}</div></div>
     {w.prs && w.prs.length > 0 && <span className="pr"><Icon name="trophy" />{w.prs.length} PR</span>}
     <Icon name="chevronRight" className="chev" />
@@ -1557,9 +1558,6 @@ function ChangeCycle({ onGo, close }) {
       {t('Microcycle #{0} is complete: {1} of {2} sessions, since {3}.', meso.number, pos.sessions, pos.len, fmtDate(pos.start))}
       {' '}{due && due >= todayISO() ? t('Its days run until {0}, rest days included.', fmtDate(due, true)) : t('All its days have passed.')}
     </div>
-    {resumableOf(st).length > 0 && <div className="small row" style={{ gap: 6, color: 'var(--orange)', marginBottom: 14 }}>
-      <Icon name="pause" />{t('Starting the next one ends this one: its paused workouts can no longer be resumed.')}
-    </div>}
     <Button variant="primary" icon="flag" onClick={() => go(s => closeCycle(s))}>{t('Start microcycle #{0}', carriedBase(st) + 1)}</Button>
     <div style={{ height: 8 }} />
     <Button icon="plus" onClick={() => go(s => keepCycle(s))}>{t('Train it in microcycle #{0}', meso.number)}</Button>
@@ -1569,12 +1567,13 @@ function ChangeCycle({ onGo, close }) {
 }
 
 /* ============================ workout lifecycle ============================ */
-export function startFlow(routineId) {
+export function startFlow(routineId, { again = false } = {}) {
   const st = S()
-  // This routine was left paused in the running microcycle: pick it up again, or start over.
-  const paused = !st.active && pausedFor(st, routineId)
+  // This routine was left paused: pick it up again, start over, or start another one beside it.
+  const paused = !again && !st.active && pausedFor(st, routineId)
   if (paused) return ui().openSheet(close => <PausedChoice p={paused} close={close}
-    onStartOver={() => { update(s => { Object.assign(s, discardPaused(s, paused.id)) }); startFlow(routineId) }} />, { kind: 'center' })
+    onAnother={() => startFlow(routineId, { again: true })}
+    onStartOver={() => { update(s => { Object.assign(s, discardPaused(s, paused.id, snapshotFor)) }); startFlow(routineId, { again: true }) }} />, { kind: 'center' })
   if (opensNextCycle(st, routineId)) {
     // A session already logged today keeps the block open today: dates cannot split a day, so
     // this one goes in it too.
@@ -1763,24 +1762,24 @@ export function freePlanSheet(onStart) {
 }
 
 /* ============================ pause and resume ============================ */
-// A session set aside instead of finished: its clock stops and it waits, unfiled, to be taken
-// up again while its microcycle runs. See lib/paused-workout.js.
+// A session set aside instead of finished: its clock stops, what was done goes to today's history
+// and the rest waits to be taken up again, any day. See lib/paused-workout.js.
 export function pauseWorkout() {
-  const patch = pauseActive(S())
+  const patch = pauseActive(S(), Date.now(), snapshotFor)
   if (!patch) return
   update(s => { Object.assign(s, patch) })
   // Paused here, resumed on the other device: the Drive sync uploads it straight away.
   useStore.getState().autoBackupNow()
   ui().stopRest()
   ui().stopWork()
-  toast(t('Workout paused — resume it any time in this microcycle'))
+  toast(t('Workout paused — what you did counts today; resume the rest any day'))
   nav('/home')
 }
 export function resumePausedWorkout(id) {
   const st = S()
   if (st.active) { toast(t('Pause or finish the current workout first.')); return }
-  const patch = resumePaused(st, id)
-  if (!patch) { toast(t('This workout can no longer be resumed.')); return }
+  const patch = resumePaused(st, id, Date.now(), todayISO(), snapshotFor)
+  if (!patch) { toast(t('This workout is no longer paused.')); return }
   update(s => { Object.assign(s, patch) })
   ui().stopRest()
   // The workout screen re-centres the set to do next, as with any resumed session.
@@ -1789,24 +1788,26 @@ export function resumePausedWorkout(id) {
 }
 export function discardPausedWorkout(p) {
   confirmSheet({
-    title: t('Discard paused workout?'), message: t('The sets you logged in this session will be lost.'),
+    title: t('Discard paused workout?'), message: t('What was left to do is dropped. What you already did stays in your history.'),
     confirmText: t('Discard'), danger: true,
-    onConfirm: () => update(s => { Object.assign(s, discardPaused(s, p.id)) }),
+    onConfirm: () => update(s => { Object.assign(s, discardPaused(s, p.id, snapshotFor)) }),
   })
 }
 const setsTotalActive = A => A.entries.reduce((n, e) => n + e.sets.length, 0)
-// Starting a routine that has a session paused: resume it where it was left, or drop it and
-// start the routine over.
-function PausedChoice({ p, close, onStartOver }) {
+// Starting a routine that has a session paused: resume it where it was left, start another and
+// leave it waiting, or drop what is left of it and start the routine over.
+function PausedChoice({ p, close, onAnother, onStartOver }) {
   return <div style={{ textAlign: 'center', padding: '4px 0' }}>
     <div style={{ fontSize: 44, display: 'flex', justifyContent: 'center', color: 'var(--orange)' }}><Icon name="pause" /></div>
     <h3 style={{ margin: '8px 0' }}>{t('{0} is paused', p.name)}</h3>
     <div className="muted" style={{ marginBottom: 18, lineHeight: 1.5 }}>
-      {t('Paused {0} with {1} of {2} sets done. Resume it where you left off, or start over — the sets logged in it will be lost.', fmtDate(p.d, true), setsDoneActive(p), setsTotalActive(p))}
+      {t('Paused {0} with {1} of {2} sets done. Those sets are already in your history, whatever you choose.', fmtDate(p.d, true), setsDoneActive(p), setsTotalActive(p))}
     </div>
     <Button variant="primary" icon="play" onClick={() => { close(); resumePausedWorkout(p.id) }}>{t('Resume workout')}</Button>
     <div style={{ height: 8 }} />
-    <Button icon="reset" onClick={() => { close(); onStartOver() }}>{t('Start over')}</Button>
+    <Button icon="plus" onClick={() => { close(); onAnother() }}>{t('Start another, keep it paused')}</Button>
+    <div style={{ height: 8 }} />
+    <Button icon="reset" onClick={() => { close(); onStartOver() }}>{t('Drop the rest and start over')}</Button>
     <div style={{ height: 8 }} />
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </div>

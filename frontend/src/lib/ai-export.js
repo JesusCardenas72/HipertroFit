@@ -22,6 +22,7 @@ import { setKindOf } from './set-kind.js'
 import { estimate1RM, REP_CAP } from './onerm.js'
 import { cycleHistory } from './cycle-history.js'
 import { addDays, strategyOf, microcycleLen, isExtra } from './microcycle.js'
+import { isPartial } from './workout-parts.js'
 import { isDeloadWorkout, DELOAD_AFTER, DELOAD_MAX, DELOAD_PCT } from './mesocycle.js'
 import { classifyExercise } from './exercise-class.js'
 import { isPerSide, isBw } from './history.js'
@@ -298,7 +299,7 @@ export function weekRows(range) {
     const t = tally(ws)
     return {
       week,
-      sessions: ws.filter(w => !isExtra(w)).length,
+      sessions: ws.filter(w => !isExtra(w) && !isPartial(w)).length,
       extra_sessions: ws.filter(isExtra).length,
       work_sets: t.sets,
       rated_pct: pctOf(t.rated, t.sets),

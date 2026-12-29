@@ -30,7 +30,7 @@ export default function TabBar({ onStart }) {
   const food = isOn(S, 'nutrition')
   const on = k => cur === k || (food && cur === 'library' && k === 'plan') || (cur === 'history' && k === 'stats') || (cur === 'settings' && k === 'home')
 
-  // Today's routine left paused in this microcycle: the button resumes it, with the pause glyph.
+  // Today's routine left paused: the button resumes it, with the pause glyph.
   const todayR = S.active ? null : effectiveRoutine(S, todayISO())
   const paused = todayR ? pausedFor(S, todayR.id) : null
   const startWorkout = () => {

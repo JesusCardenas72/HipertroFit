@@ -358,7 +358,7 @@ export default function Plan() {
   }
   // Start any routine straight from here. One session at a time: while one is running only its
   // own routine offers a way back into it (the tab bar's Resume does the same from anywhere).
-  // A routine left paused in this microcycle resumes from here, shown with the pause glyph.
+  // A routine left paused resumes from here, shown with the pause glyph.
   const startButton = r => {
     const running = S.active?.routineId === r.id
     const paused = !S.active && pausedFor(S, r.id)

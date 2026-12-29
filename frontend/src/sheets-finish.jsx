@@ -7,7 +7,7 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { EXIDX, exOr } from './lib/exercises.js'
 import { fmtNum, fmtVol, fmtDur } from './lib/format.js'
-import { bestWeightFor, workoutVolume, setsDone, setsDoneActive, supersetUnits, workSetsDone } from './lib/history.js'
+import { workoutVolume, setsDone, setsDoneActive, supersetUnits, workSetsDone } from './lib/history.js'
 import { beep } from './lib/sound.js'
 import { t, exerciseNameFor } from './lib/i18n.js'
 import { nav } from './lib/nav.js'
@@ -17,10 +17,10 @@ import BodyMap from './components/BodyMap.jsx'
 import { exerciseMuscleSnapshot, loadOfWorkouts } from './lib/muscles.js'
 import { is1RMRecord } from './lib/onerm.js'
 import { buildCompletedWorkout } from './lib/finish-workout.js'
+import { fileSession, wholeSession } from './lib/file-workout.js'
 import { routineFromSession, sessionChangedRoutine } from './lib/routine-from-session.js'
 import { sessionRestChanges, withSessionRests } from './lib/session-rest.js'
 import { restExLabel } from './lib/rest-between.js'
-import { isWarmupRow } from './lib/workout-model.js'
 import { backfillEnd, completeBackfill } from './lib/backfill.js'
 import { maybeMuscleFeedback } from './components/MuscleFeedback.jsx'
 import NextTime from './components/NextTime.jsx'
@@ -31,6 +31,8 @@ const update = (...a) => useStore.getState().update(...a)
 const ui = () => useUI.getState()
 const toast = m => ui().toast(m)
 const snd = () => S().sound
+/** The muscles of a custom exercise, kept with its sets so they outlive it. */
+export const snapshotFor = e => EXIDX[e.id]?.custom ? exerciseMuscleSnapshot(EXIDX[e.id]) : null
 
 /* Drop-set drops and rest-pause bursts are edited inline on the set row itself (Workout.jsx) —
    no sheet, no timer. A planned exercise (see the "Intensifier" config below) arrives with them
@@ -93,38 +95,34 @@ function doFinishWorkout() {
   const A = st.active
   if (!A) return
   const past = !!A.backfill
-  const prs = []
+  const now = Date.now()
   const e1prs = []
-  // A workout logged into the past cannot claim records against the history that came after
-  // it, so a backfilled session reports none and leaves the confirmed weights alone.
-  if (!past) A.entries.forEach(e => {
-    const mx = Math.max(0, ...e.sets.filter(s => s.done && !isWarmupRow(s)).map(s => s.w))
-    if (mx > 0 && mx > bestWeightFor(st, e.id)) prs.push(e.id)
+  let prs = [], w, filed = null
+  if (past) {
+    // A workout logged into the past cannot claim records against the history that came after
+    // it, so a backfilled session reports none and leaves the confirmed weights alone.
+    w = buildCompletedWorkout(A, { end: backfillEnd(A), prs, snapshotFor })
+    w.vol = workoutVolume(w)
+  } else {
+    // Each set goes to the day it was done; what was filed on pausing is there already. The
+    // summary is of the whole session.
+    filed = fileSession(st, A, { now, final: true, snapshotFor })
+    prs = filed.prs
+    w = { ...wholeSession(A, now), prs }
     // A heavier estimate without a heavier top set is its own kind of progress —
     // same weight for more reps. Reported separately so it can't be read as a load PR.
-    const rec = is1RMRecord(st, e.id, e)
-    if (rec && !prs.includes(e.id)) e1prs.push({ id: e.id, ...rec })
-  })
-  const w = buildCompletedWorkout(A, {
-    end: past ? backfillEnd(A) : Date.now(),
-    prs,
-    snapshotFor: e => EXIDX[e.id]?.custom ? exerciseMuscleSnapshot(EXIDX[e.id]) : null,
-  })
-  w.vol = workoutVolume(w)
+    filed.added.forEach(e => {
+      const rec = is1RMRecord(st, e.id, e)
+      if (rec && !prs.includes(e.id) && !e1prs.some(p => p.id === e.id)) e1prs.push({ id: e.id, ...rec })
+    })
+  }
   // Exercises added, removed, swapped, reordered, paired or re-set during the session: the
   // routine they came from is only rewritten if you say so, once the session is filed.
   const routine = A.routineId ? st.routines.find(r => r.id === A.routineId) : null
   const nextEx = routine && sessionChangedRoutine(A, routine) ? routineFromSession(A, routine) : null
   update(s => {
-    if (past) {
-      s.workouts = completeBackfill(s.workouts, A, w)
-    } else {
-      w.entries.forEach(e => {
-        const mx = Math.max(0, ...e.sets.filter(x => x.done && !isWarmupRow(x)).map(x => x.w || 0), e.topW || 0)
-        if (mx > 0) { const cur = s.exWeights[e.id]; if (!cur || mx > cur.w) s.exWeights[e.id] = { w: mx, d: w.d } }
-      })
-      s.workouts.push(w)
-    }
+    if (past) s.workouts = completeBackfill(s.workouts, A, w)
+    else { s.workouts = filed.workouts; s.exWeights = filed.exWeights }
     s.active = null
   })
   useStore.getState().autoBackupNow()

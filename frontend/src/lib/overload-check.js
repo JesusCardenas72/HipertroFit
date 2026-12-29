@@ -29,6 +29,7 @@
 // Pure and derived like the engine: nothing is stored, so changing a rating or a logged set changes
 // the next prescription at once.
 
+import { wholeWorkouts } from './workout-parts.js'
 import { nextPrescription, readSession, defaultIncrement, HEAVY_BP } from './progression.js'
 import { modeOf, repStep } from './history.js'
 import { isWarmupRow } from './workout-model.js'
@@ -100,7 +101,7 @@ const topWeight = entry => Math.max(0, ...workSets(entry).map(s => Number(s.w) |
  */
 export function lastSessions(S, cfg, n = 2) {
   const out = []
-  const ws = (S && S.workouts) || []
+  const ws = wholeWorkouts(S)
   const mode = modeOf(cfg)
   for (let i = ws.length - 1; i >= 0 && out.length < n; i--) {
     const w = ws[i]
