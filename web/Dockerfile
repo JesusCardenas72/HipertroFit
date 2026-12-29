@@ -12,6 +12,9 @@ WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm ci 2>/dev/null || npm install
 COPY frontend/ ./
+# The frontend imports the coach's pure core as ../../../api/coach/core/*.js (the repo layout).
+# In this stage /app is frontend/, so that path resolves to /api/coach/core: copy it there.
+COPY api/coach/core /api/coach/core
 RUN npm run build
 
 FROM nginx:alpine
