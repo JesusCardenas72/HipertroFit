@@ -20,6 +20,7 @@ import { proposalFor, applyProposal } from '../lib/ai-actions.js'
 import { emptyCoach } from '../lib/coach.js'
 import { isOn } from '../lib/modules.js'
 import { nutritionDigest, nutritionShared } from '../lib/nutrition-stats.js'
+import { quiet } from '../lib/food-quiet.js'
 import { confirmSheet } from '../sheets.jsx'
 
 // "Analyze with AI". Three ways out, all starting from the same digest (lib/ai-digest.js):
@@ -190,7 +191,7 @@ function AiAnalysisSheet() {
   const prompt = useMemo(() => buildPrompt(digest, { lang: getLang(), focus }), [digest, focus])
   const [range, setRange] = useState(EXPORT_DEFAULT)
   const exported = useMemo(() => buildExport(S, { weeks: range, nameOf, lang: getLang() }), [S, range])
-  const hasFood = useMemo(() => isOn(S, 'nutrition') && !!nutritionDigest(S), [S])
+  const hasFood = useMemo(() => isOn(S, 'nutrition') && !quiet(S) && !!nutritionDigest(S), [S])
   const canShare = MOBILE || typeof navigator.share === 'function'
   const findings = digest.findings.map(f => FINDING[f.type] && [...FINDING[f.type](f), f]).filter(Boolean)
   const reports = Array.isArray(S.aiReports) ? S.aiReports : []

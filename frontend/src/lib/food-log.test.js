@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addFood, copyDay, dayByMeal, dayEntries, editEntry, favFoods, foodOfEntry, lastDayWith, mealNow, ownFoods, quickAdd,
-  recentFoods, removeEntry, removeOwnFood, saveOwnFood, shareOfDay, shiftDay, startAmount, toggleFav, totals
+  addFood, copyDay, dayByMeal, dayEntries, editEntry, favFoods, foodOfEntry, lastDayWith, mealNow, ownFoods, quickAdd, recentFoods, removeEntry, removeOwnFood, saveOwnFood, shareOfDay, shiftDay, startAmount, toggleFav, totals, copyEntries, nextDayWith, saveFavQuick, dropFavQuick, favQuicks, isQuick, quickKey, isFav
 } from './food-log.js'
 import { per100, plausible, valuesFor } from './food-values.js'
 
@@ -144,5 +143,61 @@ describe('values', () => {
     expect(plausible({ k: 400, p: 60, c: 60, f: 0 })).toBe(false)     // 120 g in 100 g
     expect(plausible({ k: 100, p: 1, c: 1 })).toBe(false)
     expect(plausible({ k: -1, p: 1, c: 1, f: 1 })).toBe(false)
+  })
+})
+
+describe('one food again', () => {
+  const log = () => ({ foodLog: [
+    { id: 'a', d: '2026-12-01', t: 1, m: 'lunch', src: 'g:1', n: 'Rice', q: 100, g: 100, k: 130 },
+    { id: 'b', d: '2026-12-01', t: 2, m: 'dinner', src: 'g:2', n: 'Oats', g: 50, k: 190, grp: { id: 'G', n: 'Usual', c: 2 }, ed: true },
+    { id: 'c', d: '2026-12-01', t: 3, m: 'dinner', src: 'g:3', n: 'Milk', g: 200, k: 90, grp: { id: 'G', n: 'Usual', c: 2 } },
+    { id: 'd', d: '2026-12-04', t: 4, m: 'lunch', src: 'r:1', n: 'Stew', g: 300, k: 400, items: [{ id: 'i', k: 400 }], ed: true },
+  ] })
+  const at = { d: '2026-12-09', m: 'snack' }
+  it('goes to the day and meal asked for, as another record', () => {
+    const s = log(), before = structuredClone(s.foodLog)
+    const [e] = copyEntries(s, [s.foodLog[0]], at, 50)
+    expect(e).toMatchObject({ d: '2026-12-09', m: 'snack', n: 'Rice', k: 130, t: 50 })
+    expect(e.id).not.toBe('a')
+    expect(s.foodLog.slice(0, 4)).toEqual(before)
+    expect(copyEntries(s, [s.foodLog[0]], { d: '2026-12-09' })[0].m).toBe('lunch')
+  })
+  it('out of a saved meal it is on its own; with all of it, it is that meal once more', () => {
+    const s = log()
+    const [one] = copyEntries(s, [s.foodLog[1]], at)
+    expect('grp' in one || 'ed' in one).toBe(false)
+    const both = copyEntries(s, s.foodLog.slice(1, 3), at)
+    expect(both[0].grp).toMatchObject({ n: 'Usual', c: 2 })
+    expect(both[0].grp.id).toBe(both[1].grp.id)
+    expect(both[0].grp.id).not.toBe('G')
+  })
+  it('a recipe changed that day is copied as it was eaten', () => {
+    const s = log()
+    expect(copyEntries(s, [s.foodLog[3]], at)[0]).toMatchObject({ ed: true, items: [{ k: 400 }] })
+  })
+  it('walks the days that have something', () => {
+    expect(nextDayWith(log(), '2026-12-01', '2026-12-09')).toBe('2026-12-04')
+    expect(nextDayWith(log(), '2026-12-01', '2026-12-04')).toBe(null)
+    expect(nextDayWith({}, '2026-12-01', '2026-12-04')).toBe(null)
+  })
+})
+
+describe('a quick add as a favourite', () => {
+  it('is kept by its name, apart from the foods, and updated rather than repeated', () => {
+    const s = { foodPrefs: { 'g:1': { fav: { n: 'Rice', k: 130, por: {} } } } }
+    saveFavQuick(s, { n: ' Menu  del día ', k: 900.4, p: 40, c: 0, f: null })
+    saveFavQuick(s, { n: 'menu del día', k: 950, p: 45 })
+    expect(favQuicks(s)).toEqual([{ src: 'q:menu del día', n: 'menu del día', k: 950, p: 45 }])
+    expect(isQuick(favQuicks(s)[0])).toBe(true)
+    expect(favFoods(s).map(f => f.n)).toEqual(['Rice'])
+    expect(isFav(s, quickKey('MENU DEL DÍA'))).toBe(true)
+    dropFavQuick(s, 'Menu del día')
+    expect(favQuicks(s)).toEqual([])
+    expect(favFoods(s)).toHaveLength(1)
+  })
+  it('needs a name', () => {
+    const s = {}
+    saveFavQuick(s, { n: '  ', k: 500 })
+    expect(favQuicks(s)).toEqual([])
   })
 })

@@ -65,6 +65,12 @@ const goalOf = (S, T) => T?.goal || S.nutrition?.goal || 'keep'
 
 const PACE = { lose: [-1, -0.25], keep: [-0.25, 0.25], gain: [0.1, 0.5] }
 
+/** The protein, in g, a meal needs to count as a full serving; null without a body weight. */
+export function mealProtein(S, year) {
+  const kg = macroKg(S, year)
+  return kg ? Math.round(kg * (profileOf(S, year)?.age >= 65 ? PER_MEAL_OLD : PER_MEAL)) : null
+}
+
 /** What is worked out once and every measure reads. */
 function context(S, today) {
   const year = yearOf(today), from = shiftDay(today, -WINDOW), to = shiftDay(today, -1)
@@ -133,9 +139,8 @@ const COMPUTE = {
     return { id: 'protein', v, g: Math.round(cx.avg('p')), lo, hi, state: judge(v, lo, hi) }
   },
   meals(cx) {
-    const kg = macroKg(cx.S, cx.year)
-    if (!kg) return none('meals', 'weight')
-    const per = Math.round(kg * (cx.pr?.age >= 65 ? PER_MEAL_OLD : PER_MEAL))
+    const per = mealProtein(cx.S, cx.year)
+    if (!per) return none('meals', 'weight')
     const by = new Map()
     for (const e of cx.entries) by.set(e.d + ' ' + e.m, (by.get(e.d + ' ' + e.m) || 0) + (e.p || 0))
     const v = r1([...by.values()].filter(p => p >= per).length / cx.days.length)

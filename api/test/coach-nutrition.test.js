@@ -45,6 +45,10 @@ test('goes along only when switched on, without a single food, and not with the 
   assert.equal(build(off, opts).nutrition, undefined);
   assert.deepEqual([on, state()].map(nutritionShared), [on, state()].map(s => shareOf(s).nutrition));
   assert.equal(nutritionShared(off), false);
+  // Figures hidden in the app: an assistant is not to bring them back.
+  const hushed = { ...on, nutrition: { ...on.nutrition, quiet: true } };
+  assert.equal(build(hushed, opts).nutrition, undefined);
+  assert.equal(nutritionShared(hushed), false);
 });
 
 test('too few days, or junk, is nothing', () => {

@@ -33,7 +33,7 @@ export function tipOf(S, today = todayISO()) {
   if (by.protein === 'low' && rested('protein')) return { id: 'protein', topic: 'protein', lead: 'Your protein has been low lately' }
   if (by.meals === 'low' && by.protein === 'in' && rested('meals')) return { id: 'meals', topic: 'meals', lead: 'Your protein comes in few meals' }
   if (by.fibre === 'low' && rested('fibre')) return { id: 'fibre', topic: 'fibre', lead: 'You have been short of fibre' }
-  if (goal === 'lose' && by.weekend === 'high' && rested('weekend')) return { id: 'weekend', topic: 'weekend', lead: 'You eat more at weekends' }
+  if (!n.quiet && goal === 'lose' && by.weekend === 'high' && rested('weekend')) return { id: 'weekend', topic: 'weekend', lead: 'You eat more at weekends' }
   if (new Date(today + 'T12:00:00').getDay() === 1 && (S.bodyweight || []).length && once('monday')) return { id: 'monday', topic: 'weighing', lead: 'Monday weigh-ins tend to run high' }
   return null
 }

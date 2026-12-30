@@ -64,8 +64,9 @@ export function weeklyNutrition(S, from, today = todayISO()) {
 }
 
 /** Whether the user lets the Coach, the AI analysis and the MCP server read these averages
- *  (api/coach/core/categories.js, off until switched on). */
-export const nutritionShared = S => S?.coach?.share?.nutrition === true && isOn(S, 'nutrition')
+ *  (api/coach/core/categories.js, off until switched on). Never with the figures hidden
+ *  (lib/food-quiet.js): an assistant would answer in calories. */
+export const nutritionShared = S => S?.coach?.share?.nutrition === true && isOn(S, 'nutrition') && S.nutrition?.quiet !== true
 
 /** The last four weeks for an assistant, or null without enough days. Averages, never foods. */
 export function nutritionDigest(S, today = todayISO()) {

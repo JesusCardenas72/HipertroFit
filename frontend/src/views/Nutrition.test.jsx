@@ -308,3 +308,166 @@ it('the adjusted weight is offered only when the weight is high for the height',
   await click(buttons().filter(b => b.textContent === 'Save').pop())
   expect(S().nutrition.perKgOf).toBe('adjusted')
 })
+
+/* ---------- without figures (lib/food-quiet.js) ---------- */
+// Calories, grams of macros, percentages or g/kg. An amount eaten ("150 g") is not one.
+const FIGURES = /kcal|\d\s?%|g\/kg|\d [PCF] ·|calories a day/i
+const today1 = () => S().foodLog.filter(e => e.d === todayISO())
+
+it('without figures: meals, protein in words and the trend, and no calories anywhere', async () => {
+  await month({ quiet: true, goal: 'lose' })
+  await act(async () => useStore.setState({ S: { ...S(), foodLog: [...S().foodLog,
+    { id: 'now', d: todayISO(), m: 'lunch', src: 'g:1', n: 'Chicken', q: 200, u: 'g', g: 200, k: 330, p: 62, c: 0, f: 7 },
+    { id: 'dish', d: todayISO(), m: 'dinner', src: 'r:1', n: 'Stew', q: 300, u: 'g', g: 300, k: 400, p: 30, c: 40, f: 12,
+      items: [{ id: 'i1', src: 'g:2', n: 'Beef', q: 150, u: 'g', g: 150, k: 250, p: 28, c: 0, f: 12 }, { id: 'i2', src: 'g:3', n: 'Potato', q: 150, u: 'g', g: 150, k: 150, p: 2, c: 40, f: 0 }] }] } }))
+  const sum = document.querySelector('[data-testid=food-summary]').textContent
+  expect(sum).toMatch(/About halfway/)
+  expect(sum).toMatch(/Trend.*Slower than planned/)
+  expect(document.querySelector('.food-jump').textContent).not.toMatch(/\d/)
+  expect(byText(/Chicken/).textContent).toMatch(/200 g.*Rich in protein/)
+  await click(byText(/^Stew/))
+  expect(document.body.textContent).not.toMatch(FIGURES)
+  expect(document.querySelector('[data-testid=food-adjust]')).toBe(null)
+  expect(document.querySelector('[data-testid=food-move]')).toBe(null)
+  await click(document.querySelector('[data-testid=food-measures]'))
+  expect(document.querySelectorAll('.sheet [data-metric]')).toHaveLength(4)
+  expect(document.querySelector('.sheet').textContent).toMatch(/Below what is advised/)
+  expect(document.querySelector('.sheet').textContent).not.toMatch(FIGURES)
+})
+
+it('without figures: finding a food and its amount show none', async () => {
+  await month({ quiet: true })
+  await click(byText(/^Add to Breakfast$/))
+  await act(async () => { await new Promise(r => setTimeout(r, 50)) })
+  type(document.querySelector('.food-pick input'), 'hard-boiled egg')
+  await act(async () => { await new Promise(r => setTimeout(r, 50)) })
+  expect(document.querySelector('.food-pick').textContent).toMatch(/Rich in protein/)
+  expect(document.querySelector('.food-pick').textContent).not.toMatch(FIGURES)
+  await click([...document.querySelectorAll('.food-pick .lrow')][0])
+  expect(document.querySelector('.food-vals')).toBe(null)
+  type(document.querySelector('.food-amt input'), '2')
+  await click(buttons().filter(b => b.textContent === 'Add').pop())
+  // The record is the same as ever.
+  expect(today1()[0].k).toBeGreaterThan(100)
+})
+
+it('without figures: a meal is added by its size, and keeps its values until another is picked', async () => {
+  await month({ quiet: true })
+  await click(byText(/^Add to Lunch$/))
+  await click(byText(/^Quick add$/))
+  expect(document.querySelector('.sheet input[aria-label="Calories"]')).toBe(null)
+  type(document.querySelector('.sheet [aria-label^="What did you eat"]'), 'Paella')
+  await click(byText(/^A big one$/))
+  await click(buttons().filter(b => b.textContent === 'Add').pop())
+  const e = today1()[0]
+  expect(e).toMatchObject({ src: 'q', n: 'Paella', m: 'lunch' })
+  expect(e.k).toBeGreaterThan(900)
+  expect(e.p).toBeGreaterThan(20)
+  await act(async () => useUI.setState({ sheets: [] }))
+  await click(byText(/^Paella/))
+  await click(buttons().filter(b => b.textContent === 'Save').pop())
+  expect(today1()[0]).toMatchObject({ k: e.k, p: e.p, n: 'Paella' })
+  await click(byText(/^Paella/))
+  await click(byText(/^A light one$/))
+  await click(buttons().filter(b => b.textContent === 'Save').pop())
+  expect(today1()[0].k).toBeLessThan(e.k / 2)
+})
+
+it('without figures: switched on from the targets or the guide, and off again with everything as it was', async () => {
+  await month({ metrics: ['salt'], rate: 0.5, goal: 'lose' })
+  const before = S().nutrition
+  await click(byText(/^Nutrition targets$/))
+  await click(document.querySelector('.sheet [aria-label="Mode without figures"]'))
+  expect(document.querySelector('.sheet').textContent).not.toMatch(FIGURES)
+  expect(S().nutrition.quiet).toBe(undefined)      // not before saving
+  await click(buttons().filter(b => b.textContent === 'Save').pop())
+  expect(S().nutrition).toEqual({ ...before, quiet: true })
+  await act(async () => useUI.setState({ sheets: [] }))
+  await click(byText(/^Nutrition guide$/))
+  await click(byText(/^If counting does you no good/))
+  await click(document.querySelector('[data-testid=evidence] [aria-label="Mode without figures"]'))
+  expect(S().nutrition).toEqual(before)
+  expect(document.querySelector('.food-jump').parentElement.textContent).toMatch(/kcal/)
+})
+
+/* ---------- one food again, and quick adds as favourites ---------- */
+const past = n => shiftDay(todayISO(), -n)
+const fill = l => act(async () => useStore.setState({ S: { ...S(), foodLog: l.map(e => ({ src: 'g:1', q: 100, u: 'g', g: 100, k: 200, p: 10, c: 20, f: 5, t: 1, ...e })) } }))
+const inSheet = re => [...[...document.querySelectorAll('.sheet')].pop().querySelectorAll('button,[role=button]')].find(b => re.test(b.getAttribute('aria-label') || b.textContent))
+
+it('copies one food of another day, takes it back, and walks the days that have something', async () => {
+  await fill([{ id: 'a', d: past(1), m: 'lunch', n: 'Rice' }, { id: 'b', d: past(1), m: 'lunch', n: 'Tuna' }, { id: 'c', d: past(5), m: 'dinner', n: 'Soup' }])
+  await click(byText(/^Choose what to copy to Lunch$/))
+  await click(inSheet(/^Tuna/))
+  expect(today1()).toHaveLength(1)
+  expect(today1()[0]).toMatchObject({ n: 'Tuna', m: 'lunch', g: 100, k: 200 })
+  expect(inSheet(/^Tuna/).getAttribute('aria-pressed')).toBe('true')
+  await click(inSheet(/^Tuna/))
+  expect(today1()).toEqual([])
+  await click(inSheet(/^Previous day with food$/))
+  expect(inSheet(/^Previous day with food$/).disabled).toBe(true)
+  await click(inSheet(/^Soup/))
+  expect(today1()[0]).toMatchObject({ n: 'Soup', m: 'lunch' })
+  expect(S().foodLog).toHaveLength(4)
+})
+
+it('with foods in the meal already, another day is reached from the list of recents', async () => {
+  await fill([{ id: 'n', d: todayISO(), m: 'lunch', n: 'Bread' }, { id: 'a', d: past(3), m: 'dinner', n: 'Tuna' }])
+  await click(byText(/^Add to Lunch$/))
+  await click(byText(/^Copy from another day$/))
+  await click(inSheet(/^Tuna/))
+  expect(today1().map(e => [e.n, e.m])).toEqual([['Bread', 'lunch'], ['Tuna', 'lunch']])
+})
+
+it('a food of a past day goes to today in the amount and meal picked, leaving that day alone', async () => {
+  await fill([{ id: 'a', d: past(1), m: 'lunch', n: 'Tuna' }])
+  await click(byText(/^Previous day$/))
+  await click(byText(/^Tuna/))
+  type(document.querySelector('.food-amt input'), '150')
+  await click(inSheet(/^Dinner$/))
+  await click(inSheet(/^Copy to today$/))
+  expect(today1()).toHaveLength(1)
+  expect(today1()[0]).toMatchObject({ m: 'dinner', g: 150, k: 300 })
+  expect(S().foodLog[0]).toMatchObject({ id: 'a', d: past(1), g: 100, k: 200 })
+})
+
+it('a saved meal of a past day is copied whole', async () => {
+  const grp = { id: 'G', n: 'Usual', c: 2 }
+  await fill([{ id: 'a', d: past(1), m: 'lunch', n: 'Rice', grp }, { id: 'b', d: past(1), m: 'lunch', n: 'Tuna', grp }])
+  await click(byText(/^Previous day$/))
+  await click(byText(/^Usual/))
+  await click(byText(/^Portion and meal$/))
+  await click(inSheet(/^Copy to today$/))
+  expect(today1()).toHaveLength(2)
+  expect(today1()[0].grp.id).toBe(today1()[1].grp.id)
+  expect(today1()[0].grp.id).not.toBe('G')
+  expect(S().foodLog.filter(e => e.grp.id === 'G')).toHaveLength(2)
+})
+
+it('a quick add is starred by its name, found again, and dropped without logging it', async () => {
+  const f = l => document.querySelector(`.sheet input[aria-label="${l}"]`)
+  await click(byText(/^Add to Lunch$/))
+  await click(byText(/^Quick add$/))
+  await click(inSheet(/^Add to favourites$/))
+  expect(Object.keys(S().foodPrefs)).toEqual([])          // nameless: there is nothing to find it by
+  type(document.querySelector('.sheet input[placeholder="Name (optional)"]'), 'Set menu')
+  type(f('Calories'), '800')
+  await click(inSheet(/^Add to favourites$/))
+  type(f('Protein'), '40')                                // still being filled in
+  await click(inSheet(/^Add$/))
+  expect(S().foodPrefs['q:set menu'].fav).toEqual({ n: 'Set menu', k: 800, p: 40 })
+  await act(async () => { await new Promise(r => setTimeout(r, 400)) })
+  await click(byText(/^Favourites$/))
+  expect(inSheet(/^Set menu/).textContent).toMatch(/800kcal/)
+  await click(inSheet(/^Set menu/))
+  await click(inSheet(/^Add$/))
+  expect(today1()).toHaveLength(2)
+  expect(today1()[1]).toMatchObject({ src: 'q', n: 'Set menu', k: 800, p: 40, m: 'lunch' })
+  await act(async () => { await new Promise(r => setTimeout(r, 400)) })
+  type(document.querySelector('.food-pick input'), 'set me')
+  await act(async () => { await new Promise(r => setTimeout(r, 50)) })
+  await click(inSheet(/^Set menu/))
+  await click(inSheet(/^Remove from favourites$/))
+  expect(S().foodPrefs).toEqual({})
+  expect(today1()).toHaveLength(2)
+})

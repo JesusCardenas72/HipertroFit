@@ -8,6 +8,7 @@ import { dateLocale, t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { isOn } from '../lib/modules.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
+import { QUIET_METRICS, quiet } from '../lib/food-quiet.js'
 import { METRICS, chosenMetrics, metricsOf, phaseReading } from '../lib/nutrition-metrics.js'
 
 // How eating is going, measure by measure (lib/nutrition-metrics.js): the whole list in Stats and
@@ -73,15 +74,28 @@ function rangeOf(m) {
   return m.hi != null ? t('Reference: {0} or less', f(m.hi)) : null
 }
 
-function MetricRow({ m }) {
+// Without figures (lib/food-quiet.js) a measure is told in words alone.
+const WORDS = {
+  pace: { lose: 'Your weight is going down at a good pace.', keep: 'Your weight holds steady.', gain: 'Your weight is going up at a good pace.' },
+  protein: 'You are getting enough protein.', meals: 'Your protein is well spread over the day.', fibre: 'You are getting enough fibre.',
+}
+const FEW = { days: 'It takes a week of diary.', weight: WHY.weight, profile: WHY.profile, label: WHY.label }
+/** A measure in a sentence, or null for one that only a figure tells. */
+export function wordsOf(m) {
+  if (m.state === 'none') return t(FEW[m.why] || 'Not enough data')
+  if (m.state === 'in') { const w = WORDS[m.id]; return w ? t(w[m.goal] || w) : null }
+  return m.id === 'meals' ? t('Few of your meals bring enough protein.') : noteOf(m, m.goal)
+}
+
+function MetricRow({ m, hush }) {
   const [name, unit] = LOOK[m.id], { goal } = m
   const v = m.v == null ? '—' : (m.least ? '≥ ' : '') + t(unit, SIGNED.includes(m.id) ? signed(m.v) : fmt2(m.v))
-  const range = m.state === 'none' ? null : rangeOf(m), note = noteOf(m, goal)
+  const range = hush || m.state === 'none' ? null : rangeOf(m), note = hush ? wordsOf(m) : noteOf(m, goal)
   return <div className="lrow tap nm" data-metric={m.id} data-state={m.state} {...tappable(() => openEvidence(topicOf(m, goal)))}>
     <span className={'nm-dot ' + m.state} role="img" aria-label={t(STATE[m.state])}>
       {m.state === 'in' ? <Icon name="check" /> : m.state === 'low' ? <Icon name="arrowDown" /> : m.state === 'high' ? <Icon name="arrowUp" /> : <Icon name="minus" />}</span>
     <span className="lrow-m">
-      <span className="nm-h"><span>{t(name)}</span><b>{v}</b></span>
+      <span className="nm-h"><span>{t(name)}</span>{!hush && <b>{v}</b>}</span>
       {range && <span className="lrow-s">{range}{m.margin != null && ' · ' + t('margin ±{0}', fmt2(m.margin))}</span>}
       {note && <span className="lrow-s nm-note">{note}</span>}
     </span>
@@ -99,11 +113,11 @@ const PHASE = {
   steadyUp: 'Your weight holds and your strength goes up: a sign of progress at maintenance.',
   steady: 'Weight and strength hold steady.',
 }
-function Phase({ p }) {
+function Phase({ p, hush }) {
   return <div className="nm-phase" data-testid="phase" {...tappable(() => openEvidence('phase'))}>
     <div className="small dim">{t('Your last 8 weeks')}</div>
     <div>{t(PHASE[p.key])}</div>
-    <div className="small muted">{[t('weight {0} % a week', signed(p.weight)), p.waist != null && t('waist {0} cm', signed(p.waist)), t('strength {0} %', signed(p.strength))].filter(Boolean).join(' · ').replace(/ %/g, '\u00a0%')}</div>
+    {!hush && <div className="small muted">{[t('weight {0} % a week', signed(p.weight)), p.waist != null && t('waist {0} cm', signed(p.waist)), t('strength {0} %', signed(p.strength))].filter(Boolean).join(' · ').replace(/ %/g, '\u00a0%')}</div>}
   </div>
 }
 
@@ -122,21 +136,21 @@ const openPick = () => useUI.getState().openSheet(() => <PickSheet />)
 
 // What the measures are worked out from: a set ticked in the workout screen is not in it.
 const deps = S => [S.foodLog, S.bodyweight, S.nutrition, S.measures, S.workouts, S.steps, S.unit, S.body, S.program, S.meso, S.week, S.dayPlan, S.routines]
-const useMetrics = S => useMemo(() => metricsOf(S), deps(S))
+const useMetrics = S => useMemo(() => metricsOf(S, undefined, quiet(S) ? QUIET_METRICS : undefined), deps(S))
 
 function List({ S }) {
-  const l = useMetrics(S), phase = useMemo(() => phaseReading(S), [S.bodyweight, S.measures, S.workouts, S.unit])
+  const l = useMetrics(S), hush = quiet(S), phase = useMemo(() => phaseReading(S), [S.bodyweight, S.measures, S.workouts, S.unit])
   return <>
-    {phase && <Phase p={phase} />}
-    {l.length ? <div className="nm-list">{l.map(m => <MetricRow key={m.id} m={m} />)}</div> : <p className="muted">{t('No measure picked.')}</p>}
-    <p className="small dim" style={{ margin: '8px 0' }}>{t('Averages of your full days of the last 4 weeks. Tap a measure to see where its reference comes from.')}</p>
-    <Button size="sm" icon="list" onClick={openPick}>{t('Choose measures')}</Button>
+    {phase && <Phase p={phase} hush={hush} />}
+    {l.length ? <div className="nm-list">{l.map(m => <MetricRow key={m.id} m={m} hush={hush} />)}</div> : <p className="muted">{t('No measure picked.')}</p>}
+    <p className="small dim" style={{ margin: '8px 0' }}>{hush ? t('From your full days of the last 4 weeks. Tapping one opens the science behind it, which does have figures.') : t('Averages of your full days of the last 4 weeks. Tap a measure to see where its reference comes from.')}</p>
+    {!hush && <Button size="sm" icon="list" onClick={openPick}>{t('Choose measures')}</Button>}
   </>
 }
 
 function MetricsSheet() {
   const S = useStore(s => s.S)
-  return <><h3>{t('Your measures')}</h3><List S={S} /></>
+  return <><h3>{quiet(S) ? t('How you are doing') : t('Your measures')}</h3><List S={S} /></>
 }
 export const openMetrics = () => useUI.getState().openSheet(() => <MetricsSheet />)
 
@@ -152,10 +166,10 @@ export default function NutritionMetrics({ S }) {
 /** The diary's line: how many are in range, and the way into all of them. */
 export function MetricsLine({ S }) {
   const l = useMetrics(S)
-  const judged = l.filter(m => ['in', 'low', 'high'].includes(m.state))
+  const judged = l.filter(m => ['in', 'low', 'high'].includes(m.state)), hush = quiet(S)
   return <section className="card nm-line" data-testid="food-measures" {...tappable(openMetrics)}>
-    <span className="grow"><b>{t('Your measures')}</b>
-      <span className="small muted">{judged.length ? t('{0} of {1} within the reference', judged.filter(m => m.state === 'in').length, judged.length) : t('Not enough data')}</span></span>
+    <span className="grow"><b>{hush ? t('How you are doing') : t('Your measures')}</b>
+      <span className="small muted">{hush ? t('Your last weeks, in words') : judged.length ? t('{0} of {1} within the reference', judged.filter(m => m.state === 'in').length, judged.length) : t('Not enough data')}</span></span>
     <Icon name="chevronRight" className="lrow-c" />
   </section>
 }

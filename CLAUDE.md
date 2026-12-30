@@ -134,6 +134,12 @@ Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exerci
 - `lib/evidence.js` + `components/Evidence.jsx`: the science as topics with their sources (`REFS`), opened by
   `<Why topic="…" />` or the guide. A test pins that every text has its Spanish and every source is used.
   `lib/nutrition-tips.js`: at most one tip in the diary. The study behind it: `docs/ESTUDIO_NUTRICION.md`.
+- Copying (`copyEntries` in `lib/food-log.js`) always makes new records, and one food out of a saved meal
+  loses its `grp`. A quick add starred lives in `S.foodPrefs['q:<name>']` with its **totals**, not per
+  100 g: `favQuicks`, never `favFoods`.
+- `lib/food-quiet.js`: the mode without figures (`S.nutrition.quiet`). Records keep their values; every
+  screen that prints kcal, macro grams, % or g/kg must check `quiet(S)` / `useQuiet()` and say it in words
+  or not at all. No proposals of expenditure, and assistants get no averages, while it is on.
 - `lib/nutrition-math.js`: targets (`macroKg`: protein and fat per kg of adjusted weight when
   `S.nutrition.perKgOf === 'adjusted'`). Never a deficit under 18 or with a BMI below 18.5.
 - Carbs are **without fibre** everywhere. Food-only changes reach Drive at most once an hour

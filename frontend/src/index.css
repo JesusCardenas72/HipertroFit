@@ -2781,6 +2781,14 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .food-undo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 12px;border-top:1px solid var(--sep)}
 .food-cx-a .btn{flex:1 1 auto}
 .food-cx-a{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--sep)}
+.food-tick{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:var(--green);background:var(--surface-3)}
+.food-tick.on{color:#fff;background:var(--green)}
+.food-pr{flex:none;padding:2px 9px;border-radius:99px;font-size:calc(12px * var(--fs));font-weight:600;color:var(--blue);
+  background:color-mix(in srgb,var(--blue) 14%,transparent)}
+.food-bar.big{height:10px;border-radius:5px;margin-top:10px}
+.food-bar.big i{border-radius:5px}
+/* nothing chosen yet: an estimate being changed does not say what size it was */
+.food-unset .seg-sel{opacity:0}
 .food-tip{display:flex;gap:12px;align-items:flex-start}
 .food-tip>.icn{flex:none;color:var(--yellow);font-size:calc(22px * var(--fs))}
 /* the measures (components/NutritionMetrics.jsx) and the science behind them (Evidence.jsx) */

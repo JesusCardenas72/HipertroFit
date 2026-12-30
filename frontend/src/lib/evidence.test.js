@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import es from '../locales/es.js'
 import { GUIDE, KINDS, LEVELS, REFS, TOPICS, refUrl } from './evidence.js'
 
-const files = import.meta.glob(['../components/{Evidence,NutritionMetrics}.jsx', '../views/Nutrition.jsx', '../sheets-food.jsx', './nutrition-tips.js'], { query: '?raw', import: 'default', eager: true })
+const files = import.meta.glob(['../components/{Evidence,NutritionMetrics,FoodParts,StalledCard}.jsx', '../views/Nutrition.jsx', '../sheets-food.jsx', './nutrition-tips.js'], { query: '?raw', import: 'default', eager: true })
 
 it('every topic has its texts, a level and real sources', () => {
   for (const [id, x] of Object.entries(TOPICS)) {
@@ -31,6 +31,9 @@ it('all of it is in Spanish', () => {
     ...Object.values(KINDS), ...GUIDE.map(g => g[0])]
   for (const [path, src] of Object.entries(files)) {
     for (const m of src.matchAll(/\bt\('((?:[^'\\]|\\.)+)'/g)) all.push(m[1].replace(/\\u2019/g, '’').replace(/\\'/g, "'"))
+    if (/views/.test(path)) for (const m of src.matchAll(/(?:none|start|half|near|done): '([^']+)'/g)) all.push(m[1])
+    if (/Evidence/.test(path)) for (const m of src.matchAll(/QUIET_SAYS = '([^']+)'/g)) all.push(m[1])
+    if (/sheets/.test(path)) for (const m of src.matchAll(/SIZE_NAME = \{ small: '([\w ]+)', normal: '([\w ]+)', large: '([\w ]+)'/g)) all.push(m[1], m[2], m[3])
     if (/NutritionMetrics/.test(path)) for (const m of src.matchAll(/'([A-Z][^'\n]* [^'\n]*)'/g)) all.push(m[1])
     if (/tips/.test(path)) for (const m of src.matchAll(/lead: '([^']+)'/g)) all.push(m[1])
   }

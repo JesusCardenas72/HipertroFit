@@ -10,7 +10,7 @@ import { tappable } from '../lib/use-sheet-keyboard.js'
 import { portionLabel } from '../lib/food-portions.js'
 import { totals } from '../lib/food-log.js'
 import { addPart, addToGroup, edited, nextAmount, partsOf, removeGroup, replaceEntry, replacePart, takeOut, withAmount } from '../lib/food-parts.js'
-import { amountText, macroLine, openEntry, openFoodPicker, openGroup, openPart, openSaveDish, openSaveMeal } from '../sheets-food.jsx'
+import { ProteinTag, amountText, macroLine, useQuiet, openEntry, openFoodPicker, openGroup, openPart, openSaveDish, openSaveMeal } from '../sheets-food.jsx'
 
 // A recipe or a saved meal in the diary: one row that opens to show what it is made of, where every
 // food can be changed on the spot (lib/food-parts.js). Only that day's record changes.
@@ -30,16 +30,17 @@ function EnergyBar({ v, of }) {
 
 /** A food of the diary on its own: tap to change it. */
 export function FoodRow({ e }) {
+  const hush = useQuiet()
   return <div className="food-e" {...tappable(() => openEntry(e))}>
     <span className="grow"><span className="food-n">{e.n || t('Quick add')}</span>
       <span className="small muted">{[e.b, amountText(e)].filter(Boolean).join(' · ')}</span></span>
-    <span className="food-k"><b>{fmtNum(Math.round(e.k))}</b><span className="dim small">{macroLine(e)}</span></span>
+    {hush ? <ProteinTag v={e} g={e.g} /> : <span className="food-k"><b>{fmtNum(Math.round(e.k))}</b><span className="dim small">{macroLine(e)}</span></span>}
   </div>
 }
 
 // One food inside: name and what it brings, and its amount to change without leaving the row.
 function Part({ item, whole, onChange, onOpen, onSwap, onRemove }) {
-  const name = item.n || t('Quick add')
+  const name = item.n || t('Quick add'), hush = useQuiet()
   // What the food was before this run of changes, for as long as nothing else has touched it.
   const run = useRef(null)
   const [blank, setBlank] = useState(false)   // the field emptied to type another number
@@ -56,11 +57,11 @@ function Part({ item, whole, onChange, onOpen, onSwap, onRemove }) {
   const share = whole > 0 ? Math.round(item.k / whole * 100) : null
   return <li className="food-part">
     <div className="food-part-h" {...tappable(onOpen)}>
-      <span className="grow"><span className="food-n">{name}</span><span className="small muted">{macroLine(item)}</span></span>
-      <span className="food-k"><span><b>{fmtNum(Math.round(item.k))}</b><span className="dim small"> kcal</span></span>
-        {share != null && <span className="dim small">{share} %</span>}</span>
+      <span className="grow"><span className="food-n">{name}</span>{!hush && <span className="small muted">{macroLine(item)}</span>}</span>
+      {hush ? <ProteinTag v={item} g={item.g} /> : <span className="food-k"><span><b>{fmtNum(Math.round(item.k))}</b><span className="dim small"> kcal</span></span>
+        {share != null && <span className="dim small">{share} %</span>}</span>}
     </div>
-    <EnergyBar v={item} of={whole} />
+    {!hush && <EnergyBar v={item} of={whole} />}
     <div className="food-part-a" role="group" aria-label={name}>
       {item.q > 0 ? <span className="food-part-q" onBlur={() => setBlank(false)}>
         <Stepper value={blank ? 0 : shown} ladder={(q, dir) => nextAmount(q, item.u, dir)} onChange={amount} />
@@ -73,16 +74,16 @@ function Part({ item, whole, onChange, onOpen, onSwap, onRemove }) {
 }
 
 // The row and what unfolds under it, for a dish (`e`) and for a saved meal (`grp`, `entries`).
-function Unfold({ id, name, sub, sum, changed, count, children }) {
-  const open = useUI(s => !!s.foodOpen[id])
+function Unfold({ id, name, sub, sum, weight, changed, count, children }) {
+  const open = useUI(s => !!s.foodOpen[id]), hush = useQuiet()
   const toggle = () => useUI.getState().openFood(id, !open)
   return <div className={'food-cx' + (open ? ' open' : '')}>
     <div className="food-e" aria-expanded={open} aria-controls={'food-in-' + id} {...tappable(toggle)}>
       <span className="food-cx-i" aria-hidden="true"><Icon name="chevronDown" /></span>
       <span className="grow"><span className="food-n">{name}{changed && <span className="food-ed">{t('Changed')}</span>}</span>
         <span className="small muted">{[t(count === 1 ? '{0} food' : '{0} foods', count), sub].filter(Boolean).join(' · ')}</span>
-        <EnergyBar v={sum} /><span className="small muted">{macroLine(sum)}</span></span>
-      <span className="food-k"><b>{fmtNum(Math.round(sum.k))}</b><span className="dim small">kcal</span></span>
+        {!hush && <><EnergyBar v={sum} /><span className="small muted">{macroLine(sum)}</span></>}</span>
+      {hush ? <ProteinTag v={sum} g={weight} /> : <span className="food-k"><b>{fmtNum(Math.round(sum.k))}</b><span className="dim small">kcal</span></span>}
     </div>
     <div className="food-cx-w" id={'food-in-' + id} inert={!open}><div>{children}</div></div>
   </div>
@@ -124,7 +125,7 @@ export function DishRow({ e }) {
   if (!parts) return <FoodRow e={e} />
   const put = (id, item) => { undo.clear(); update(s => replacePart(s, e.id, id, item)) }
   const take = i => parts.length > 1 ? undo.take(e, i) : lastOne(e.n, () => undo.take(e, i))
-  return <Unfold id={e.id} name={e.n} sub={amountText(e)} sum={e} changed={edited(e)} count={parts.length}>
+  return <Unfold id={e.id} name={e.n} sub={amountText(e)} sum={e} weight={e.g} changed={edited(e)} count={parts.length}>
     <ul className="food-parts">{parts.map(i => <Part key={i.id} item={i} whole={e.k} onChange={n => put(i.id, n)}
       onOpen={() => openPart(i, { onItem: n => put(i.id, n), onRemove: () => take(i) })}
       onSwap={() => swap(i, n => put(i.id, n))} onRemove={() => take(i)} />)}</ul>
@@ -141,7 +142,7 @@ export function GroupRow({ grp, entries }) {
   const sum = totals(entries)
   const put = (id, item) => { undo.clear(); update(s => replaceEntry(s, id, item)) }
   const take = e => entries.length > 1 ? undo.take(null, e) : lastOne(grp.n, () => update(s => removeGroup(s, grp.id)))
-  return <Unfold id={grp.id} name={grp.n} sum={sum} changed={edited(null, entries)} count={entries.length}>
+  return <Unfold id={grp.id} name={grp.n} sum={sum} weight={entries.reduce((a, e) => a + (e.g || 0), 0)} changed={edited(null, entries)} count={entries.length}>
     <ul className="food-parts">{entries.map(e => <Part key={e.id} item={e} whole={sum.k} onChange={n => put(e.id, n)}
       onOpen={() => openEntry(e)} onSwap={() => swap(e, n => put(e.id, n))} onRemove={() => take(e)} />)}</ul>
     {undo.note}

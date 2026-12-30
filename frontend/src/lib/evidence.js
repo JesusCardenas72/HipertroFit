@@ -260,7 +260,7 @@ export const TOPICS = {
       'Among people with an eating disorder who used a calorie app, 73 % felt that it had contributed to it. In women at low risk, one month of counting changed nothing. The effect depends a lot on each person.',
       'Warning signs: guilt when eating, avoiding meals with others, making up for what you ate, losing your period, constant tiredness or cold. If you recognise some, talk to a health professional.',
     ],
-    app: 'There are no streaks or scolding, and you can switch the whole module off in Settings.' },
+    app: 'There are no streaks or scolding. The mode without figures hides the calories, and you can switch the whole module off in Settings.' },
 }
 
 /** The guide's sections, in order. Every topic is in one. */

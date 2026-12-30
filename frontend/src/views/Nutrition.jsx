@@ -14,10 +14,12 @@ import { acceptProposal, declineProposal, proposal } from '../lib/expenditure.js
 import { mealRows } from '../lib/food-parts.js'
 import { DishRow, GroupRow } from '../components/FoodParts.jsx'
 import { Why, openEvidence, openGuide } from '../components/Evidence.jsx'
-import { MetricsLine } from '../components/NutritionMetrics.jsx'
+import { MetricsLine, wordsOf } from '../components/NutritionMetrics.jsx'
 import { closeTip, tipOf } from '../lib/nutrition-tips.js'
 import { TOPICS } from '../lib/evidence.js'
-import { ActionBtn, EXTRA_NAME, noteText, openFoodPicker, openGoals, openSaveMeal, openScanner } from '../sheets-food.jsx'
+import { mealHasProtein, proteinState, quiet } from '../lib/food-quiet.js'
+import { metricsOf } from '../lib/nutrition-metrics.js'
+import { ActionBtn, EXTRA_NAME, noteText, openCopy, openFoodPicker, openGoals, openSaveMeal, openScanner } from '../sheets-food.jsx'
 
 // The food diary: one day at a time — what is left of the day's targets, and each meal's foods.
 
@@ -64,6 +66,23 @@ function Summary({ T, list, sum }) {
   </div>
 }
 
+const PROTEIN_SAY = {
+  none: 'Nothing logged yet', start: 'Getting started', half: 'About halfway', near: 'Almost there', done: 'Enough for the day',
+}
+const PROTEIN_WAS = { none: 'Nothing logged', start: 'Little protein', half: 'Some protein', near: 'Almost enough', done: 'Enough protein' }
+
+// The day without figures (lib/food-quiet.js): how the protein is going, and where the weight is.
+function QuietSummary({ S, T, sum, today }) {
+  const pace = useMemo(() => metricsOf(S, undefined, ['pace'])[0], [S.bodyweight, S.nutrition, S.unit, S.body])
+  const st = proteinState(sum.p, T?.p)
+  return <div className="card halo" data-testid="food-summary">
+    <div className="row between"><b>{t('Protein')} <Why topic="protein" /></b>{st && <span>{t((today ? PROTEIN_SAY : PROTEIN_WAS)[st])}</span>}</div>
+    {st ? <div className="food-bar big" aria-hidden="true"><i style={{ width: Math.min(100, sum.p / T.p * 100) + '%', background: 'var(--blue)' }} /></div>
+      : <Button variant="tinted" icon="target" onClick={openGoals} style={{ marginTop: 12 }}>{t('Fill in your details')}</Button>}
+    {today && <div style={{ marginTop: 14 }}><b>{t('Trend')} <Why topic="weighing" /></b><div className="small muted">{wordsOf(pace)}</div></div>}
+  </div>
+}
+
 // The proposal to correct the expenditure with the user's own data: asked, never applied alone.
 function Adjust({ S, p }) {
   const update = useStore(s => s.update)
@@ -87,11 +106,13 @@ function Tip({ S }) {
   const update = useStore(s => s.update)
   const tip = useMemo(() => tipOf(S), [S.foodLog, S.bodyweight, S.nutrition, S.meso, S.program, S.steps])
   if (!tip) return null
+  // Without figures, a summary that has some is left for whoever opens it.
+  const short = t(TOPICS[tip.topic].short), hush = quiet(S)
   return <section className="card food-tip" data-testid="food-tip">
     <Icon name="lightbulb" />
     <div className="grow">
       <b>{t(tip.lead)}</b>
-      <div className="small muted">{t(TOPICS[tip.topic].short)}</div>
+      {!(hush && /\d/.test(short)) && <div className="small muted">{short}</div>}
       <div className="row" style={{ gap: 8, marginTop: 8 }}>
         <Button size="sm" onClick={() => openEvidence(tip.topic)}>{t('Read more')}</Button>
         <Button size="sm" variant="ghost" onClick={() => update(s => closeTip(s, tip.id))}>{t('Got it')}</Button>
@@ -103,12 +124,13 @@ function Tip({ S }) {
 // Steps typed by hand and the day's weight sessions, when they are counted apart.
 function Movement({ S, d }) {
   const update = useStore(s => s.update)
-  const on = tracked(S), pr = profileOf(S)
+  const on = tracked(S), pr = profileOf(S), hush = quiet(S)
   const enable = () => {
     if (!pr) return openGoals()
     // What was learned with an activity level does not carry over.
     update(s => { const { learned: _, ...n } = s.nutrition || {}; s.nutrition = { ...n, burn: 'tracked' } })
   }
+  if (!on && hush) return null   // all it offers is calories
   if (!on) return <section className="card halo food-blue" data-testid="food-move">
     <h2 style={{ marginTop: 0 }}>{t('Steps and training')} <Why topic="steps" /></h2>
     <p className="small muted" style={{ margin: '0 0 12px' }}>{t('Add each day\u2019s steps and weight sessions to your calories, instead of a fixed activity level.')}</p>
@@ -119,14 +141,14 @@ function Movement({ S, d }) {
   return <section className="card halo food-blue" data-testid="food-move">
     <div className="row between" style={{ flexWrap: 'nowrap' }}>
       <h2 style={{ margin: 0 }}>{t('Steps and training')} <Why topic="steps" /></h2>
-      {a && <span className="small"><b>+{fmtNum(a.k)}</b><span className="dim"> kcal</span></span>}
+      {a && !hush && <span className="small"><b>+{fmtNum(a.k)}</b><span className="dim"> kcal</span></span>}
     </div>
     <div className="row between" style={{ flexWrap: 'nowrap', gap: 10, marginTop: 10 }}>
       <span>{t('Steps')}</span>
       <NumField key={d} nullable decimal={false} className="timef" style={{ width: 110, textAlign: 'right' }} aria-label={t('Steps')}
         value={stepsOf(S, d)} placeholder={String(usual ?? 0)} onChange={v => update(s => setSteps(s, d, v))} />
     </div>
-    {a ? <div className="small muted" style={{ marginTop: 10 }}>
+    {hush ? null : a ? <div className="small muted" style={{ marginTop: 10 }}>
       <div>{a.assumed ? t('Steps (your usual {0}): {1} kcal', fmtNum(a.steps), fmtNum(a.stepsKcal)) : t('Steps: {0} kcal', fmtNum(a.stepsKcal))}</div>
       <div>{a.min ? t('Weights, {0} min: {1} kcal', a.min, fmtNum(a.liftKcal)) : t('No weight session logged this day.')}</div>
       {S.nutrition.kcalOverride > 0 && <div style={{ color: 'var(--orange)' }}>{t('Your calories are set by hand, so this is not added.')}</div>}
@@ -156,14 +178,14 @@ function Water({ S, d }) {
 const mealAnchor = m => 'food-meal-' + m.id
 
 // The day's meals, pinned while the diary scrolls: a tap goes to that meal.
-function MealBar({ meals }) {
+function MealBar({ meals, hush }) {
   const go = m => document.getElementById(mealAnchor(m))?.scrollIntoView?.({
     block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
   })
   return <nav className="food-jump" aria-label={t('Meals')}>
     <div className="chips">
       {meals.map(({ meal, entries }) => <button key={meal.id} className="chip nocap" aria-label={t('Go to {0}', mealName(meal, t))} onClick={() => go(meal)}>
-        <b>{mealName(meal, t)}</b><span>{entries.length ? fmtNum(totals(entries).k) + ' kcal' : '–'}</span></button>)}
+        <b>{mealName(meal, t)}</b><span>{!entries.length ? '–' : hush ? <Icon name="check" /> : fmtNum(totals(entries).k) + ' kcal'}</span></button>)}
     </div>
   </nav>
 }
@@ -172,7 +194,7 @@ const MEAL_MACROS = [['p', 'Protein', 'var(--blue)'], ['c', 'Carbs', 'var(--oran
 
 function Meal({ S, d, meal, entries, T, day }) {
   const update = useStore(s => s.update)
-  const sum = totals(entries)
+  const sum = totals(entries), hush = quiet(S)
   const share = shareOfDay(sum, T || day)
   const from = !entries.length && !meal.gone ? lastDayWith(S, d, meal.id) : null
   const copy = () => {
@@ -186,20 +208,24 @@ function Meal({ S, d, meal, entries, T, day }) {
       <div className="row between" style={{ flexWrap: 'nowrap' }}>
         <h2 style={{ margin: 0 }}>{mealName(meal, t)}</h2>
         <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
-          {(entries.length > 0 || (meal.pct > 0 && T)) && <span className="muted small">{fmtNum(sum.k)}{meal.pct > 0 && T ? ' / ' + fmtNum(Math.round(T.k * meal.pct / 100)) : ''} kcal</span>}
+          {hush ? entries.length > 0 && mealHasProtein(S, sum) && <span className="food-pr">{t('Good protein')}</span>
+            : (entries.length > 0 || (meal.pct > 0 && T)) && <span className="muted small">{fmtNum(sum.k)}{meal.pct > 0 && T ? ' / ' + fmtNum(Math.round(T.k * meal.pct / 100)) : ''} kcal</span>}
           {!meal.gone && <button className="iconbtn" aria-label={t('Add to {0}', mealName(meal, t))} onClick={() => openFoodPicker({ d, meal: meal.id })}><Icon name="plus" /></button>}
         </div>
       </div>
       {/* Grams, and how much of the day's target (or, without targets, of what was eaten) they are. */}
-      {entries.length > 0 && <div className="food-meal-m">
+      {!hush && entries.length > 0 && <div className="food-meal-m">
         {MEAL_MACROS.map(([k, n, color]) => <div key={k}><span style={{ color }}>{t(n)}</span>
           <div><b>{fmtNum(sum[k])} g</b>{share[k] != null && <span className="muted"> · {share[k]}%</span>}</div></div>)}
       </div>}
     </div>
     {mealRows(entries).map(r => r.grp ? <GroupRow key={r.grp.id} grp={r.grp} entries={r.entries} /> : <DishRow key={r.e.id} e={r.e} />)}
     {entries.length > 1 && <Button size="sm" variant="ghost" icon="folder" onClick={() => openSaveMeal(entries)}>{t('Save to repeat it')}</Button>}
-    {from && <Button size="sm" variant="ghost" icon="copy" onClick={copy}>
-      {from === shiftDay(d, -1) ? t("Copy yesterday's") : t('Copy from {0}', fmtDate(from, true))}</Button>}
+    {from && <div className="row" style={{ gap: 4 }}>
+      <Button size="sm" variant="ghost" icon="copy" onClick={copy}>
+        {from === shiftDay(d, -1) ? t("Copy yesterday's") : t('Copy from {0}', fmtDate(from, true))}</Button>
+      <Button size="sm" variant="ghost" icon="list" aria-label={t('Choose what to copy to {0}', mealName(meal, t))} onClick={() => openCopy({ d, meal: meal.id, from })}>{t('Choose')}</Button>
+    </div>}
   </section>
 }
 
@@ -212,7 +238,8 @@ export default function Nutrition() {
   const sum = totals(list)
   const T = useMemo(() => dayTargets(S, d), [S, d])
   const last = list.length ? null : lastDayWith(S, d)
-  const p = useMemo(() => proposal(S), [S.foodLog, S.bodyweight, S.nutrition, S.meso, S.workouts, S.steps])
+  const hush = quiet(S)
+  const p = useMemo(() => (quiet(S) ? null : proposal(S)), [S.foodLog, S.bodyweight, S.nutrition, S.meso, S.workouts, S.steps])
   const copyAll = () => {
     let n = 0
     update(s => { n = copyDay(s, last, d) })
@@ -234,8 +261,8 @@ export default function Nutrition() {
       <DateField value={d} onChange={v => v && setD(v)} />
       <button className="iconbtn" aria-label={t('Next day')} onClick={() => setD(shiftDay(d, 1))}><Icon name="chevronRight" /></button>
     </div>
-    <MealBar meals={meals} />
-    <Summary T={T} list={list} sum={sum} />
+    <MealBar meals={meals} hush={hush} />
+    {hush ? <QuietSummary S={S} T={T} sum={sum} today={d === today} /> : <Summary T={T} list={list} sum={sum} />}
     {/* One thing at a time: with a change to decide on, the tip waits. */}
     {d === today && (p ? <Adjust S={S} p={p} /> : <Tip S={S} />)}
     <Movement S={S} d={d} />

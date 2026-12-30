@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Icon from './components/Icon.jsx'
 import NumField from './components/NumField.jsx'
-import { Button, SearchField, Segmented, Slider, TextField } from './components/ui.jsx'
+import { Button, DateField, SearchField, Segmented, Slider, Switch, TextField } from './components/ui.jsx'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { confirmSheet, bwSheet } from './sheets.jsx'
@@ -15,15 +15,16 @@ import { loadGenerics, loadProducts, productByCode, searchGenerics, searchProduc
 import { productOnline, searchOnline } from './lib/off.js'
 import { findByCode, isStoreCode, sameCode, validCode } from './lib/barcode.js'
 import { canScanWeb, scanNative, scanWeb } from './lib/scanner.js'
-import { changeGroup, removeGroup, replaceEntry } from './lib/food-parts.js'
+import { changeGroup, mealRows, removeGroup, replaceEntry } from './lib/food-parts.js'
 import { dishWeight, itemOf, itemsOf, logMeal, recipeFood, recipeFoods, removeRecipe, savedMeals, saveRecipe } from './lib/recipes.js'
 import { SPLITS, dayTargets, waterGoal } from './lib/food-day.js'
+import { SIZES, estimate, proteinRich, quiet } from './lib/food-quiet.js'
 import { MIN_DAYS, measured } from './lib/expenditure.js'
 import {
-  addFood, editEntry, favFoods, foodOfEntry, isFav, mealName, mealsOf, ownFoods, portionOf, quickAdd, quickItem, recentFoods,
+  addFood, copyEntries, dayByMeal, dropFavQuick, editEntry, favFoods, favQuicks, isQuick, lastDayWith, nextDayWith, quickKey, saveFavQuick, foodOfEntry, isFav, mealName, mealsOf, ownFoods, portionOf, quickAdd, quickItem, recentFoods,
   removeEntry, removeOwnFood, saveOwnFood, startAmount, toggleFav, totals, unitGrams, unitsOf, MEAL_NAME, shiftDay
 } from './lib/food-log.js'
-import { Why } from './components/Evidence.jsx'
+import { QUIET_SAYS, Why } from './components/Evidence.jsx'
 import { mondayOf } from './lib/program.js'
 import {
   ACTIVITY, BMI_ADJUST, DEFAULT_FAT, FAT_RANGE, GOAL_DEFAULTS, PROTEIN_RANGE, bmiOf, latestKg, macroKg, profileOf, targets
@@ -39,6 +40,10 @@ const open = render => ui().openSheet(render)
 export const macroLine = v => `${fmtNum(v.p || 0)} ${t('P')} · ${fmtNum(v.c || 0)} ${t('C')} · ${fmtNum(v.f || 0)} ${t('F')}`
 export const amountText = e => e.g == null ? t('Quick add')
   : !e.u || e.u === 'g' ? `${fmtNum(e.g)} g` : `${fmtNum(e.q)} × ${portionLabel(e.u, t)} (${fmtNum(e.g)} g)`
+
+/** Without figures (lib/food-quiet.js) a food says only whether it is a source of protein. */
+export const useQuiet = () => useStore(s => quiet(s.S))
+export const ProteinTag = ({ v, g }) => proteinRich(v, g) ? <span className="food-pr">{t('Rich in protein')}</span> : null
 
 // Where a food's values come from, in words: the reader decides how far to trust them.
 export const EXTRA_NAME = [['fb', 'Fibre'], ['su', 'Sugars'], ['sf', 'Saturates'], ['sa', 'Salt']]
@@ -58,6 +63,7 @@ export const ActionBtn = ({ cls, icon, label, ...rest }) => <button type="button
 // start from, that of the food this one replaces.
 function AmountSheet({ food, d, meal, entry, grams, onItem, onRemove, onDone, close }) {
   const S = useStore(s => s.S)
+  const hush = useQuiet()
   const update = useStore(s => s.update)
   const first = useMemo(() => entry ? { q: entry.q, u: entry.u } : grams > 0 ? { q: grams, u: 'g' } : startAmount(S, food), [])
   const [q, setQ] = useState(first.q)
@@ -84,6 +90,12 @@ function AmountSheet({ food, d, meal, entry, grams, onItem, onRemove, onDone, cl
     if (!entry) toast(t('{0} added', food.n))
     onDone?.()
   }
+  // Eaten another day: again today, in the amount and meal shown here.
+  const again = () => {
+    if (!(q > 0)) { toast(t('Enter an amount')); return }
+    update(s => { const [c] = copyEntries(s, [entry], { d: todayISO(), m }); editEntry(s, c.id, { q, u, m }, food) })
+    close(); toast(t('{0} copied to today', entry.n))
+  }
   const own = food.src.startsWith('m:') ? (S.myFoods || []).find(f => 'm:' + f.id === food.src) : null
   const recipe = food.src.startsWith('r:') ? (S.recipes || []).find(x => 'r:' + x.id === food.src) : null
   const extras = EXTRA_NAME.filter(([k]) => v[k] != null)
@@ -103,19 +115,20 @@ function AmountSheet({ food, d, meal, entry, grams, onItem, onRemove, onDone, cl
       {units.map(x => <button key={x} type="button" className={'chip nocap' + (x === u ? ' on' : '')} onClick={() => pickUnit(x)}>
         {x === 'g' ? t('grams') : `${portionLabel(x, t)} (${fmtNum(food.por[x])} g)`}</button>)}
     </div>
-    <div className="food-vals">
+    {hush ? <div style={{ marginTop: 10 }}><ProteinTag v={v} g={g} /></div> : <div className="food-vals">
       <div><b>{fmtNum(v.k || 0)}</b><span>kcal</span></div>
       <div><b>{fmtNum(v.p || 0)} g</b><span>{t('Protein')}</span></div>
       <div><b>{fmtNum(v.c || 0)} g</b><span>{t('Carbs')}</span></div>
       <div><b>{fmtNum(v.f || 0)} g</b><span>{t('Fat')}</span></div>
-    </div>
-    {extras.length > 0 && <div className="small muted">{extras.map(([k, n]) => `${t(n)} ${fmtNum(v[k])} g`).join(' · ')}</div>}
+    </div>}
+    {!hush && extras.length > 0 && <div className="small muted">{extras.map(([k, n]) => `${t(n)} ${fmtNum(v[k])} g`).join(' · ')}</div>}
     {onItem ? <div style={{ height: 12 }} /> : <div className="chips" style={{ margin: '12px 0' }} data-nodrag>
       {mealsOf(S).map(x => <button key={x.id} type="button" className={'chip nocap' + (x.id === m ? ' on' : '')} onClick={() => setM(x.id)}>{mealName(x, t)}</button>)}
     </div>}
     <div className="food-acts">
       <Button variant="primary" icon="check" onClick={save}>{entry ? t('Save') : t('Add')}</Button>
       {entry && <Button variant="danger" icon="trash" onClick={() => { if (onItem) onRemove(); else update(s => removeEntry(s, entry.id)); close() }}>{t('Delete')}</Button>}
+      {entry && !onItem && entry.d !== todayISO() && <Button variant="ghost" icon="copy" onClick={again}>{t('Copy to today')}</Button>}
       {recipe && !entry && !onItem && <Button variant="ghost" icon="pencil" onClick={() => { close(); openRecipe({ recipe, d, meal: m }) }}>{t('Edit this recipe')}</Button>}
       {own && !entry && <Button variant="ghost" icon="pencil" onClick={() => { close(); openOwnFood({ food: own }) }}>{t('Edit this food')}</Button>}
     </div>
@@ -152,36 +165,106 @@ export async function openPart(item, { onItem, onRemove }) {
 }
 
 /* ============================ quick add ============================ */
-function QuickSheet({ d, meal, entry, onItem, onRemove, onDone, close }) {
+const SIZE_NAME = { small: 'A light one', normal: 'A normal one', large: 'A big one' }
+const QuickSheet = props => useQuiet() ? <SizeSheet {...props} /> : <FigureSheet {...props} />
+
+// What both ways of asking for it share: its star, and adding, changing or copying it. `seed` is the
+// favourite it starts from.
+function useQuickItem({ d, meal, entry, seed, onItem, onDone, close }, n, val) {
+  const S = useStore(s => s.S)
   const update = useStore(s => s.update)
-  const [n, setN] = useState(entry?.n || '')
-  const [v, setV] = useState({ k: entry?.k ?? null, p: entry?.p ?? null, c: entry?.c ?? null, f: entry?.f ?? null })
-  const est = Math.round(kcalOf(v))
-  const k = v.k ?? est
-  const save = () => {
-    if (!(k > 0)) { toast(t('Enter the calories or the macros')); return }
-    const val = { ...v, k, n: n.trim() }
-    if (onItem) onItem(quickItem(val))
-    else update(s => { if (entry) replaceEntry(s, entry.id, quickItem(val)); else quickAdd(s, { ...val, d, m: meal }) })
-    close(); onDone?.()
+  const [kept, setKept] = useState(null)   // the name it was starred with in this sheet
+  const name = n.trim()
+  const fav = !!name && isFav(S, quickKey(name))
+  const ok = () => {
+    if (val.k > 0) return true
+    toast(t('Enter the calories or the macros')); return false
   }
+  const star = () => {
+    if (fav) { update(s => dropFavQuick(s, name)); setKept(null); return }
+    if (!name) { toast(t('Give it a name')); return }
+    if (!ok()) return
+    update(s => saveFavQuick(s, { ...val, n: name })); setKept(name)
+  }
+  // Starred a moment ago and still being filled in: the favourite ends up with what is saved.
+  const settle = s => {
+    if (!kept || !name || !isFav(s, quickKey(kept))) return
+    if (quickKey(kept) !== quickKey(name)) dropFavQuick(s, kept)
+    saveFavQuick(s, { ...val, n: name })
+  }
+  const save = () => {
+    if (!ok()) return
+    const v = { ...val, n: name }
+    if (onItem) onItem(quickItem(v))
+    update(s => {
+      if (!onItem) { if (entry) replaceEntry(s, entry.id, quickItem(v)); else quickAdd(s, { ...v, d, m: meal }) }
+      settle(s)
+    })
+    close(); onDone?.()
+    if (!entry && !onItem) toast(t('{0} added', name || t('Quick add')))
+  }
+  const again = () => {
+    if (!ok()) return
+    update(s => { quickAdd(s, { ...val, n: name, d: todayISO(), m: entry.m }); settle(s) })
+    close(); toast(t('{0} copied to today', name || t('Quick add')))
+  }
+  return { save, fav, star, again: entry && !onItem && entry.d !== todayISO() ? again : null }
+}
+const QuickHead = ({ x }) => <div className="row between" style={{ flexWrap: 'nowrap', marginBottom: 6 }}>
+  <h3 style={{ margin: 0 }}>{t('Quick add')}</h3>
+  <button className="iconbtn" aria-pressed={x.fav} aria-label={x.fav ? t('Remove from favourites') : t('Add to favourites')} onClick={x.star}><Icon name={x.fav ? 'starFill' : 'star'} /></button>
+</div>
+const QuickActs = ({ x, entry, onItem, onRemove, close }) => {
+  const update = useStore(s => s.update)
+  return <div className="food-acts">
+    <Button variant="primary" icon="check" onClick={x.save}>{entry ? t('Save') : t('Add')}</Button>
+    {entry && <Button variant="danger" icon="trash" onClick={() => { if (onItem) onRemove(); else update(s => removeEntry(s, entry.id)); close() }}>{t('Delete')}</Button>}
+    {x.again && <Button variant="ghost" icon="copy" onClick={x.again}>{t('Copy to today')}</Button>}
+  </div>
+}
+
+// Without figures: what it was and how big, and the app keeps an estimate (lib/food-quiet.js).
+function SizeSheet(props) {
+  const { meal, entry, seed } = props, was = entry || seed
+  const S = useStore(s => s.S)
+  const [n, setN] = useState(was?.n || '')
+  // One that has values already keeps them until another size is picked.
+  const [size, setSize] = useState(was ? null : 'normal')
+  const [protein, setProtein] = useState(!was || proteinRich(was))
+  const x = useQuickItem(props, n, size ? estimate(S, { meal: meal ?? entry?.m, size, protein }) : { k: was.k, p: was.p, c: was.c, f: was.f })
+  return <>
+    <QuickHead x={x} />
+    <div className="muted small" style={{ marginBottom: 10 }}>{t('For a meal you did not weigh. The app keeps an estimate from your targets.')}</div>
+    <TextField value={n} maxLength={80} placeholder={t('What did you eat? (optional)')} aria-label={t('What did you eat? (optional)')} onChange={e => setN(e.target.value)} />
+    <h4 className="sec">{t('For you, that meal was')}</h4>
+    <Segmented value={size} onChange={setSize} className={size ? '' : 'food-unset'} options={Object.keys(SIZES).map(x => ({ value: x, label: t(SIZE_NAME[x]) }))} />
+    <div className="sect-b" style={{ margin: '12px 0 14px' }}><div className="lrow">
+      <span className="lrow-m"><span className="lrow-t">{t('It had protein')}</span><span className="lrow-s">{t('Meat, fish, eggs, dairy, pulses, tofu…')}</span></span>
+      <Switch checked={protein} aria-label={t('It had protein')} onChange={v => { setProtein(v); setSize(x => x || 'normal') }} /></div></div>
+    <QuickActs x={x} {...props} />
+  </>
+}
+
+function FigureSheet(props) {
+  const was = props.entry || props.seed
+  const [n, setN] = useState(was?.n || '')
+  const [v, setV] = useState({ k: was?.k ?? null, p: was?.p ?? null, c: was?.c ?? null, f: was?.f ?? null })
+  const est = Math.round(kcalOf(v))
+  const x = useQuickItem(props, n, { ...v, k: v.k ?? est })
   const field = (key, label, ph) => <div className="lrow" key={key}>
     <span className="lrow-m"><span className="lrow-t">{label}</span></span>
     <NumField nullable className="timef" style={{ width: 90, textAlign: 'right' }} aria-label={label} value={v[key]} placeholder={ph} onChange={x => setV(o => ({ ...o, [key]: x }))} />
     <span className="dim small">{key === 'k' ? 'kcal' : 'g'}</span>
   </div>
   return <>
-    <h3>{t('Quick add')}</h3>
+    <QuickHead x={x} />
     <div className="muted small" style={{ marginBottom: 10 }}>{t('For a meal you did not weigh. With only the macros, the calories are worked out.')}</div>
     <TextField value={n} maxLength={80} placeholder={t('Name (optional)')} onChange={e => setN(e.target.value)} />
     <div className="sect-b" style={{ margin: '10px 0 14px' }}>
       {field('k', t('Calories'), est > 0 ? String(est) : '')}
       {field('p', t('Protein'))}{field('c', t('Carbs'))}{field('f', t('Fat'))}
     </div>
-    <div className="food-acts">
-      <Button variant="primary" icon="check" onClick={save}>{entry ? t('Save') : t('Add')}</Button>
-      {entry && <Button variant="danger" icon="trash" onClick={() => { if (onItem) onRemove(); else update(s => removeEntry(s, entry.id)); close() }}>{t('Delete')}</Button>}
-    </div>
+    <QuickActs x={x} {...props} />
   </>
 }
 
@@ -189,6 +272,7 @@ function QuickSheet({ d, meal, entry, onItem, onRemove, onDone, close }) {
 // `seed` fills in a new one: a product whose values are wrong, or one only its name is known of.
 function OwnFoodSheet({ food, seed, note, onSaved, close }) {
   const update = useStore(s => s.update)
+  const hush = useQuiet()
   const [f, setF] = useState(() => ({ ...(food || seed) }))
   const set = (k, v) => setF(o => ({ ...o, [k]: v }))
   const [serv, setServ] = useState((food || seed)?.por?.serv ?? null)
@@ -218,6 +302,7 @@ function OwnFoodSheet({ food, seed, note, onSaved, close }) {
     <div style={{ height: 8 }} />
     <TextField value={f.b || ''} maxLength={40} placeholder={t('Brand (optional)')} onChange={e => set('b', e.target.value)} />
     <h4 className="sec">{t('Per 100 g or ml, as on the label')}</h4>
+    {hush && <div className="muted small" style={{ margin: '0 2px 8px' }}>{t('Copied once, for the app to work with. You will not see them in the diary.')}</div>}
     <div className="sect-b">
       {row('k', t('Calories'), 'kcal')}{row('f', t('Fat'))}{row('sf', t('Saturates'))}{row('c', t('Carbs'))}{row('su', t('Sugars'))}
       {row('fb', t('Fibre'))}{row('p', t('Protein'))}{row('sa', t('Salt'))}
@@ -239,13 +324,13 @@ export const openOwnFood = props => open(close => <OwnFoodSheet {...props} close
 
 /* ============================ find a food ============================ */
 function FoodRow({ food, onPick }) {
-  const own = food.src.startsWith('m:'), dish = food.src.startsWith('r:')
+  const own = food.src.startsWith('m:'), dish = food.src.startsWith('r:'), hush = useQuiet()
   return <div className="lrow tap" {...tappable(() => onPick(food))}>
     <span className="lrow-m">
       <span className="lrow-t">{food.n}</span>
-      <span className="lrow-s">{[food.b, own && t('My food'), dish && t('Recipe'), macroLine(food)].filter(Boolean).join(' · ')}</span>
+      <span className="lrow-s">{[food.b, own && t('My food'), isQuick(food) && t('Quick add'), dish && t('Recipe'), !hush && macroLine(food)].filter(Boolean).join(' · ')}</span>
     </span>
-    <span className="food-k"><b>{fmtNum(Math.round(food.k || 0))}</b><span className="dim small">{t('per 100 g')}</span></span>
+    {hush ? <ProteinTag v={food} g={isQuick(food) ? 0 : 100} /> : <span className="food-k"><b>{fmtNum(Math.round(food.k || 0))}</b><span className="dim small">{isQuick(food) ? 'kcal' : t('per 100 g')}</span></span>}
   </div>
 }
 
@@ -270,6 +355,7 @@ function FoodPicker({ d, meal, onItem: give, once, title, grams, close }) {
   const recents = useMemo(() => recentFoods(S), [S.foodLog])
   const own = useMemo(() => ownFoods(S), [S.myFoods])
   const dishes = useMemo(() => recipeFoods(S), [S.recipes])
+  const quicks = useMemo(() => (give ? [] : favQuicks(S)), [S.foodPrefs, give])
   const code = asBarcode(q)
   // What a recent food can be entered in comes from the catalogue; its values, from the diary.
   const enrich = useCallback(f => {
@@ -293,16 +379,16 @@ function FoodPicker({ d, meal, onItem: give, once, title, grams, close }) {
     // A product the user has corrected shows up once, as theirs.
     const fixed = f => f.src.startsWith('o:') && own.some(o => sameCode(o.ean, f.ean))
     return mergeResults([
-      searchIndex(idx([...own, ...dishes]), words, 10),
+      searchIndex(idx([...quicks, ...own, ...dishes]), words, 10),
       searchIndex(idx(recents), words, 8),
       gen ? searchGenerics(gen, text, 15) : [],
       pack ? searchProducts(pack, text, 40) : []
     ]).filter(f => !fixed(f))
-  }, [q, code, own, dishes, recents, gen, pack])
+  }, [q, code, own, dishes, quicks, recents, gen, pack])
 
   const onItem = give && once ? i => { give(i); close() } : give
   const at = { d, meal, onItem, grams }   // where what is picked goes
-  const pick = f => openAmount({ food: enrich(f), ...at })
+  const pick = f => isQuick(f) ? open(c => <QuickSheet seed={f} d={d} meal={meal} close={c} />) : openAmount({ food: enrich(f), ...at })
   const goOnline = async () => {
     const text = q.trim()
     setOnline({ q: text, busy: true })
@@ -317,7 +403,7 @@ function FoodPicker({ d, meal, onItem: give, once, title, grams, close }) {
   const listed = new Set(results.map(f => f.src))
   const extra = on?.foods?.filter(f => !listed.has(f.src))
 
-  const lists = { recent: recents, fav: favFoods(S), own, dish: dishes }
+  const lists = { recent: recents, fav: [...quicks, ...favFoods(S)], own, dish: dishes }
   const sets = onItem ? [] : savedMeals(S)
   const emptyText = { recent: t('What you log shows up here, to add it again in two taps.'), fav: t('Star a food to keep it here.'), own: t('Create the foods the catalogue does not have.'),
     dish: t('A dish you cook, or a meal you repeat. You can also save one from the diary.') }
@@ -337,6 +423,7 @@ function FoodPicker({ d, meal, onItem: give, once, title, grams, close }) {
       </div>
       <Segmented value={tab} onChange={setTab} options={[{ value: 'recent', label: t('Recent') }, { value: 'fav', label: t('Favourites') }, { value: 'own', label: t('My foods') }, { value: 'dish', label: t('Recipes') }]} />
       <div style={{ height: 10 }} />
+      {tab === 'recent' && !onItem && (S.foodLog || []).some(e => e.d !== d) && <Button size="sm" className="food-btn food-blue" icon="copy" style={{ marginBottom: 10 }} onClick={() => openCopy({ d, meal })}>{t('Copy from another day')}</Button>}
       {tab === 'dish' && !onItem && <Button size="sm" className="food-btn" icon="plus" style={{ marginBottom: 10 }} onClick={() => openRecipe({ d, meal })}>{t('New recipe')}</Button>}
       {tab === 'dish' && sets.length > 0 && <><h4 className="sec">{t('Saved meals')}</h4>
         <div className="sect-b" style={{ marginBottom: 10 }}>{sets.map(r => <MealRow key={r.id} r={r} onPick={() => open(c => <SavedMealSheet id={r.id} d={d} meal={meal} close={c} />)} />)}</div></>}
@@ -361,12 +448,63 @@ function FoodPicker({ d, meal, onItem: give, once, title, grams, close }) {
 }
 export const openFoodPicker = props => ui().openSheet(close => <FoodPicker {...props} close={close} />, { className: 'food-sheet' })
 
+/* ============================ from another day ============================ */
+// One food, or several, of a day already logged: a tap copies it as it was eaten, another takes it back.
+function CopySheet({ d, meal, from, close }) {
+  const S = useStore(s => s.S)
+  const update = useStore(s => s.update)
+  const hush = useQuiet()
+  const far = 3650
+  const [day, setDay] = useState(() => from || lastDayWith(S, d, null, far) || nextDayWith(S, d, '9999'))
+  const [made, setMade] = useState({})      // row id → the ids of its copies
+  const prev = x => { const p = x && lastDayWith(S, x, null, far); return p === d ? prev(p) : p }
+  const next = x => { const p = x && nextDayWith(S, x, '9999'); return p === d ? next(p) : p }
+  const back = prev(day), on = next(day)
+  const flip = (id, entries) => {
+    const ids = made[id]
+    let got
+    update(s => {
+      if (ids) s.foodLog = s.foodLog.filter(e => !ids.includes(e.id))
+      else got = copyEntries(s, entries, { d, m: meal }).map(e => e.id)
+    })
+    setMade(o => ({ ...o, [id]: got }))
+  }
+  const to = mealsOf(S).find(m => m.id === meal)
+  const meals = day ? dayByMeal(S, day).filter(x => x.entries.length) : []
+  return <div data-testid="copy-sheet">
+    <div className="row between" style={{ flexWrap: 'nowrap', marginBottom: 6 }}>
+      <h3 style={{ margin: 0 }}>{t('Copy to {0}', to ? mealName(to, t) : t('Other'))}</h3>
+      <Button size="sm" onClick={close}>{t('Done')}</Button>
+    </div>
+    <div className="muted small" style={{ marginBottom: 10 }}>{t('Tap a food to copy it with the same amount. Tap it again to take it back.')}</div>
+    <div className="food-day" style={{ marginBottom: 12 }}>
+      <button className="iconbtn" aria-label={t('Previous day with food')} disabled={!back} onClick={() => setDay(back)}><Icon name="chevronLeft" /></button>
+      <DateField value={day} onChange={v => v && v !== d && setDay(v)} />
+      <button className="iconbtn" aria-label={t('Next day with food')} disabled={!on} onClick={() => setDay(on)}><Icon name="chevronRight" /></button>
+    </div>
+    {!meals.length && <div className="muted small" style={{ padding: '14px 4px' }}>{t('Nothing logged that day.')}</div>}
+    {meals.map(({ meal: m, entries }) => <div key={m.id}>
+      <h4 className="sec">{mealName(m, t)}</h4>
+      <div className="sect-b" style={{ marginBottom: 10 }}>{mealRows(entries).map(r => {
+        const l = r.grp ? r.entries : [r.e], id = r.grp ? r.grp.id : r.e.id, sum = totals(l), has = !!made[id]
+        return <div key={id} className="lrow tap" aria-pressed={has} {...tappable(() => flip(id, l))}>
+          <span className="lrow-m"><span className="lrow-t">{r.grp ? r.grp.n : r.e.n || t('Quick add')}</span>
+            <span className="lrow-s">{has ? t('Copied') : r.grp ? l.map(e => e.n || t('Quick add')).join(', ') : amountText(r.e)}</span></span>
+          {!hush && <span className="lrow-v">{fmtNum(Math.round(sum.k))} kcal</span>}
+          <span className={'food-tick' + (has ? ' on' : '')} aria-hidden="true"><Icon name={has ? 'check' : 'plus'} /></span>
+        </div>
+      })}</div>
+    </div>)}
+  </div>
+}
+export const openCopy = props => open(close => <CopySheet {...props} close={close} />)
+
 /* ============================ recipes and saved meals ============================ */
 function MealRow({ r, onPick }) {
-  const sum = totals(r.items)
+  const sum = totals(r.items), hush = useQuiet()
   return <div className="lrow tap" {...tappable(onPick)}>
     <span className="lrow-m"><span className="lrow-t">{r.n}</span><span className="lrow-s">{r.items.map(x => x.n || t('Quick add')).join(', ')}</span></span>
-    <span className="food-k"><b>{fmtNum(sum.k)}</b><span className="dim small">kcal</span></span>
+    {hush ? <Icon name="chevronRight" className="lrow-c" /> : <span className="food-k"><b>{fmtNum(sum.k)}</b><span className="dim small">kcal</span></span>}
   </div>
 }
 
@@ -375,6 +513,7 @@ function SavedMealSheet({ id, d, meal, close }) {
   const update = useStore(s => s.update)
   const [x, setX] = useState(1)
   const [m, setM] = useState(meal)
+  const hush = useQuiet()
   const r = savedMeals(S).find(y => y.id === id)
   if (!r) return null
   const sum = totals(r.items)
@@ -389,7 +528,7 @@ function SavedMealSheet({ id, d, meal, close }) {
     <h3>{r.n}</h3>
     <div className="sect-b">{r.items.map(i => <div key={i.id} className="lrow">
       <span className="lrow-m"><span className="lrow-t">{i.n || t('Quick add')}</span><span className="lrow-s">{amountText(i)}</span></span>
-      <span className="lrow-v">{fmtNum(Math.round(i.k))} kcal</span></div>)}</div>
+      {hush ? <ProteinTag v={i} g={i.g} /> : <span className="lrow-v">{fmtNum(Math.round(i.k))} kcal</span>}</div>)}</div>
     <div className="chips" style={{ margin: '12px 0' }} data-nodrag>
       {[0.5, 1, 1.5, 2].map(v => <button key={v} type="button" className={'chip nocap' + (v === x ? ' on' : '')} onClick={() => setX(v)}>× {fmtNum(v)}</button>)}
     </div>
@@ -413,6 +552,10 @@ function GroupSheet({ gid, close }) {
   const [m, setM] = useState(entries[0]?.m)
   if (!entries.length) return null
   const sum = totals(entries), name = entries[0].grp.n
+  const again = () => {
+    update(s => { const [c] = copyEntries(s, entries, { d: todayISO(), m }); changeGroup(s, c.grp.id, { x, m }) })
+    close(); toast(t('{0} copied to today', name))
+  }
   return <>
     <h3>{name}</h3>
     <div className="small muted">{t('Portion, compared with the one logged')}</div>
@@ -425,6 +568,7 @@ function GroupSheet({ gid, close }) {
     </div>
     <div className="food-acts">
       <Button variant="primary" icon="check" onClick={() => { update(s => changeGroup(s, gid, { x, m })); close() }}>{t('Save')}</Button>
+      {entries[0].d !== todayISO() && <Button variant="ghost" icon="copy" onClick={again}>{t('Copy to today')}</Button>}
       <Button variant="danger" icon="trash" onClick={() => confirmSheet({
         title: t('Delete {0}?', name), message: t('Its foods leave the diary. The saved meal stays.'), confirmText: t('Delete'), danger: true,
         onConfirm: () => { update(s => removeGroup(s, gid)); close() }
@@ -434,7 +578,7 @@ function GroupSheet({ gid, close }) {
 }
 export const openGroup = gid => open(close => <GroupSheet gid={gid} close={close} />)
 
-const Vals = ({ v }) => <div className="food-vals">
+const Vals = ({ v }) => useQuiet() ? null : <div className="food-vals">
   <div><b>{fmtNum(Math.round(v.k))}</b><span>kcal</span></div>
   {[['p', 'Protein'], ['c', 'Carbs'], ['f', 'Fat']].map(([k, n]) => <div key={k}><b>{fmtNum(Math.round(v[k] * 10) / 10)} g</b><span>{t(n)}</span></div>)}
 </div>
@@ -448,6 +592,7 @@ function RecipeSheet({ recipe, items: start, seed, d, meal, close }) {
   const isMeal = r.kind === 'meal'
   const sum = totals(r.items)
   const per = isMeal ? 1 : r.servings > 0 ? r.servings : 1
+  const hush = useQuiet()
   const addItem = item => setR(o => ({ ...o, items: [...o.items, item] }))
   const editItem = i => {
     openPart(i, {
@@ -476,11 +621,11 @@ function RecipeSheet({ recipe, items: start, seed, d, meal, close }) {
     </div>}
     <h4 className="sec">{isMeal ? t('Foods') : t('Ingredients')}</h4>
     {r.items.length > 0 && <div className="sect-b">{r.items.map(i => <div key={i.id} className="lrow">
-      <span className="lrow-m tap" {...tappable(() => editItem(i))}><span className="lrow-t">{i.n || t('Quick add')}</span><span className="lrow-s">{amountText(i)} · {fmtNum(Math.round(i.k))} kcal</span></span>
+      <span className="lrow-m tap" {...tappable(() => editItem(i))}><span className="lrow-t">{i.n || t('Quick add')}</span><span className="lrow-s">{amountText(i)}{!hush && <> · {fmtNum(Math.round(i.k))} kcal</>}</span></span>
       <button className="iconbtn" aria-label={t('Remove {0}', i.n || t('Quick add'))} onClick={() => set({ items: r.items.filter(x => x.id !== i.id) })}><Icon name="xmark" /></button>
     </div>)}</div>}
     <Button variant="ghost" icon="plus" onClick={() => openFoodPicker({ onItem: addItem })}>{t('Add a food')}</Button>
-    {r.items.length > 0 && <>
+    {!hush && r.items.length > 0 && <>
       <div className="small muted" style={{ marginTop: 8 }}>{isMeal ? t('In all') : t('Per serving')}</div>
       <Vals v={{ k: sum.k / per, p: sum.p / per, c: sum.c / per, f: sum.f / per }} />
     </>}
@@ -627,6 +772,7 @@ function GoalSheet({ close }) {
   // What the goal takes off or adds to the expenditure; a figure typed by hand says it by itself.
   const gap = T?.tdee && !(n.kcalOverride > 0) ? Math.round((T.k - T.tdee) / 10) * 10 : 0
   const meals = mealsOf({ nutrition: n })
+  const hush = n.quiet === true   // the switch above, not yet saved
   const setMeal = (id, patch) => set({ meals: meals.map(m => m.id === id ? { ...m, ...patch } : m) })
   const num = (label, key, unit, props = {}) => <div className="lrow">
     <span className="lrow-m"><span className="lrow-t">{label}</span></span>
@@ -647,6 +793,9 @@ function GoalSheet({ close }) {
   }
   return <>
     <h3>{t('Nutrition targets')}</h3>
+    <div className="sect-b"><div className="lrow">
+      <span className="lrow-m"><span className="lrow-t">{t('Mode without figures')} <Why topic="wellbeing" /></span><span className="lrow-s">{t(QUIET_SAYS)}</span></span>
+      <Switch checked={hush} aria-label={t('Mode without figures')} onChange={v => set({ quiet: v || null })} /></div></div>
     <h4 className="sec">{t('About you')}</h4>
     <Segmented value={n.sex} onChange={sex => set({ sex })} options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]} />
     <div className="sect-b" style={{ marginTop: 10 }}>
@@ -671,6 +820,7 @@ function GoalSheet({ close }) {
     <h4 className="sec">{t('Goal')} <Why topic={n.goal === 'lose' ? 'loss' : n.goal === 'gain' ? 'gain' : 'phase'} /></h4>
     <Segmented value={n.goal} onChange={goal => set({ goal, rate: null, proteinPerKg: null })} options={[
       { value: 'lose', label: t('Lose fat') }, { value: 'keep', label: t('Maintain') }, { value: 'gain', label: t('Gain muscle') }]} />
+    {hush ? <div className="small muted" style={{ margin: '8px 2px' }}>{t('The app keeps working out your targets inside. Here you only pick the direction.')}</div> : <>
     {n.goal !== 'keep' && <div className="food-sl"><div className="row between small"><span>{t('Pace')}</span>
       <b>{t('{0} % of body weight a week', fmt2(n.rate || def.rate))}</b></div>
       <Slider value={n.rate || def.rate} min={def.min} max={def.max} step={0.05} onChange={v => set({ rate: Math.round(v * 100) / 100 })} />
@@ -695,8 +845,11 @@ function GoalSheet({ close }) {
       {days.every(Boolean) && days.length ? t('Training day: {0} kcal and {1} g of carbs. Rest day: {2} kcal and {3} g. The week adds up to the same.', fmtNum(days[0].k), days[0].c, fmtNum(days[1].k), days[1].c)
         : t('More carbohydrate when you train and less when you rest, following your plan. The week adds up to the same.')}</div>
     </>}
+    </>}
 
-    <div className="card" style={{ marginTop: 14 }}>
+    {hush ? (T ? T.notes.filter(k => k !== 'noCarbs').map(k => <div key={k} className="small" style={{ margin: '8px 2px', color: 'var(--orange)' }}>{noteText(k)}</div>)
+      : <div className="muted small" style={{ margin: '8px 2px' }}>{t('Fill in your year of birth, height and weight to know whether your protein is enough.')}</div>)
+    : <><div className="card" style={{ marginTop: 14 }}>
       {T ? <>
         <div className="food-vals" style={{ margin: 0 }}>
           <div><b>{fmtNum(T.k)}</b><span>kcal</span></div>
@@ -710,16 +863,16 @@ function GoalSheet({ close }) {
         {T.notes.map(k => <div key={k} className="small" style={{ marginTop: 8, color: 'var(--orange)' }}>{noteText(k)}</div>)}
       </> : <div className="muted small">{t('Fill in your year of birth, height and weight, or set the calories by hand.')}</div>}
     </div>
-    <div className="small dim" style={{ margin: '8px 0' }}>{n.burn === 'tracked' ? t('An estimate to start from, not medical advice. The figure above is an average day; each day has its own.') : t('An estimate to start from, not medical advice. Training is already counted in the activity level.')}</div>
+    <div className="small dim" style={{ margin: '8px 0' }}>{n.burn === 'tracked' ? t('An estimate to start from, not medical advice. The figure above is an average day; each day has its own.') : t('An estimate to start from, not medical advice. Training is already counted in the activity level.')}</div></>}
 
     <h4 className="sec">{t('Meals')} <Why topic="meals" /></h4>
     <div className="sect-b">{meals.map(m => <div key={m.id} className="lrow">
       <TextField className="food-meal" value={m.n ?? ''} maxLength={24} placeholder={t(MEAL_NAME[m.id] || 'Name')} aria-label={t('Meal name')} onChange={e => setMeal(m.id, { n: e.target.value })} />
-      <NumField nullable decimal={false} className="timef" style={{ width: 64, textAlign: 'right' }} aria-label={t('Share of the day, %')} value={m.pct ?? null} placeholder="–" onChange={v => setMeal(m.id, { pct: v > 0 ? Math.min(100, v) : undefined })} /><span className="dim small">%</span>
+      {!hush && <><NumField nullable decimal={false} className="timef" style={{ width: 64, textAlign: 'right' }} aria-label={t('Share of the day, %')} value={m.pct ?? null} placeholder="–" onChange={v => setMeal(m.id, { pct: v > 0 ? Math.min(100, v) : undefined })} /><span className="dim small">%</span></>}
       {meals.length > 1 && <button className="iconbtn" aria-label={t('Delete')} onClick={() => set({ meals: meals.filter(x => x.id !== m.id) })}><Icon name="trash" /></button>}
     </div>)}</div>
     {meals.length < 8 && <Button variant="ghost" icon="plus" onClick={() => set({ meals: [...meals, { id: uid(), n: '' }] })}>{t('Add a meal')}</Button>}
-    <div className="small muted" style={{ margin: '8px 2px' }}>{t('With a % a meal shows its part of the day. Optional.')}</div>
+    {!hush && <div className="small muted" style={{ margin: '8px 2px' }}>{t('With a % a meal shows its part of the day. Optional.')}</div>}
     <h4 className="sec">{t('Water')} <Why topic="water" /></h4>
     <div className="sect-b" style={{ marginBottom: 14 }}>{num(t('Drink a day'), 'waterMl', 'ml', { decimal: false, placeholder: String(waterGoal({ body: n.sex })) })}</div>
     <div className="small muted" style={{ margin: '-6px 2px 14px' }}>{t('0 hides the water.')}</div>

@@ -193,10 +193,10 @@ export function measurementsOf(S, now) {
 /**
  * The food diary as averages over the 28 days before today and the 28 before those, only when they
  * switched `nutrition` on. Never a food. Only full days count (at least half the median logged day
- * and 800 kcal), the rule of frontend/src/lib/nutrition-stats.js, which a test keeps in step.
+ * and 800 kcal), and nothing with the figures hidden in the app; the rule of frontend/src/lib/nutrition-stats.js, which a test keeps in step.
  */
 export function nutritionOf(S, now) {
-  if (S?.modules?.nutrition === false) return null;
+  if (S?.modules?.nutrition === false || S?.nutrition?.quiet === true) return null;
   const t = Number.isFinite(now) ? now : Date.now();
   const averageOf = (from, to) => {
     const by = new Map();

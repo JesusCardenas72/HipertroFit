@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import Icon from './Icon.jsx'
 import { Why } from './Evidence.jsx'
+import { quiet } from '../lib/food-quiet.js'
 import { t, exerciseNameFor } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { EXIDX } from '../lib/exercises.js'
@@ -16,6 +17,7 @@ export default function StalledCard({ S, onPick }) {
   const stalled = useMemo(() => stalledExercises(S), [S])
   const food = useMemo(() => (stalled.length ? stallCauses(S) : null), [S, stalled])
   if (!stalled.length) return null
+  const hush = quiet(S)
   const nameOf = id => (EXIDX[id] ? exerciseNameFor(EXIDX[id]) : id)
   return <div className="card" data-testid="stalled-card">
     <h2 className="row" style={{ gap: 8 }}><span style={{ color: 'var(--orange)', display: 'inline-flex' }}><Icon name="warning" /></span>{t('Stalled exercises')}</h2>
@@ -32,8 +34,9 @@ export default function StalledCard({ S, onPick }) {
     </div>
     {food && <div className="small" data-testid="stall-food" style={{ lineHeight: 1.45, marginBottom: 8 }}>
       {t('A possible cause, from your diary of the last 4 weeks:')} <Why topic="stall" />
-      {food.gap && <div>• {t('You ate about {0} kcal a day less than you spend. In a deficit, holding your strength is already good.', fmtNum(food.gap))}</div>}
-      {food.perKg && <div>• {t('You averaged {0} g of protein per kg a day, under {1}.', fmtNum(food.perKg), fmtNum(LOW_PROTEIN))}</div>}
+      {food.gap && <div>• {hush ? t('You have been eating less than you spend. In a deficit, holding your strength is already good.')
+        : t('You ate about {0} kcal a day less than you spend. In a deficit, holding your strength is already good.', fmtNum(food.gap))}</div>}
+      {food.perKg && <div>• {hush ? t('Your protein has been low lately') + '.' : t('You averaged {0} g of protein per kg a day, under {1}.', fmtNum(food.perKg), fmtNum(LOW_PROTEIN))}</div>}
     </div>}
     <div className="small dim" style={{ lineHeight: 1.45 }}>
       {t('Try a variation of the exercise, another rep range, or fewer sets around it. A deload also often breaks a stall.')}

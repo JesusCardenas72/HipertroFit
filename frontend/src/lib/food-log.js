@@ -168,24 +168,39 @@ export function editEntry(s, id, { q, u, m }, food, now = Date.now()) {
 
 export const removeEntry = (s, id) => { s.foodLog = (s.foodLog || []).filter(e => e.id !== id) }
 
-/** The same foods on another day, as new records. `meal` limits it to one meal. Returns how many. */
-export function copyDay(s, from, to, meal = null, now = Date.now()) {
-  const src = dayEntries(s, from).filter(e => !meal || e.m === meal)
-  // A saved meal copied is another one: editing or scaling it must not reach the first.
-  const ids = {}
-  s.foodLog = [...(s.foodLog || []), ...src.map((e, i) => {
-    const c = { ...e, id: uid(), d: to, t: now + i }
-    if (e.grp) c.grp = { ...e.grp, id: ids[e.grp.id] ||= uid() }
+/** These records again on day `d` (and in meal `m`), as new ones: returns them. A saved meal copied
+ *  is another one, since editing or scaling it must not reach the first; and one of its foods copied
+ *  without the rest is a food on its own. */
+export function copyEntries(s, entries, { d, m = null }, now = Date.now()) {
+  const log = s.foodLog || [], ids = {}
+  const whole = gid => log.filter(e => e.grp?.id === gid).every(e => entries.some(x => x.id === e.id))
+  const made = entries.map((e, i) => {
+    const c = { ...e, id: uid(), d, t: now + i, m: m || e.m }
+    if (e.grp && whole(e.grp.id)) c.grp = { ...e.grp, id: ids[e.grp.id] ||= uid() }
+    // Without its saved meal, a change of amount is no longer a change to anything.
+    else if (e.grp) { delete c.grp; if (!e.items) delete c.ed }
     return c
-  })]
-  return src.length
+  })
+  s.foodLog = [...log, ...made]
+  return made
 }
+
+/** The same foods on another day. `meal` limits it to one meal. Returns how many. */
+export const copyDay = (s, from, to, meal = null, now = Date.now()) =>
+  copyEntries(s, dayEntries(s, from).filter(e => !meal || e.m === meal), { d: to }, now).length
 
 /** The last day before `d` with anything logged (in that meal), looking back up to `max` days. */
 export function lastDayWith(S, d, meal = null, max = 30) {
   const from = shiftDay(d, -max)
   let best = null
   for (const e of S.foodLog || []) if (e.d < d && e.d >= from && (!meal || e.m === meal) && (!best || e.d > best)) best = e.d
+  return best
+}
+
+/** The next day after `d`, and before `end`, with anything logged; null without one. */
+export function nextDayWith(S, d, end) {
+  let best = null
+  for (const e of S.foodLog || []) if (e.d > d && e.d < end && (!best || e.d < best)) best = e.d
   return best
 }
 
@@ -215,6 +230,27 @@ export function recentFoods(S, limit = 30) {
   return out
 }
 
+// A quick add is no food, so what is kept of it is its name and its totals, one per name.
+const QUICK = 'q:'
+export const quickKey = n => QUICK + String(n || '').trim().replace(/\s+/g, ' ').toLowerCase()
+/** Keep a quick add ({ n, k, p?, c?, f? }) as a favourite, or bring the one of that name up to date.
+ *  It needs a name to be found by. */
+export function saveFavQuick(s, v) {
+  const n = String(v.n || '').trim()
+  if (!n) return
+  const { id: _, src, ...fav } = quickItem({ ...v, n })
+  const key = quickKey(n)
+  s.foodPrefs = { ...(s.foodPrefs || {}), [key]: { ...(s.foodPrefs?.[key] || {}), fav } }
+}
+export function dropFavQuick(s, n) {
+  const { [quickKey(n)]: _, ...rest } = s.foodPrefs || {}
+  s.foodPrefs = rest
+}
+/** [{ src: 'q:…', n, k, p?, c?, f? }]: totals, not values per 100 g. */
+export const favQuicks = S => Object.entries(S.foodPrefs || {}).filter(([src, p]) => p.fav && src.startsWith(QUICK))
+  .map(([src, p]) => ({ ...p.fav, src })).sort((a, b) => String(a.n).localeCompare(String(b.n)))
+export const isQuick = food => food.src.startsWith(QUICK)
+
 export const isFav = (S, src) => !!S.foodPrefs?.[src]?.fav
 /** Mark or unmark a favourite. The food goes along, so it still shows with no catalogue at hand. */
 export function toggleFav(s, food) {
@@ -226,7 +262,7 @@ export function toggleFav(s, food) {
   }
   s.foodPrefs = { ...(s.foodPrefs || {}), [food.src]: p }
 }
-export const favFoods = S => Object.entries(S.foodPrefs || {}).filter(([, p]) => p.fav)
+export const favFoods = S => Object.entries(S.foodPrefs || {}).filter(([src, p]) => p.fav && !src.startsWith(QUICK))
   .map(([src, p]) => ({ src, por: {}, ...p.fav })).sort((a, b) => String(a.n).localeCompare(String(b.n)))
 
 /* ---------- the user's own foods ---------- */

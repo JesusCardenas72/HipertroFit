@@ -173,6 +173,24 @@ proteína, etc. Cerrado, no vuelve al menos en 8 semanas, y se pueden apagar tod
 Con IMC de 30 o más, *Objetivos* permite contar proteína y grasa sobre el peso para un IMC de 25 más
 una cuarta parte del exceso. Es optativo y no cambia las calorías.
 
+### El modo sin cifras
+
+Se enciende en *Ajustes*, en *Objetivos* o en el tema *Si contar no te sienta bien*. El diario muestra las
+comidas, cómo va la proteína y la tendencia del peso, todo en palabras.
+
+- **No se ven** calorías, gramos de macros, porcentajes ni g/kg. Sí las cantidades de comida (200 g), el
+  agua y el peso corporal.
+- **Se guarda todo igual.** Al apagarlo vuelven las cifras de esos días.
+- **Añadido rápido** pregunta si fue ligera, normal o abundante y si llevaba proteína. Guarda una
+  **estimación** a partir de tus objetivos, para que ese día no parezca un ayuno.
+- **«Rico en proteína»**: al menos el 20 % de su energía, como en el etiquetado europeo (Reglamento
+  1924/2006), y 3 g por 100 g. Este segundo límite es propio, para que la lechuga no cuente.
+- No se propone cambiar el gasto, y el Coach, el análisis con IA y el MCP no reciben datos de comida.
+- La guía y las (i) sí llevan cifras. Se avisa antes de abrirlas desde las medidas.
+
+**Límite:** no se ha buscado ningún ensayo que pruebe que ocultar las cifras ayude. Es una precaución
+razonable, no un tratamiento.
+
 ## 5. Lista de revisión para los tres especialistas
 
 **Programación**
@@ -190,6 +208,7 @@ una cuarta parte del exceso. Es optativo y no cambia las calorías.
 **Nutricionista deportivo**
 - ¿Es correcto pedir solo 1,6 g/kg en déficit, cuando a personas magras se les aconseja desde 1,9?
 - ¿Acepta la fórmula del peso ajustado y el umbral de IMC 30?
+- ¿Es adecuado el modo sin cifras para alguien con riesgo, o debería recomendarse directamente no usar el módulo?
 - ¿Falta alguna señal de alarma en *Si contar no te sienta bien*?
 - La app no pregunta por embarazo, enfermedad renal ni diabetes: solo lo advierte en el texto.
 
@@ -199,8 +218,8 @@ Esfuerzo: S (una sesión corta), M (una sesión larga), L (varias).
 
 | # | Mejora | Por qué | Esfuerzo |
 |---:|---|---|:---:|
-| 1 | Copiar **un** alimento de otro día y guardar añadidos rápidos como favoritos | Queja concreta en MacrosFirst y Lifesum; ahorra toques a diario | S |
-| 2 | Modo sin cifras: solo comidas, proteína y tendencia | Para quien contar no le sienta bien | M |
+| 1 | ~~Copiar **un** alimento de otro día y guardar añadidos rápidos como favoritos~~ **Hecho** | Queja concreta en MacrosFirst y Lifesum; ahorra toques a diario | S |
+| 2 | ~~Modo sin cifras: solo comidas, proteína y tendencia~~ **Hecho** (apartado 4) | Para quien contar no le sienta bien | M |
 | 3 | Mover el historial a IndexedDB | El diario crece 0,84 MB al año y el navegador limita a unos 5 MB | L |
 | 4 | Planificador de descargas y descansos de dieta | Ya existe el mesociclo; une comida y entrenamiento | M |
 | 5 | Importar el CSV de MyFitnessPal | Facilita cambiarse de app | M |
