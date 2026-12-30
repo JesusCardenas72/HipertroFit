@@ -203,7 +203,7 @@ Una o dos semanas comiendo para mantener el peso, en mitad de un déficit. Solo 
 - **La báscula** se mueve por el agua: durante el descanso y la semana siguiente no se juzga el ritmo ni se ajusta
   el gasto. Después, el gasto se mide solo con semanas limpias. En una simulación, medir con un descanso en medio
   lo desviaba unas 340 kcal.
-- El análisis con IA y el MCP reciben cuántos días fueron de descanso. El Coach, no.
+- El Coach, el análisis con IA y el MCP reciben cuántos días fueron de descanso, si compartes la comida con ellos.
 
 **Lo que dice la evidencia:** no aceleran la pérdida de grasa. En el ensayo de Peos hubo menos hambre, y en el
 metaanálisis de Poon el gasto en reposo bajó algo menos, sobre todo con sobrepeso.

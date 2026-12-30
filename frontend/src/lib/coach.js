@@ -108,7 +108,7 @@ export const CATEGORY_TEXT = {
 export const OPTIONAL_TEXT = {
   records: () => [t('Strength trends'), t('Estimated one-rep maxes of your main lifts over the last twelve weeks.')],
   measurements: () => [t('Body measurements'), t('Your latest measurements and the ones from about eight weeks before.')],
-  nutrition: () => [t('Nutrition'), t('Averages of calories and macros over the last four weeks, and your goal. Never what you ate. Off until you switch it on.')],
+  nutrition: () => [t('Nutrition'), t('Averages of calories and macros over the last four weeks, your goal, and how many days were a diet break. Never what you ate. Off until you switch it on.')],
   health: () => [t('Health and how you feel'), t('Daily check-ins, sleep, resting heart rate, HRV and steps from your phone, and blood pressure. Off until you switch it on.')]
 }
 export const hasConsent = S => !!S?.coach?.consent?.agreedAt && S.coach.consent.version === CONSENT_VERSION

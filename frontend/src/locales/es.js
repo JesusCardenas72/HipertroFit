@@ -2545,7 +2545,7 @@ export default {
   'Last 4 weeks: {0} kcal and {1} g of protein a day.': 'Últimas 4 semanas: {0} kcal y {1} g de proteína al día.',
   'Include nutrition': 'Incluir la nutrición',
   'Averages of calories and macros, never what you ate. The same switch lets the Coach read them.': 'Medias de calorías y macros, nunca lo que has comido. El mismo interruptor permite que el Coach las lea.',
-  'Averages of calories and macros over the last four weeks, and your goal. Never what you ate. Off until you switch it on.': 'Medias de calorías y macros de las últimas cuatro semanas, y tu meta. Nunca lo que has comido. Apagado hasta que lo actives.',
+  'Averages of calories and macros over the last four weeks, your goal, and how many days were a diet break. Never what you ate. Off until you switch it on.': 'Medias de calorías y macros de las últimas cuatro semanas, tu meta y cuántos días fueron de descanso de dieta. Nunca lo que has comido. Apagado hasta que lo actives.',
   'protein': 'proteína',
   'Calories and protein a day': 'Calorías y proteína al día',
   "Steps and training": "Pasos y entreno",

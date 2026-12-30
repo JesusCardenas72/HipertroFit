@@ -155,6 +155,7 @@ Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exerci
   (`S.nutrition.breaks`) or with every deload (`breakDeload`; its days are read from the microcycles, never
   copied). `S.nutrition.goal` stays `lose`: ask `dayTargets(S, iso)` for a day's target, not `targets(S)`.
   Weigh-ins of a break and the week after are `unsettled`: neither pace nor expenditure is read from them.
+  `api/coach/core/diet-break.js` repeats the rule for the Coach; change one, change both (parity test).
 - `lib/nutrition-math.js`: targets (`macroKg`: protein and fat per kg of adjusted weight when
   `S.nutrition.perKgOf === 'adjusted'`). Never a deficit under 18 or with a BMI below 18.5.
 - Carbs are **without fibre** everywhere. Food-only changes reach Drive at most once an hour

@@ -14,6 +14,7 @@
  * No clock is read: `now` is handed in (epoch ms), so the server, the phone and the tests agree.
  */
 import { LIB_BY_ID } from './library.js';
+import { breakDaysIn, breaksOf } from './diet-break.js';
 
 const DAY = 86400000;
 const iso = ms => new Date(ms).toISOString().slice(0, 10);
@@ -194,10 +195,12 @@ export function measurementsOf(S, now) {
  * The food diary as averages over the 28 days before today and the 28 before those, only when they
  * switched `nutrition` on. Never a food. Only full days count (at least half the median logged day
  * and 800 kcal), and nothing with the figures hidden in the app; the rule of frontend/src/lib/nutrition-stats.js, which a test keeps in step.
+ * `breakDays` are those of a planned diet break (core/diet-break.js), `onBreak` that today is one.
  */
 export function nutritionOf(S, now) {
   if (S?.modules?.nutrition === false || S?.nutrition?.quiet === true) return null;
   const t = Number.isFinite(now) ? now : Date.now();
+  const breaks = breaksOf(S, iso(t));
   const averageOf = (from, to) => {
     const by = new Map();
     for (const e of list(S?.foodLog)) {
@@ -210,7 +213,8 @@ export function nutritionOf(S, now) {
     const full = l.filter(x => x.k >= Math.max(800, (sorted[sorted.length >> 1] || 0) / 2));
     if (full.length < 7) return null;
     const mean = v => Math.round(full.reduce((s, x) => s + x[v], 0) / full.length);
-    return { days: 28, logged: full.length, kcal: mean('k'), protein: mean('p'), carbs: mean('c'), fat: mean('f') };
+    const rested = breakDaysIn(breaks, from, to);
+    return { days: 28, logged: full.length, kcal: mean('k'), protein: mean('p'), carbs: mean('c'), fat: mean('f'), ...(rested ? { breakDays: rested } : {}) };
   };
   const last = averageOf(iso(t - 28 * DAY), iso(t - DAY));
   if (!last) return null;
@@ -225,6 +229,7 @@ export function nutritionOf(S, now) {
     ...last,
     ...(kg > 0 ? { proteinPerKg: r1(last.protein / kg) } : {}),
     ...(before ? { before } : {}),
+    ...(breakDaysIn(breaks, iso(t), iso(t)) ? { onBreak: true } : {}),
     ...(spent > 0 && spent < 10000 ? { expenditure: Math.round(spent) } : {})
   };
 }
