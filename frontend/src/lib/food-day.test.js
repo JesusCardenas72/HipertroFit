@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addWater, dayTargets, waterGoal, waterOf, weekTypes } from './food-day.js'
+import { addWater, dayTargets, energyParts, spent, waterGoal, waterOf, weekTypes } from './food-day.js'
 import { shiftDay } from './food-log.js'
 import { targets } from './nutrition-math.js'
 
@@ -59,4 +59,32 @@ it('water: added, taken back, never negative, and a goal by default', () => {
   addWater(s, TODAY, -5000)
   expect(s.water).toEqual({})
   expect([waterGoal({ body: 'female' }), waterGoal({ body: 'male' }), waterGoal({ nutrition: { waterMl: 0 } })]).toEqual([1600, 2000, 0])
+})
+
+describe('the calories of the plan and those of moving', () => {
+  const parts = s => energyParts(s, dayTargets(s, TODAY, TODAY), TODAY, TODAY)
+  const lift = { id: 'w', d: TODAY, start: 1, end: 1 + 60 * 60000, entries: [{ id: 'x', sets: Array.from({ length: 20 }, () => ({ done: true })) }] }
+  it('counted apart, they add up to the target, and the plan is that of a day without moving', () => {
+    const still = S({}, { burn: 'tracked', goal: 'lose' }), moved = { ...still, steps: { [TODAY]: 10000 }, workouts: [lift] }
+    const p = parts(moved), T = dayTargets(moved, TODAY, TODAY)
+    expect(p.steps).toBeGreaterThan(150)
+    expect(p.lift).toBeGreaterThan(200)
+    expect(p.move).toBe(p.steps + p.lift)
+    expect(p.plan + p.move).toBe(T.k)
+    expect(Math.abs(p.plan - dayTargets(still, TODAY, TODAY).k)).toBeLessThanOrEqual(10)   // targets round to 10
+    expect(parts(still)).toMatchObject({ move: 0, assumed: false })
+  })
+  it('says when the steps are the usual ones, not those of the day', () => {
+    expect(parts(S({ steps: { '2026-12-20': 9000 } }, { burn: 'tracked' }))).toMatchObject({ assumed: true, lift: 0 })
+  })
+  it('with an activity level or calories by hand, all of it is the plan', () => {
+    const more = { steps: { [TODAY]: 12000 }, workouts: [lift] }
+    expect(parts(S(more))).toMatchObject({ plan: dayTargets(S(more), TODAY, TODAY).k, move: 0 })
+    expect(parts(S(more, { burn: 'tracked', kcalOverride: 2000 }))).toMatchObject({ plan: 2000, move: 0 })
+    expect(energyParts(S(), null, TODAY, TODAY)).toBe(null)
+  })
+  it('what is eaten uses the plan first, and never more than there is', () => {
+    const p = { plan: 2000, move: 300 }
+    expect([0, 1500, 2100, 2600].map(k => spent(p, k))).toEqual([{ plan: 0, move: 0 }, { plan: 1500, move: 0 }, { plan: 2000, move: 100 }, { plan: 2000, move: 300 }])
+  })
 })

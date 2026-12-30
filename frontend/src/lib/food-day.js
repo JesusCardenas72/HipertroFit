@@ -7,8 +7,8 @@ import { sequenceDays } from './sequence-days.js'
 import { mondayOf } from './program.js'
 import { mesoState } from './mesocycle.js'
 import { todayISO } from './format.js'
-import { tracked } from './activity.js'
-import { FLOOR, GOAL_DEFAULTS, sexOf, targets } from './nutrition-math.js'
+import { activityOf, tracked } from './activity.js'
+import { FLOOR, GOAL_DEFAULTS, profileOf, sexOf, targets } from './nutrition-math.js'
 import { atMaintenance, breakOn } from './diet-break.js'
 
 /** Training minus rest day, as a share of the daily energy. */
@@ -52,6 +52,21 @@ export function dayTargets(S, iso, today = todayISO()) {
   const move = Math.round((train ? diff * (7 - n) : -diff * n) / 7 / 4)
   return { ...T, k: T.k + 4 * move, c: T.c + move, type: train ? 'train' : 'rest' }
 }
+
+/**
+ * What the calories of day `iso` (`T`, from dayTargets) are made of: { plan, move, steps, lift,
+ * min, assumed }. `plan` is what the goal gives an inactive day; `move`, what the day's steps and weight
+ * sessions add. With an activity level, or calories typed by hand, movement adds nothing of its own.
+ */
+export function energyParts(S, T, iso, today = todayISO()) {
+  if (!T) return null
+  const pr = tracked(S) && !(S.nutrition.kcalOverride > 0) ? profileOf(S, Number(today.slice(0, 4))) : null
+  if (!pr) return { plan: T.k, move: 0, steps: 0, lift: 0, min: 0, assumed: false }
+  const a = activityOf(S, iso, pr, today), move = Math.min(a.k, T.k)
+  return { plan: T.k - move, move, steps: a.stepsKcal, lift: a.liftKcal, min: a.min, assumed: a.assumed }
+}
+/** How much of each part `eaten` has used: the plan's calories go first. */
+export const spent = ({ plan, move }, eaten) => ({ plan: Math.min(eaten, plan), move: Math.min(Math.max(0, eaten - plan), move) })
 
 /* ---------- water ---------- */
 // EFSA's adequate intake is 2.5 l a day for men and 2.0 l for women from food and drink together,

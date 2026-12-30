@@ -95,12 +95,22 @@ signed Android APK, and deploys the demo/docs site. The Gitea and GitHub workflo
   `frontend/ios` (see `docs/MOBILE.md`); `mobile.js` in `lib/` gates native-only behavior (file
   persistence, local notifications, wake lock) behind a `MOBILE` flag.
 
-### Nutrition (`views/Nutrition.jsx`, `sheets-food.jsx`)
+### Nutrition (`views/Nutrition.jsx`, `components/FoodDay.jsx`, `sheets-food.jsx`, `sheets-goals.jsx`)
 
 Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exercises* in the bar
 (`setNutritionTab` in `lib/screen-nav.js`) and the library opens from Plan. Plan and phases:
 `docs/PLAN_NUTRICION.md`.
 
+- Three views of the same pieces, picked in Settings or in the targets (`S.nutrition.layout`, `layoutOf`
+  in `lib/nutrition-goals.js`; `a` by default): `a` the day as a list, `b` four sections (diary, foods,
+  trends, targets), `c` the day on one screen with shortcuts. `views/Nutrition.jsx` only arranges them: the
+  day's pieces are in `components/FoodDay.jsx`, the user's own foods in `FoodShelf.jsx`, the averages in
+  `FoodTrends.jsx`. A new piece goes in one of those files and has to be reachable from all three.
+- Targets (`sheets-goals.jsx`): an index and a short sheet per part. Each sheet sends only what it changed
+  to `saveGoals` (`lib/nutrition-goals.js`), which decides what follows (forget the learned expenditure,
+  date a new goal, drop breaks to come); never write `S.nutrition` whole from a sheet.
+- The calorie ring tells the plan's calories (accent) from those that moving adds (`--move`, never the
+  accent): `energyParts`/`spent` in `lib/food-day.js`. Only with movement tracked and no calories by hand.
 - State: `S.nutrition` (profile, goal, meals), `S.foodLog` (flat list, each entry carries a **copy**
   of its values), `S.myFoods`, `S.foodPrefs`. The catalogue is never in `S`.
 - `lib/food-pack.js` loads the catalogue: `food-generics.js` (595 everyday foods, generated from
@@ -133,7 +143,7 @@ Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exerci
 - `lib/activity.js`: with `S.nutrition.burn === 'tracked'` the activity level is dropped — inactive
   day + typed steps (`S.steps`) + logged weight sessions, per day; the carb split is then ignored.
 - Each meal's header shows its macros and their share of the day (`shareOfDay` in `lib/food-log.js`:
-  of the target, or of what was eaten without targets); `MealBar` stays pinned to jump between meals.
+  of the target, or of what was eaten without targets).
 - `lib/nutrition-metrics.js` + `components/NutritionMetrics.jsx`: 13 measures against a reference range
   (`S.nutrition.metrics` = the ids picked), and `phaseReading` (weight + waist + strength over 8 weeks).
   A measure without enough data says so instead of judging; keep the ranges in step with `lib/evidence.js`.

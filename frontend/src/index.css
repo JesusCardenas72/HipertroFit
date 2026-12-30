@@ -145,6 +145,9 @@
 :root[data-accent="red"]   { --acc:var(--red);    --acc-2:#d70015; --on-acc:#fff }
 :root[data-accent="teal"]  { --acc:var(--teal);   --acc-2:#0071a4; --on-acc:#000 }
 :root[data-accent="gold"]  { --acc:var(--yellow); --acc-2:#b25000; --on-acc:#000 }
+/* the calories that moving adds (food diary), told apart from the accent whatever it is */
+:root{--move:var(--pink)}
+:root:is([data-accent="pink"],[data-accent="red"]){--move:var(--indigo)}
 /* Label colour on a filled accent button is picked per accent by measured contrast,
    not by taste. Button text is 17px/600, so the AA bar is 3:1 (large text). White on
    the light-theme green is 2.22:1 and on teal 2.57:1 — both fail, and green is the
@@ -2695,7 +2698,6 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .food-sum>.grow,.food-e .grow,.hdr>.grow{flex:1;min-width:0}
 /* the actions wear the coloured boxes of Plan and Progress (.micro-btn), the lead cards their
    .halo, and the lists the relief of the calendar's days */
-.food-add{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:8px;margin-bottom:12px}
 .food-actions{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:10px 0}
 .micro-btn.food-act{justify-content:center}
 .micro-btn.food-act.add{--c:var(--acc)}
@@ -2714,19 +2716,10 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .btn.food-btn:active{background:color-mix(in srgb,var(--c,var(--acc)) 26%,var(--surface))}
 /* the "+" stays small, but a tap anywhere on the header lands on it */
 .food-meal-h{position:relative}
-.food-meal-m{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px;margin-top:8px;font-size:calc(13px * var(--fs));line-height:1.3}
-/* the meals, pinned while the diary scrolls; .food-cap paints the status bar's strip above them */
-.food-cap{position:sticky;top:calc(var(--sat) + 8px);height:0;z-index:20}
-.food-cap::before{content:'';position:absolute;left:-50vw;right:-50vw;top:calc(-1 * (var(--sat) + 8px));height:var(--sat);background:var(--bg)}
-.food-jump{position:sticky;top:var(--sat);z-index:19;padding:6px 0;margin:-6px 0 6px}
-.food-jump::before{content:'';position:absolute;z-index:-1;inset:0 -50vw;background:var(--bg)}
-.food-jump .chip{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;padding:5px 8px;border-radius:var(--r);line-height:1.25}
-.food-jump .chip b{font-weight:600}
-.food-jump .chip span{font-size:calc(12px * var(--fs));color:var(--label-2)}
-.food-meal-c{scroll-margin-top:calc(var(--sat) + 66px * var(--fs))}
-.food-meal-h .iconbtn,.food-meal-h .iconbtn:active{position:static;transform:none;background:color-mix(in srgb,var(--acc) 18%,var(--surface));color:var(--acc)}
-.food-meal-h .iconbtn::before{inset:-14px -14px 0;border-radius:var(--r-card) var(--r-card) 0 0;transition:background var(--fast)}
-.food-meal-h .iconbtn:active::before{background:color-mix(in srgb,var(--label) 7%,transparent)}
+.food-meal-m{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;margin-top:8px;font-size:calc(13px * var(--fs));line-height:1.3}
+.food-meal-h .iconbtn:not(.food-more),.food-meal-h .iconbtn:not(.food-more):active{position:static;transform:none;background:color-mix(in srgb,var(--acc) 18%,var(--surface));color:var(--acc)}
+.food-meal-h .iconbtn:not(.food-more)::before{inset:-14px -14px 0;border-radius:var(--r-card) var(--r-card) 0 0;transition:background var(--fast)}
+.food-meal-h .iconbtn:not(.food-more):active::before{background:color-mix(in srgb,var(--label) 7%,transparent)}
 .scan-v{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3;margin-bottom:12px}
 .scan-v video{width:100%;height:100%;object-fit:cover;display:block}
 .scan-v i{position:absolute;inset:28% 12%;border:2px solid var(--acc);border-radius:12px}
@@ -2824,6 +2817,73 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .ev-refs li+li{margin-top:10px}
 .ev-refs a{color:var(--label);text-decoration:underline;overflow-wrap:anywhere}
 .ev-why{display:inline-grid;vertical-align:middle}
+/* the three views (views/Nutrition.jsx) and their pieces (components/FoodDay.jsx) */
+.food-hdr{align-items:center;flex-wrap:nowrap;margin-bottom:14px}
+.food-hdr .iconbtn{flex:none}
+.food-hdr h1{line-height:1.2}
+.food-hdr .sub{margin-top:0;overflow:visible}
+.food-pickday{position:relative;display:inline-flex;min-width:0;max-width:100%}
+.food-pickday>button{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:4px 0;color:inherit;font:inherit;text-align:left}
+.food-pickday>button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.food-pickday .icn{flex:none;color:var(--acc)}
+.food-day>.food-pickday{justify-content:center}
+.food-tabs{margin-bottom:14px}
+.food-tabs button{padding-left:2px;padding-right:2px}
+.food-tabs button span{overflow:hidden;text-overflow:ellipsis}
+.food-key{display:flex;align-items:center;gap:8px;font-size:calc(14px * var(--fs));line-height:1.5}
+.food-key>i{flex:none;width:10px;height:10px;border-radius:3px}
+.food-key>.grow{flex:1;min-width:0}
+.food-key b{font-weight:600}
+.food-keys{margin-top:8px}
+.food-link{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:8px 0;color:var(--acc)}
+.food-notice{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-bottom:12px;padding:10px 14px;border-radius:var(--r-card);text-align:left;line-height:1.3;
+  background:color-mix(in srgb,var(--blue) 13%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 30%,transparent)}
+.food-notice .icn,.food-notice b{flex:none;color:var(--blue)}
+.food-notice .grow{flex:1;min-width:0}
+.food-move{--c:var(--move)}
+.halo.food-move{--halo-c:var(--c)}
+.card.food-habit{padding:10px 14px 12px}
+.food-habit h2{margin:0}
+.food-habit-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.food-habit-r>.grow{flex:1 0 max-content}
+.food-habit-r>.btn{flex:none}
+.food-habit-v{white-space:nowrap}
+.food-habit .food-bar{margin-top:8px}
+/* a meal's foods as plain lines; a dish keeps its box, it unfolds */
+.food-tight{margin-top:8px}
+:root[data-theme] .food-tight>.food-e{margin:0;padding:10px 0;border-radius:0;border-top:1px solid var(--sep);background:none!important;box-shadow:none}
+:root[data-theme] .food-tight>.food-e:active{background:var(--surface-2)!important}
+.food-tight>.food-e .food-n{display:inline;margin-right:7px}
+.food-tight>.food-e .food-k .small{display:none}
+.food-meal-k{white-space:nowrap}
+.food-more{position:relative;z-index:1}
+.food-lines{padding-top:2px;padding-bottom:2px}
+.food-line{padding:8px 0;scroll-margin-top:calc(var(--sat) + 12px)}
+.food-line+.food-line{border-top:1px solid var(--sep)}
+.food-line-h{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer}
+.food-line-h>.icn{flex:none;color:var(--label-2)}
+.food-line-h>.grow{flex:1;min-width:0}
+.food-line-h b{font-weight:600}
+.food-line-h .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.food-line-h>.grow .small{display:block}
+.food-line-h .food-meal-k{flex:none}
+.food-line-h .iconbtn{flex:none}
+.food-line-h .iconbtn:not(.food-more),.iconbtn.food-plus{background:color-mix(in srgb,var(--acc) 18%,var(--surface));color:var(--acc)}
+.food-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 18px}
+.food-two .btn{width:100%;min-height:44px}
+/* large text: one under another */
+.tiles:has(>.food-tile){grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(130px * var(--fs))),1fr))}
+.food-tile{display:flex;align-items:center;gap:10px;min-height:60px;padding:10px 12px;text-align:left}
+.food-tile>.icn{flex:none;font-size:calc(22px * var(--fs))}
+.food-tile .grow{flex:1;min-width:0}
+.food-tile b,.food-tile .small{display:block}
+.food-tile b{font-weight:600}
+/* always at hand above the tab bar */
+.food-dock{position:sticky;bottom:calc(58px + var(--sab));z-index:10;display:flex;gap:8px;margin:0 calc(-1 * var(--pad));padding:22px var(--pad) 10px;background:linear-gradient(to top,var(--bg) 66%,transparent);pointer-events:none}
+.food-dock>*{pointer-events:auto}
+.food-dock .btn{flex:1;min-height:48px}
+.food-dock .micro-btn.big{flex:none;width:60px;min-height:48px}
+body.resting .food-dock{bottom:calc(168px + var(--sab))}
 .food-credit{padding:4px 4px 12px}
 .food-credit a{color:inherit;text-decoration:underline}
 .food-amt{display:flex;align-items:center;gap:12px;margin:14px 0 10px}

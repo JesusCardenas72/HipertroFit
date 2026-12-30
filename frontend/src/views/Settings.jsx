@@ -18,6 +18,7 @@ import Icon from '../components/Icon.jsx'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.jsx'
 import { PlatesSettings } from '../components/Plates.jsx'
 import { QuietRow } from '../components/Evidence.jsx'
+import { LayoutRow } from '../sheets-goals.jsx'
 import { restSound, exerciseEndSound, progressSound, playProgressSound, customSoundProblem, MAX_SOUND_BYTES, MAX_SOUND_SECONDS } from '../lib/custom-sound.js'
 import { playClips, stopClips } from '../lib/sound.js'
 import { REST_EX_PRESETS, restExLabel, settingChoice } from '../lib/rest-between.js'
@@ -324,6 +325,8 @@ export default function Settings() {
       </Row>
       {/* The same diary with no calories in it (lib/food-quiet.js). */}
       {isOn(S, 'nutrition') && <QuietRow icon="heart" iconTint="var(--orange)" />}
+      {/* Which of its three views it has (sheets-goals.jsx). */}
+      {isOn(S, 'nutrition') && <LayoutRow icon="list" iconTint="var(--orange)" />}
       {/* On the phone the Coach runs here, with no server: a model on this device (Ollama in
           Termux), on the home network, or a provider with your own key (views/CoachSetup.jsx). */}
       {MOBILE && isOn(S, 'coach') && <Row icon="wrench" iconTint="var(--green)" title={t('Set up the Coach on this phone')}

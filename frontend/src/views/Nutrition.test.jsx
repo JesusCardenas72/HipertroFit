@@ -29,6 +29,9 @@ const type = (el, v) => act(() => {
   el.dispatchEvent(new Event('input', { bubbles: true }))
 })
 const S = () => useStore.getState().S
+const goals = async part => { await click(byText(/^Nutrition targets$/)); if (part) await click(byText(part)) }
+const saveTop = () => click(buttons().filter(b => b.textContent === 'Save').pop())
+const view = v => act(async () => useStore.getState().update(s => { s.nutrition = { ...(s.nutrition || {}), layout: v } }))
 
 beforeEach(async () => {
   bindUI(useUI)
@@ -82,11 +85,16 @@ it('a quick add works out the calories from the macros, and can be edited in pla
 })
 
 it('targets are saved from the sheet and show on the day', async () => {
-  await click(byText(/^Nutrition targets$/))
+  await goals(/^About you/)
   const f = l => document.querySelector(`.sheet input[aria-label="${l}"]`)
   type(f('Year of birth'), '1990'); type(f('Height'), '180')
-  await click(byText(/^Gain muscle/))
-  await click(buttons().filter(b => b.textContent === 'Save').pop())
+  await saveTop()
+  await click(byText(/^Goal/))
+  await click(byText(/^Gain muscle$/))
+  await saveTop()
+  // The index says how each thing stands.
+  expect(byText(/^Goal/).textContent).toMatch(/Gain muscle · 0.25 % of body weight a week/)
+  expect(byText(/^About you/).textContent).toMatch(/1990 · 180 cm · 80 kg/)
   expect(S().nutrition).toMatchObject({ birthYear: 1990, heightCm: 180, goal: 'gain' })
   expect(box.querySelector('[data-testid=food-summary]').textContent).toMatch(/kcal left/)
 })
@@ -189,7 +197,8 @@ const setS = patch => act(async () => useStore.getState().update(s => Object.ass
 
 it('a logged meal is saved and repeated with one tap', async () => {
   await setS({ foodLog: [log('a'), log('b', { src: 'q', n: 'Sauce', g: undefined, u: undefined, q: undefined, k: 50 })] })
-  await click(byText(/^Save to repeat it$/))
+  await click(byText(/^Options of Lunch$/))
+  await click(byText(/^Save to repeat it/))
   type(document.querySelector('.sheet input[aria-label="Name"]'), 'My lunch')
   await click(buttons().filter(b => b.textContent === 'Save').pop())
   expect(S().recipes[0]).toMatchObject({ n: 'My lunch', kind: 'meal' })
@@ -221,15 +230,12 @@ it('a recipe takes its ingredients from the picker and is logged by the serving'
   expect(S().foodLog[1]).toMatchObject({ n: 'Paella', m: 'dinner', u: 'serv', g: 200, k: 720 })
 })
 
-it('each meal shows its macros and share of the day, and the bar goes to it', async () => {
+it('each meal shows its macros and share of the day', async () => {
   await setS({ foodLog: [log('a'), log('b', { m: 'dinner', p: 21, c: 26, f: 0 })] })
   const meal = id => document.getElementById('food-meal-' + id)
   // Without targets, of what was eaten: 7 of 28 g of protein, 78 of 104 of carbs, all the fat.
-  expect(meal('lunch').querySelector('.food-meal-m').textContent).toBe('Protein7 g · 25%Carbs78 g · 75%Fat1 g · 100%')
+  expect(meal('lunch').querySelector('.food-meal-m').textContent).toBe('P 7 g 25 %C 78 g 75 %F 1 g 100 %')
   expect(meal('breakfast').querySelector('.food-meal-m')).toBe(null)
-  meal('dinner').scrollIntoView = vi.fn()
-  await click(byText(/^Go to Dinner$/))
-  expect(meal('dinner').scrollIntoView).toHaveBeenCalled()
 })
 
 it('water goes up and down', async () => {
@@ -246,6 +252,9 @@ it('the target is only corrected when the user says so', async () => {
     bodyweight: days.map((d, i) => ({ d, w: 82 - i * 0.09 }))
   })
   const box = () => document.querySelector('[data-testid=food-adjust]')
+  // In the diary, a line that opens the whole of it.
+  expect(box()).toBe(null)
+  await click(document.querySelector('[data-testid=food-notice]'))
   expect(box().textContent).toMatch(/28 days/)
   expect(S().nutrition.learned).toBeUndefined()
   await click(byText(/^Change it$/))
@@ -255,11 +264,24 @@ it('the target is only corrected when the user says so', async () => {
 
 it('counts steps and sessions once switched on', async () => {
   await act(async () => useStore.getState().update(s => { s.nutrition = { birthYear: 1990, heightCm: 175, activity: 'low', goal: 'keep' } }))
-  await click(byText(/^Count them$/))
+  const energy = () => box.querySelector('[data-testid=food-energy]')
+  const arcs = () => [...box.querySelectorAll('.food-ring circle')].map(c => c.getAttribute('stroke'))
+  expect(energy()).toBe(null)
+  await click(byText(/^Add your steps and training$/))
+  await click(byText(/^Steps and training$/))
+  await saveTop()
   expect(S().nutrition.burn).toBe('tracked')
+  expect(arcs().join()).not.toMatch(/--move/)
   type(box.querySelector('input[aria-label="Steps"]'), '10000')
   expect(S().steps).toEqual({ [todayISO()]: 10000 })
-  expect(box.querySelector('[data-testid=food-move]').textContent).toMatch(/Steps: 217 kcal/)
+  // Told apart from the plan, in the ring and beside it, and both add up to the target.
+  expect(energy().textContent).toMatch(/Your plan[\d,]+ kcalSteps\+217 kcal$/)
+  const n = re => Number(box.querySelector('[data-testid=food-summary]').textContent.match(re)[1].replace(/\D/g, ''))
+  expect(n(/Your plan([\d,]+) kcal/) + 217).toBe(n(/of ([\d,]+) kcal/))
+  expect(arcs().filter(c => /--move/.test(c))).toHaveLength(1)
+  // The plan's calories go first: only past them are the others used.
+  await setS({ foodLog: [log('a', { k: n(/Your plan([\d,]+) kcal/) + 100 })] })
+  expect(arcs()).toContain('var(--move)')
 })
 
 const item = more => { const { d, t, m, ...i } = log('x', more); return i }
@@ -323,7 +345,7 @@ const month = (n, food) => act(async () => useStore.setState({ S: { ...S(),
 
 it('the measures: a verdict in words, and the science one tap away', async () => {
   await month({})
-  expect(document.querySelector('[data-testid=food-measures]').textContent).toMatch(/4 of 5 within the reference/)
+  expect(document.querySelector('[data-testid=food-measures]').textContent).toMatch(/^Trends4 of 5 within the reference/)
   await click(document.querySelector('[data-testid=food-measures]'))
   const row = id => document.querySelector(`[data-metric=${id}]`)
   expect(row('protein').dataset.state).toBe('low')
@@ -351,6 +373,8 @@ it('the measures can be picked, and the choice is kept', async () => {
 it('one tip in the diary, closed for good reason, and all of them off from the guide', async () => {
   // An expenditure learned today: its proposal would take the tip's place.
   await month({ learned: { k: 2490, at: todayISO() } })
+  expect(document.querySelectorAll('[data-testid=food-notice]')).toHaveLength(1)
+  await click(document.querySelector('[data-testid=food-notice]'))
   expect(document.querySelectorAll('[data-testid=food-tip]')).toHaveLength(1)
   await click(byText(/^Got it$/))
   expect(S().nutrition.tips).toEqual({ protein: todayISO() })
@@ -365,11 +389,11 @@ it('one tip in the diary, closed for good reason, and all of them off from the g
 
 it('the adjusted weight is offered only when the weight is high for the height', async () => {
   await month({})
-  await click(byText(/^Nutrition targets$/))
+  await goals(/^Protein and fat/)
   expect(document.querySelector('[data-testid=per-kg-of]')).toBe(null)
   await act(async () => useUI.setState({ sheets: [] }))
   await month({ kg: 120 })
-  await click(byText(/^Nutrition targets$/))
+  await goals(/^Protein and fat/)
   expect(document.querySelector('[data-testid=per-kg-of]').textContent).toMatch(/The adjusted weight is 91 kg/)
   await click([...document.querySelectorAll('[data-testid=per-kg-of] button')].find(b => b.textContent === 'Adjusted weight'))
   await click(buttons().filter(b => b.textContent === 'Save').pop())
@@ -390,7 +414,6 @@ it('without figures: meals, protein in words and the trend, and no calories anyw
   const sum = document.querySelector('[data-testid=food-summary]').textContent
   expect(sum).toMatch(/About halfway/)
   expect(sum).toMatch(/Trend.*Slower than planned/)
-  expect(document.querySelector('.food-jump').textContent).not.toMatch(/\d/)
   expect(byText(/Chicken/).textContent).toMatch(/200 g.*Rich in protein/)
   await click(byText(/^Stew/))
   expect(document.body.textContent).not.toMatch(FIGURES)
@@ -443,18 +466,21 @@ it('without figures: a meal is added by its size, and keeps its values until ano
 it('without figures: switched on from the targets or the guide, and off again with everything as it was', async () => {
   await month({ metrics: ['salt'], rate: 0.5, goal: 'lose' })
   const before = S().nutrition
-  await click(byText(/^Nutrition targets$/))
+  await goals()
   await click(document.querySelector('.sheet [aria-label="Mode without figures"]'))
   expect(document.querySelector('.sheet').textContent).not.toMatch(FIGURES)
-  expect(S().nutrition.quiet).toBe(undefined)      // not before saving
-  await click(buttons().filter(b => b.textContent === 'Save').pop())
+  for (const part of [/^Goal/, /^About you/, /^Activity/, /^Meals/]) {
+    await click(byText(part))
+    expect([...document.querySelectorAll('.sheet')].pop().textContent, String(part)).not.toMatch(FIGURES)
+    await act(async () => useUI.setState(s => ({ sheets: s.sheets.slice(0, 1) })))
+  }
   expect(S().nutrition).toEqual({ ...before, quiet: true })
   await act(async () => useUI.setState({ sheets: [] }))
   await click(byText(/^Nutrition guide$/))
   await click(byText(/^If counting does you no good/))
   await click(document.querySelector('[data-testid=evidence] [aria-label="Mode without figures"]'))
   expect(S().nutrition).toEqual(before)
-  expect(document.querySelector('.food-jump').parentElement.textContent).toMatch(/kcal/)
+  expect(document.querySelector('[data-testid=food-summary]').textContent).toMatch(/kcal/)
 })
 
 /* ---------- one food again, and quick adds as favourites ---------- */
@@ -548,6 +574,7 @@ const kcalLeft = () => Number(document.querySelector('.food-ringw b').textConten
 it('a diet break is suggested, planned, seen on its days and ended', async () => {
   await dieting()
   const deficit = kcalLeft()
+  await click(box.querySelector('[data-testid=food-notice]'))
   expect(box.querySelector('[data-testid=diet-break-hint]').textContent).toMatch(/8 weeks in a deficit/)
   await click(byText(/^Plan it$/))
   expect(document.querySelector('[data-testid=break-sheet]').textContent).toMatch(/about [\d.,]+ kcal a day instead of/)
@@ -564,10 +591,12 @@ it('a diet break is suggested, planned, seen on its days and ended', async () =>
 
 it('put off, the suggestion goes; accepted on a deload, it comes with every one', async () => {
   await dieting({}, { meso: { deloads: [0] } })
+  await click(box.querySelector('[data-testid=food-notice]'))
   await click(byText(/^Yes, with my deloads$/))
   expect(S().nutrition.breakDeload).toBe(todayISO())
   expect(box.querySelector('[data-testid=diet-break]')).not.toBe(null)
   await dieting()
+  if (box.querySelector('[data-testid=food-notice]')) await click(box.querySelector('[data-testid=food-notice]'))
   await click(byText(/^Not now$/))
   expect(S().nutrition.breakAsked).toBe(todayISO())
   expect(box.querySelector('[data-testid=diet-break-hint]')).toBe(null)
@@ -575,18 +604,19 @@ it('put off, the suggestion goes; accepted on a deload, it comes with every one'
 
 it('the targets sheet does not write over a break planned from it, and another goal drops those to come', async () => {
   await dieting()
-  await click(byText(/^Nutrition targets$/))
+  await goals(/^Goal/)          // left open under the breaks, with something changed in it
   await click(byText(/^Diet breaks/))
   await click(byText(/^With every deload$/))
   await click(byText(/^Plan the break$/))
   await click(byText(/^Done$/))
   await act(async () => { await new Promise(r => setTimeout(r, 400)) })
-  await click(byText(/^Save$/))
+  await saveTop()
   expect(S().nutrition).toMatchObject({ breakDeload: todayISO(), breaks: [{ from: todayISO() }] })
   await dieting({ breaks: [{ from: shiftDay(todayISO(), 9), to: shiftDay(todayISO(), 15) }] })
-  await click(byText(/^Nutrition targets$/))
+  await act(async () => useUI.setState({ sheets: [] }))
+  await goals(/^Goal/)
   await click(byText(/^Maintain$/))
-  await click(byText(/^Save$/))
+  await saveTop()
   expect(S().nutrition.breaks).toEqual([])
 })
 
@@ -594,4 +624,72 @@ it('without figures a break shows none', async () => {
   await dieting({ quiet: true, breaks: [{ from: todayISO(), to: shiftDay(todayISO(), 6) }] })
   await click(byText(/^Manage$/))
   expect(box.textContent + document.querySelector('[data-testid=break-sheet]').textContent).not.toMatch(/kcal|\d ?g\b/)
+})
+
+/* ---------- the three views ---------- */
+it('the view is picked in the targets, and nothing else changes', async () => {
+  await month({ goal: 'lose' })
+  const before = S().nutrition
+  await goals(/^Nutrition view/)
+  await click(byText(/^C · All on one screen/))
+  expect(S().nutrition).toEqual({ ...before, layout: 'c' })
+  // A part saved later keeps it.
+  await click(byText(/^Water/))
+  type([...document.querySelectorAll('.sheet input[aria-label="Drink a day"]')].pop(), '2500')
+  await saveTop()
+  expect(S().nutrition).toEqual({ ...before, layout: 'c', waterMl: 2500 })
+})
+
+it('four sections: the diary, the own foods, how it goes and the targets', async () => {
+  await month({ layout: 'b' })
+  await setS({ recipes: [{ id: 'R', n: 'My lunch', kind: 'meal', items: [item({ id: '1' })] }, { id: 'P', n: 'Paella', servings: 2, items: [item({ id: '1' })] }], myFoods: [{ id: 'M', n: 'Bread', k: 250, p: 9, c: 50, f: 1, por: {} }] })
+  const tab = n => click([...box.querySelectorAll('.food-tabs button')].find(b => b.textContent === n))
+  expect(box.querySelector('[data-testid=food-summary]')).not.toBe(null)
+  await tab('Foods')
+  const shelf = () => box.querySelector('[data-testid=food-shelf]').textContent
+  expect(shelf()).toMatch(/Saved meals.*My lunch.*Recipes.*Paella.*Own foods.*Bread/)
+  type(box.querySelector('[data-testid=food-shelf] input'), 'pael')
+  expect(shelf()).not.toMatch(/Bread|My lunch/)
+  type(box.querySelector('[data-testid=food-shelf] input'), '')
+  await click(byText(/^Log My lunch$/))
+  await click(buttons().filter(b => b.textContent === 'Add').pop())
+  expect(today1().map(e => e.n)).toEqual(['Rice'])
+  await click([...box.querySelectorAll('[data-testid=food-shelf] .lrow')].find(x => /Bread/.test(x.textContent)))
+  expect(document.querySelector('.sheet input[placeholder="Name"]').value).toBe('Bread')
+  await act(async () => useUI.setState({ sheets: [] }))
+  await tab('Trends')
+  expect(box.querySelector('[data-testid=food-trends] [data-metric=protein]')).not.toBe(null)
+  await tab('Targets')
+  await click(byText(/^Water/))
+  expect(document.querySelector('.sheet input[aria-label="Drink a day"]')).not.toBe(null)
+})
+
+it('one screen: a line per meal, one unfolded, and the rest behind its shortcuts', async () => {
+  await month({ layout: 'c' })
+  await setS({ foodLog: [log('a'), log('b', { m: 'dinner', n: 'Soup' })] })
+  const line = id => document.getElementById('food-meal-' + id), head = id => line(id).querySelector('.food-line-h')
+  if (head('lunch').getAttribute('aria-expanded') === 'true') await click(head('lunch'))
+  expect(line('lunch').querySelector('.food-e')).toBe(null)
+  expect(line('lunch').textContent).toMatch(/Rice/)
+  await click(head('lunch'))
+  expect(line('lunch').querySelector('.food-e')).not.toBe(null)
+  expect(line('dinner').querySelector('.food-e')).toBe(null)
+  await click(byText(/^Add to Dinner$/))          // the "+" does not unfold
+  expect(head('lunch').getAttribute('aria-expanded')).toBe('true')
+  expect(document.querySelector('.food-pick')).not.toBe(null)
+  await act(async () => useUI.setState({ sheets: [] }))
+  const tile = n => click([...box.querySelectorAll('.food-tile')].find(b => b.textContent.startsWith(n)))
+  for (const [n, id] of [['Your foods', 'food-shelf'], ['Trends', 'food-trends'], ['Targets', 'goal-index'], ['Guide', 'nutrition-guide']]) {
+    await tile(n)
+    expect(document.querySelector(`.sheet [data-testid=${id}]`), n).not.toBe(null)
+    await act(async () => useUI.setState({ sheets: [] }))
+  }
+})
+
+it('without figures none of the three views shows any', async () => {
+  await month({ quiet: true, goal: 'lose', burn: 'tracked' })
+  await setS({ steps: { [todayISO()]: 9000 }, foodLog: [...S().foodLog, log('now')], myFoods: [{ id: 'M', n: 'Bread', k: 250, p: 9, c: 50, f: 1, por: {} }] })
+  for (const v of ['a', 'b', 'c']) { await view(v); expect(box.textContent, v).not.toMatch(FIGURES) }
+  await view('b')
+  for (const b of [...box.querySelectorAll('.food-tabs button')]) { await click(b); expect(box.textContent, b.textContent).not.toMatch(FIGURES) }
 })

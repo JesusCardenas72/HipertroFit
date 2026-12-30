@@ -172,7 +172,10 @@ water:     { 'YYYY-MM-DD': ml }
 | `lib/off.js` | OFF v3: límite de peticiones, unidades, validación |
 | `lib/barcode.js`, `lib/scanner.js` | Validar EAN/UPC y saber qué alimento es; leer con la cámara |
 | `lib/label-camera.js`, `lib/nutrition-label.js` | Fotografiar la tabla nutricional y sacar de ella los valores por 100 g |
-| `views/Nutrition.jsx`, `sheets-food.jsx` | Pantalla del día; buscar, cantidad, alimento propio, receta |
+| `views/Nutrition.jsx` | Las tres vistas del módulo, hechas con las mismas piezas |
+| `components/FoodDay.jsx`, `FoodShelf.jsx`, `FoodTrends.jsx` | Piezas del día; alimentos propios; evolución |
+| `sheets-food.jsx` | Buscar, cantidad, alimento propio, receta |
+| `sheets-goals.jsx`, `lib/nutrition-goals.js` | Objetivos por partes, cómo se guardan y qué vista se usa |
 | `scripts/build-food-pack.mjs` | Genera los catálogos desde OFF y USDA |
 
 Todos los `lib/` llevan su test. El módulo se activa o desactiva con `lib/modules.js`.
@@ -259,6 +262,11 @@ copias, el diario sigue entero. nginx acepta 5 MB en `/api/` (antes, 1 MB).
 **Fase 4f - Descansos de dieta.** Días a mantenimiento dentro de un déficit, con cada descarga o en fechas
 elegidas (`lib/diet-break.js`).
 *Hecho cuando:* el objetivo del día sigue al microciclo de descarga y la báscula de esos días no cambia el gasto.
+
+**Fase 4g - Tres vistas.** A, el día en lista; B, cuatro apartados; C, todo en una pantalla. Se elige en Ajustes o
+en Objetivos (`S.nutrition.layout`). Los objetivos se editan por partes y el anillo de calorías separa las del plan
+de las que suman los pasos y las pesas.
+*Hecho cuando:* desde cualquiera de las tres se llega a todo, y cambiar de vista no toca ningún otro dato.
 
 **Fase 5 - Opcional.** Texto, voz o foto con IA; lectura de etiquetas; Health Connect; ayuno; menús y
 lista de la compra; importar el CSV de MyFitnessPal.

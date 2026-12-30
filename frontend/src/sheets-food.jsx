@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Icon from './components/Icon.jsx'
 import NumField from './components/NumField.jsx'
 import CalcRow from './components/CalcRow.jsx'
-import { Button, DateField, SearchField, Segmented, Slider, Switch, TextField } from './components/ui.jsx'
+import { Button, DateField, SearchField, Segmented, Switch, TextField } from './components/ui.jsx'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { confirmSheet, bwSheet } from './sheets.jsx'
+import { confirmSheet } from './sheets.jsx'
 import { t, getLang, dateLocale } from './lib/i18n.js'
-import { fmtDate, fmtNum, todayISO, uid } from './lib/format.js'
+import { fmtNum, todayISO, uid } from './lib/format.js'
 import { tappable, useSheetKeyboard } from './lib/use-sheet-keyboard.js'
 import { portionLabel } from './lib/food-portions.js'
 import { plausible, kcalOf, per100 } from './lib/food-values.js'
@@ -17,25 +17,16 @@ import { productOnline, searchOnline } from './lib/off.js'
 import { findByCode, isStoreCode, sameCode, validCode } from './lib/barcode.js'
 import { canScanWeb, scanNative, scanWeb } from './lib/scanner.js'
 import { canReadLabel, photographLabel } from './lib/label-camera.js'
-import { BREAK_KEYS } from './lib/diet-break.js'
-import { breakSays, openBreaks } from './components/DietBreak.jsx'
 import { changeGroup, mealRows, removeGroup, replaceEntry } from './lib/food-parts.js'
 import { dishWeight, itemOf, itemsOf, logMeal, recipeFood, recipeFoods, removeRecipe, savedMeals, saveRecipe } from './lib/recipes.js'
-import { SPLITS, dayTargets, waterGoal } from './lib/food-day.js'
 import { SIZES, estimate, proteinRich, quiet } from './lib/food-quiet.js'
-import { MIN_DAYS, measured } from './lib/expenditure.js'
 import {
   addFood, copyEntries, dayByMeal, dropFavQuick, editEntry, favFoods, favQuicks, isQuick, lastDayWith, nextDayWith, quickKey, saveFavQuick, foodOfEntry, isFav, mealName, mealsOf, ownFoods, portionOf, quickAdd, quickItem, recentFoods,
-  removeEntry, removeOwnFood, saveOwnFood, startAmount, toggleFav, totals, unitGrams, unitsOf, MEAL_NAME, shiftDay
+  removeEntry, removeOwnFood, saveOwnFood, startAmount, toggleFav, totals, unitGrams, unitsOf
 } from './lib/food-log.js'
-import { QUIET_SAYS, Why } from './components/Evidence.jsx'
-import { mondayOf } from './lib/program.js'
-import {
-  ACTIVITY, BMI_ADJUST, DEFAULT_FAT, FAT_RANGE, GOAL_DEFAULTS, PROTEIN_RANGE, bmiOf, latestKg, macroKg, profileOf, targets
-} from './lib/nutrition-math.js'
 
 // Every sheet of the food diary (views/Nutrition.jsx): find a food, say how much, quick add, the
-// user's own foods, and the daily targets.
+// user's own foods. The daily targets are in sheets-goals.jsx.
 
 const ui = () => useUI.getState()
 const toast = m => ui().toast(m)
@@ -627,6 +618,10 @@ function SavedMealSheet({ id, d, meal, close }) {
   </>
 }
 
+/** To the diary: a saved meal, or a favourite quick add. */
+export const openSavedMeal = props => open(close => <SavedMealSheet {...props} close={close} />)
+export const openQuick = props => open(close => <QuickSheet {...props} close={close} />)
+
 /** A saved meal already in the diary, as a whole: more or less of it, in this meal or another. */
 function GroupSheet({ gid, close }) {
   const S = useStore(s => s.S)
@@ -813,167 +808,3 @@ export async function openScanner({ d, meal, onItem }) {
   if (r && !r.code && !r.problem) return   // backed out of Google's scanner
   open(close => <ScanSheet d={d} meal={meal} onItem={onItem} first={r?.code} problem={r?.problem} close={close} />)
 }
-
-/* ============================ daily targets ============================ */
-const ACT = {
-  sedentary: ['Sedentary', 'Desk work, hardly any exercise'],
-  low: ['Lightly active', 'Desk work and 2–3 training days a week'],
-  active: ['Active', 'Training most days, or on your feet at work'],
-  very: ['Very active', 'Physical work plus training'],
-}
-const NOTE = {
-  minor: 'Under 18 no deficit is calculated: maintenance is shown. Ask a professional.',
-  lowBmi: 'Your weight is low for your height, so no deficit is calculated: maintenance is shown.',
-  floor: 'This is very little energy. Do not go this low without a professional.',
-  noCarbs: 'Protein and fat already use up all the calories. Lower one of them or raise the calories.',
-}
-export const noteText = k => t(NOTE[k])
-
-// Why the expenditure cannot be learned yet (lib/expenditure.js).
-const WHY = {
-  days: 'It will be adjusted with your own data: {0} complete days so far, it takes {1} with few gaps.',
-  weight: 'It will be adjusted with your own data once you weigh in at least once a week.',
-  odd: 'Your diary and your weight do not match: some food is probably not being logged.',
-  break: 'It is not adjusted with your own data during a diet break nor the week after: water moves the scale.',
-}
-// What a day of that type gets in the user's week, or null if the week has none.
-function weekExample(S, type) {
-  const today = todayISO()
-  // An ordinary week: a diet break running now would mix its days in.
-  S = { ...S, nutrition: { ...S.nutrition, breaks: null, breakDeload: null } }
-  for (let i = 0; i < 7; i++) {
-    const T = dayTargets(S, shiftDay(mondayOf(today), i), today)
-    if (T?.type === type) return T
-  }
-  return null
-}
-
-function GoalSheet({ close }) {
-  const S = useStore(s => s.S)
-  const update = useStore(s => s.update)
-  const [n, setN] = useState(() => ({ sex: S.body === 'female' ? 'female' : 'male', activity: 'low', goal: 'keep', ...(S.nutrition || {}) }))
-  const set = patch => setN(o => ({ ...o, ...patch }))
-  const kg = latestKg(S)
-  const def = GOAL_DEFAULTS[n.goal]
-  const T = targets({ ...S, nutrition: n })
-  const days = n.split > 0 ? ['train', 'rest'].map(type => weekExample({ ...S, nutrition: n }, type)) : []
-  const own = measured({ ...S, nutrition: n })
-  const pr = profileOf({ ...S, nutrition: n }), bmi = pr && bmiOf(pr)
-  // What the goal takes off or adds to the expenditure; a figure typed by hand says it by itself.
-  const gap = T?.tdee && !(n.kcalOverride > 0) ? Math.round((T.k - T.tdee) / 10) * 10 : 0
-  const meals = mealsOf({ nutrition: n })
-  const hush = n.quiet === true   // the switch above, not yet saved
-  const setMeal = (id, patch) => set({ meals: meals.map(m => m.id === id ? { ...m, ...patch } : m) })
-  const num = (label, key, unit, props = {}) => <div className="lrow">
-    <span className="lrow-m"><span className="lrow-t">{label}</span></span>
-    <NumField nullable className="timef" style={{ width: 90, textAlign: 'right' }} aria-label={label} value={n[key] ?? null} onChange={v => set({ [key]: v })} {...props} />
-    {unit && <span className="dim small">{unit}</span>}
-  </div>
-  const save = () => {
-    const out = {}
-    for (const [k, v] of Object.entries(n)) if (v != null && v !== '') out[k] = v
-    if (out.meals) out.meals = out.meals.map(m => m.n?.trim() ? { ...m, n: m.n.trim() } : { id: m.id, ...(m.pct > 0 ? { pct: m.pct } : {}) }).filter(m => m.n || MEAL_NAME[m.id])
-    if (out.meals && !out.meals.length) delete out.meals
-    // A learned expenditure belongs to the life it was measured in; a new goal's first week is water.
-    const was = S.nutrition || {}
-    if (['burn', 'effort', 'activity', 'sex', 'birthYear', 'heightCm'].some(k => was[k] !== out[k])) delete out.learned
-    if (S.nutrition && (was.goal || 'keep') !== out.goal) out.since = todayISO()
-    // The breaks have their own sheet, opened over this one, and save on their own.
-    for (const k of BREAK_KEYS) if (was[k] != null) out[k] = was[k]; else delete out[k]
-    // Those still to come were for the diet that is being left.
-    if (out.goal !== 'lose' && out.breaks) out.breaks = out.breaks.filter(b => b.from <= todayISO())
-    update(s => { s.nutrition = out })
-    close()
-  }
-  return <>
-    <h3>{t('Nutrition targets')}</h3>
-    <div className="sect-b"><div className="lrow">
-      <span className="lrow-m"><span className="lrow-t">{t('Mode without figures')} <Why topic="wellbeing" /></span><span className="lrow-s">{t(QUIET_SAYS)}</span></span>
-      <Switch checked={hush} aria-label={t('Mode without figures')} onChange={v => set({ quiet: v || null })} /></div></div>
-    <h4 className="sec">{t('About you')}</h4>
-    <Segmented value={n.sex} onChange={sex => set({ sex })} options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]} />
-    <div className="sect-b" style={{ marginTop: 10 }}>
-      {num(t('Year of birth'), 'birthYear', '', { decimal: false, placeholder: '1990' })}
-      {num(t('Height'), 'heightCm', 'cm', { placeholder: '175' })}
-      <div className="lrow tap" {...tappable(() => bwSheet())}>
-        <span className="lrow-m"><span className="lrow-t">{t('Weight')}</span><span className="lrow-s">{t('Your last weigh-in; the targets follow it.')}</span></span>
-        <span className="lrow-v">{kg ? `${fmtNum(kg)} kg` : t('Log')}</span>
-      </div>
-    </div>
-    <h4 className="sec">{t('Activity')} <Why topic={n.burn === 'tracked' ? 'steps' : 'energy'} /></h4>
-    <Segmented value={n.burn === 'tracked' ? 'tracked' : 'level'} onChange={v => set({ burn: v === 'tracked' ? v : null })} options={[
-      { value: 'level', label: t('A fixed level') }, { value: 'tracked', label: t('Steps and training') }]} />
-    {n.burn === 'tracked' ? <>
-      <div className="small muted" style={{ margin: '8px 2px' }}>{t('An inactive day, plus the steps you write down and the weight sessions you log. How hard are your sessions?')}</div>
-      <Segmented value={n.effort || 'moderate'} onChange={effort => set({ effort })} options={[
-        { value: 'light', label: t('Gentle') }, { value: 'moderate', label: t('Normal') }, { value: 'hard', label: t('Intense') }]} />
-    </> : <div className="sect-b" style={{ marginTop: 10 }}>{ACTIVITY.map(a => <div key={a} className="lrow tap" {...tappable(() => set({ activity: a }))} aria-pressed={n.activity === a}>
-      <span className="lrow-m"><span className="lrow-t">{t(ACT[a][0])}</span><span className="lrow-s">{t(ACT[a][1])}</span></span>
-      {n.activity === a && <Icon name="check" className="accent" />}
-    </div>)}</div>}
-    <h4 className="sec">{t('Goal')} <Why topic={n.goal === 'lose' ? 'loss' : n.goal === 'gain' ? 'gain' : 'phase'} /></h4>
-    <Segmented value={n.goal} onChange={goal => set({ goal, rate: null, proteinPerKg: null })} options={[
-      { value: 'lose', label: t('Lose fat') }, { value: 'keep', label: t('Maintain') }, { value: 'gain', label: t('Gain muscle') }]} />
-    {n.goal === 'lose' && S.nutrition?.goal === 'lose' && <div className="sect-b" style={{ marginTop: 10 }}><div className="lrow tap" {...tappable(openBreaks)}>
-      <span className="lrow-m"><span className="lrow-t">{t('Diet breaks')}</span><span className="lrow-s">{breakSays(S)}</span></span><Icon name="chevronRight" className="lrow-c" /></div></div>}
-    {hush ? <div className="small muted" style={{ margin: '8px 2px' }}>{t('The app keeps working out your targets inside. Here you only pick the direction.')}</div> : <>
-    {n.goal !== 'keep' && <div className="food-sl"><div className="row between small"><span>{t('Pace')}</span>
-      <b>{t('{0} % of body weight a week', fmt2(n.rate || def.rate))}</b></div>
-      <Slider value={n.rate || def.rate} min={def.min} max={def.max} step={0.05} onChange={v => set({ rate: Math.round(v * 100) / 100 })} />
-      {gap !== 0 && <div className="small muted">{t(gap < 0 ? 'A deficit of about {0} kcal a day.' : 'A surplus of about {0} kcal a day.', fmtNum(Math.abs(gap)))}
-        {gap < -500 && bmi < BMI_ADJUST && ' ' + t('Above 500, gaining muscle is unlikely: keep the protein high or slow down.')}</div>}</div>}
-    <div className="food-sl"><div className="row between small"><span>{t('Protein')} <Why topic="protein" /></span><b>{fmtNum(n.proteinPerKg || def.protein)} g/kg</b></div>
-      <Slider value={n.proteinPerKg || def.protein} min={PROTEIN_RANGE[0]} max={PROTEIN_RANGE[1]} step={0.1} onChange={v => set({ proteinPerKg: Math.round(v * 10) / 10 })} /></div>
-    <div className="food-sl"><div className="row between small"><span>{t('Fat')} <Why topic="fat" /></span><b>{fmtNum(n.fatPerKg || DEFAULT_FAT)} g/kg</b></div>
-      <Slider value={n.fatPerKg || DEFAULT_FAT} min={FAT_RANGE[0]} max={FAT_RANGE[1]} step={0.1} onChange={v => set({ fatPerKg: Math.round(v * 10) / 10 })} /></div>
-    {(bmi >= BMI_ADJUST || n.perKgOf === 'adjusted') && <div className="food-sl" data-testid="per-kg-of">
-      <div className="small" style={{ marginBottom: 6 }}>{t('Protein and fat per kg of')} <Why topic="adjusted" /></div>
-      <Segmented value={n.perKgOf || 'weight'} onChange={v => set({ perKgOf: v === 'adjusted' ? v : null })} options={[
-        { value: 'weight', label: t('Body weight') }, { value: 'adjusted', label: t('Adjusted weight') }]} />
-      <div className="small muted" style={{ margin: '8px 2px' }}>{t('Your weight is high for your height: per kg of body weight, protein and fat come out higher than you need. The adjusted weight is {0} kg.', fmtNum(Math.round(macroKg({ ...S, nutrition: { ...n, perKgOf: 'adjusted' } }))))}</div>
-    </div>}
-    <div className="sect-b" style={{ marginTop: 10 }}>{num(t('Set the calories by hand'), 'kcalOverride', 'kcal', { decimal: false, placeholder: T && !n.kcalOverride ? String(T.k) : '' })}</div>
-
-    {n.burn !== 'tracked' && <>
-    <h4 className="sec">{t('Training and rest days')} <Why topic="carbs" /></h4>
-    <Segmented value={n.split || 0} onChange={split => set({ split: split || null })} options={SPLITS.map((v, i) => ({ value: v, label: [t('All the same'), t('Some difference'), t('More difference')][i] }))} />
-    <div className="small muted" style={{ margin: '8px 2px' }}>
-      {days.every(Boolean) && days.length ? t('Training day: {0} kcal and {1} g of carbs. Rest day: {2} kcal and {3} g. The week adds up to the same.', fmtNum(days[0].k), days[0].c, fmtNum(days[1].k), days[1].c)
-        : t('More carbohydrate when you train and less when you rest, following your plan. The week adds up to the same.')}</div>
-    </>}
-    </>}
-
-    {hush ? (T ? T.notes.filter(k => k !== 'noCarbs').map(k => <div key={k} className="small" style={{ margin: '8px 2px', color: 'var(--orange)' }}>{noteText(k)}</div>)
-      : <div className="muted small" style={{ margin: '8px 2px' }}>{t('Fill in your year of birth, height and weight to know whether your protein is enough.')}</div>)
-    : <><div className="card" style={{ marginTop: 14 }}>
-      {T ? <>
-        <div className="food-vals" style={{ margin: 0 }}>
-          <div><b>{fmtNum(T.k)}</b><span>kcal</span></div>
-          <div><b>{T.p == null ? '–' : T.p + ' g'}</b><span>{t('Protein')}</span></div>
-          <div><b>{T.c == null ? '–' : T.c + ' g'}</b><span>{t('Carbs')}</span></div>
-          <div><b>{T.f == null ? '–' : T.f + ' g'}</b><span>{t('Fat')}</span></div>
-        </div>
-        {T.tdee && <div className="small muted" style={{ marginTop: 8 }}>{n.learned ? t('Expenditure learned from your data on {0}: {1} kcal a day.', fmtDate(n.learned.at, true), fmtNum(T.tdee)) : t('Estimated expenditure: {0} kcal a day.', fmtNum(T.tdee))}
-          {!own.ok && WHY[own.why] && ' ' + t(WHY[own.why], own.logged, MIN_DAYS)}</div>}
-        {n.learned && <Button size="sm" variant="ghost" icon="reset" onClick={() => set({ learned: null })}>{t('Back to the formula')}</Button>}
-        {T.notes.map(k => <div key={k} className="small" style={{ marginTop: 8, color: 'var(--orange)' }}>{noteText(k)}</div>)}
-      </> : <div className="muted small">{t('Fill in your year of birth, height and weight, or set the calories by hand.')}</div>}
-    </div>
-    <div className="small dim" style={{ margin: '8px 0' }}>{n.burn === 'tracked' ? t('An estimate to start from, not medical advice. The figure above is an average day; each day has its own.') : t('An estimate to start from, not medical advice. Training is already counted in the activity level.')}</div></>}
-
-    <h4 className="sec">{t('Meals')} <Why topic="meals" /></h4>
-    <div className="sect-b">{meals.map(m => <div key={m.id} className="lrow">
-      <TextField className="food-meal" value={m.n ?? ''} maxLength={24} placeholder={t(MEAL_NAME[m.id] || 'Name')} aria-label={t('Meal name')} onChange={e => setMeal(m.id, { n: e.target.value })} />
-      {!hush && <><NumField nullable decimal={false} className="timef" style={{ width: 64, textAlign: 'right' }} aria-label={t('Share of the day, %')} value={m.pct ?? null} placeholder="–" onChange={v => setMeal(m.id, { pct: v > 0 ? Math.min(100, v) : undefined })} /><span className="dim small">%</span></>}
-      {meals.length > 1 && <button className="iconbtn" aria-label={t('Delete')} onClick={() => set({ meals: meals.filter(x => x.id !== m.id) })}><Icon name="trash" /></button>}
-    </div>)}</div>
-    {meals.length < 8 && <Button variant="ghost" icon="plus" onClick={() => set({ meals: [...meals, { id: uid(), n: '' }] })}>{t('Add a meal')}</Button>}
-    {!hush && <div className="small muted" style={{ margin: '8px 2px' }}>{t('With a % a meal shows its part of the day. Optional.')}</div>}
-    <h4 className="sec">{t('Water')} <Why topic="water" /></h4>
-    <div className="sect-b" style={{ marginBottom: 14 }}>{num(t('Drink a day'), 'waterMl', 'ml', { decimal: false, placeholder: String(waterGoal({ body: n.sex })) })}</div>
-    <div className="small muted" style={{ margin: '-6px 2px 14px' }}>{t('0 hides the water.')}</div>
-    <Button variant="primary" icon="check" onClick={save}>{t('Save')}</Button>
-  </>
-}
-const fmt2 = n => (Math.round(n * 100) / 100).toLocaleString(getLang())
-export const openGoals = () => open(close => <GoalSheet close={close} />)

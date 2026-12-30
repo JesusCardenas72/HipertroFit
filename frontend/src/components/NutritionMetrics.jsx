@@ -12,7 +12,7 @@ import { QUIET_METRICS, quiet } from '../lib/food-quiet.js'
 import { METRICS, chosenMetrics, metricsOf, phaseReading } from '../lib/nutrition-metrics.js'
 
 // How eating is going, measure by measure (lib/nutrition-metrics.js): the whole list in Stats and
-// in a sheet, and one line in the diary that opens it. A measure out of range is stated with a
+// in the diary's trends, and one line in the diary that opens them. A measure out of range is stated with a
 // word and what to do, never scolded, and each opens the science behind its range.
 
 // The pace and the waist ratio are told apart by their second decimal.
@@ -150,12 +150,6 @@ function List({ S }) {
   </>
 }
 
-function MetricsSheet() {
-  const S = useStore(s => s.S)
-  return <><h3>{quiet(S) ? t('How you are doing') : t('Your measures')}</h3><List S={S} /></>
-}
-export const openMetrics = () => useUI.getState().openSheet(() => <MetricsSheet />)
-
 /** Stats ▸ the measures, once there is a diary. */
 export default function NutritionMetrics({ S }) {
   if (!isOn(S, 'nutrition') || !(S.foodLog || []).length) return null
@@ -165,12 +159,12 @@ export default function NutritionMetrics({ S }) {
   </div>
 }
 
-/** The diary's line: how many are in range, and the way into all of them. */
-export function MetricsLine({ S }) {
+/** The diary's line: how many are in range, and the way into all of them (FoodTrends.jsx). */
+export function MetricsLine({ S, title, onOpen }) {
   const l = useMetrics(S)
   const judged = l.filter(m => ['in', 'low', 'high'].includes(m.state)), hush = quiet(S)
-  return <section className="card nm-line" data-testid="food-measures" {...tappable(openMetrics)}>
-    <span className="grow"><b>{hush ? t('How you are doing') : t('Your measures')}</b>
+  return <section className="card nm-line" data-testid="food-measures" {...tappable(onOpen)}>
+    <span className="grow"><b>{title}</b>
       <span className="small muted">{hush ? t('Your last weeks, in words') : judged.length ? t('{0} of {1} within the reference', judged.filter(m => m.state === 'in').length, judged.length) : t('Not enough data')}</span></span>
     <Icon name="chevronRight" className="lrow-c" />
   </section>
