@@ -2733,6 +2733,13 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .scan-in{display:flex;gap:8px}
 .scan-in .field{flex:1;min-width:0}
 .scan-in .btn{flex:none;width:auto}
+.calc-in{width:112px;text-align:right}
+.calc-in[aria-invalid]{box-shadow:inset 0 0 0 1.5px var(--red)}
+.calc-u:empty{display:none}
+.calc{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px 10px;min-height:44px}
+.calc>span{color:var(--label-2);white-space:nowrap}
+.calc-ops{display:flex;gap:6px;flex:1;max-width:270px}
+.calc-ops button{flex:1;min-width:0;height:44px;padding:0;border:none;border-radius:8px;background:var(--surface-2);color:var(--acc);font-size:calc(19px * var(--fs))}
 .food-shot{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
 .food-acts{display:flex;flex-direction:column;gap:8px}
 .food-sum{display:flex;align-items:center;gap:18px}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Icon from './components/Icon.jsx'
 import NumField from './components/NumField.jsx'
+import CalcRow from './components/CalcRow.jsx'
 import { Button, DateField, SearchField, Segmented, Slider, Switch, TextField } from './components/ui.jsx'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
@@ -9,7 +10,7 @@ import { t, getLang, dateLocale } from './lib/i18n.js'
 import { fmtDate, fmtNum, todayISO, uid } from './lib/format.js'
 import { tappable, useSheetKeyboard } from './lib/use-sheet-keyboard.js'
 import { portionLabel } from './lib/food-portions.js'
-import { plausible, kcalOf } from './lib/food-values.js'
+import { plausible, kcalOf, per100 } from './lib/food-values.js'
 import { asBarcode, hayOf, mergeResults, parseQuery, searchIndex } from './lib/food-search.js'
 import { loadGenerics, loadProducts, productByCode, searchGenerics, searchProducts } from './lib/food-pack.js'
 import { productOnline, searchOnline } from './lib/off.js'
@@ -300,7 +301,7 @@ function PhotoNote({ shot }) {
     {doubt && <div>{t('The numbers do not add up, so one of them is probably misread.')}</div>}
     {missing.length > 0 && <div>{t('Not read: {0}.', missing.join(', '))}</div>}
     {per === 'serving' && <div>{t('The label only gave a serving of {0} g; these are worked out for 100 g.', fmtNum(serv))}</div>}
-    {!per && <div>{t('It was not clear whether the values are per 100 g. Make sure they are.')}</div>}
+    {!per && <div>{t('It was not clear whether the values are for 100 g or for one serving. Say which below.')}</div>}
   </div>
 }
 
@@ -312,6 +313,10 @@ function OwnFoodSheet({ food, seed, note, shoot, onSaved, close }) {
   const [f, setF] = useState(() => ({ ...(food || seed) }))
   const set = (k, v) => setF(o => ({ ...o, [k]: v }))
   const [serv, setServ] = useState((food || seed)?.por?.serv ?? null)
+  // What the figures in the form are for: '100' g, or 'serv' when the label only gives a serving.
+  const [per, setPer] = useState('100')
+  /** The same food per 100 g, which is how every food is kept. */
+  const for100 = o => per === 'serv' && serv > 0 ? { ...o, ...per100({ ...o, g: serv }) } : o
   const camera = useLabelCamera()
   const [shot, setShot] = useState(null)   // { busy } | { problem } | { label }
   const alive = useRef(true), shooting = useRef(false)
@@ -324,8 +329,11 @@ function OwnFoodSheet({ food, seed, note, shoot, onSaved, close }) {
     if (!alive.current) return
     setShot(r)
     if (!r?.label) return
-    // Only what was read: what is already there stays.
-    setF(o => ({ ...o, ...r.label.values }))
+    // Only what was read: what is already there stays. A reading is per 100 g unless the label did
+    // not say, and then the choice is the user's.
+    const known = !!r.label.per
+    setF(o => ({ ...(known ? for100(o) : o), ...r.label.values }))
+    if (known) setPer('100')
     if (r.label.serv) setServ(r.label.serv)
   }
   useEffect(() => {
@@ -335,12 +343,14 @@ function OwnFoodSheet({ food, seed, note, shoot, onSaved, close }) {
   }, [])
   const save = () => {
     if (!f.n?.trim()) { toast(t('Give it a name')); return }
-    const v = { k: f.k ?? Math.round(kcalOf(f)), p: f.p || 0, c: f.c || 0, f: f.f || 0 }
+    if (per === 'serv' && !(serv > 0)) { toast(t('Say how much a serving weighs')); return }
+    const b = for100(f)
+    const v = { k: Math.round(b.k ?? kcalOf(b)), p: b.p || 0, c: b.c || 0, f: b.f || 0 }
     const por = { ...(f.por || {}) }
-    if (serv > 0) por.serv = serv; else delete por.serv
+    if (serv > 0) por.serv = Math.round(serv * 100) / 100; else delete por.serv
     const done = () => {
       let rec
-      update(s => { rec = saveOwnFood(s, { ...f, ...v, por }) })
+      update(s => { rec = saveOwnFood(s, { ...b, ...v, por }) })
       close(); onSaved?.(rec)
     }
     if (plausible(v)) done()
@@ -358,20 +368,31 @@ function OwnFoodSheet({ food, seed, note, shoot, onSaved, close }) {
     <TextField value={f.n || ''} maxLength={80} placeholder={t('Name')} onChange={e => set('n', e.target.value)} />
     <div style={{ height: 8 }} />
     <TextField value={f.b || ''} maxLength={40} placeholder={t('Brand (optional)')} onChange={e => set('b', e.target.value)} />
-    <h4 className="sec">{t('Per 100 g or ml, as on the label')}</h4>
+    <h4 className="sec">{t('Values, as on the label')}</h4>
     {(camera || shoot) && <div className="food-shot">
       <Button variant="tinted" icon="camera" disabled={!!shot?.busy} onClick={photograph}>{shot?.label ? t('Take another photo') : t('Photograph the label')}</Button>
       {shot && <PhotoNote shot={shot} />}
     </div>}
+    <div role="group" aria-label={t('What the values are for')} style={{ marginBottom: 10 }}>
+      <Segmented options={[{ value: '100', label: t('For 100 g or ml') }, { value: 'serv', label: t('For one serving') }]} value={per} onChange={setPer} />
+    </div>
+    {per === 'serv' && <>
+      <div className="sect-b">
+        <CalcRow label={t('One serving weighs')} unit="g" value={serv} onChange={setServ} />
+        <CalcRow label={t('Servings in 100 g')} unit="" value={serv > 0 ? 100 / serv : null} onChange={n => setServ(n ? 100 / n : null)} />
+      </div>
+      <div className="muted small" style={{ margin: '8px 2px 12px' }}>{t('Fill in either one; sums work too. A 250 g packet with 8 tortillas: 250/8.')}</div>
+    </>}
     {hush && <div className="muted small" style={{ margin: '0 2px 8px' }}>{t('Copied once, for the app to work with. You will not see them in the diary.')}</div>}
     <div className="sect-b">
       {row('k', t('Calories'), 'kcal')}{row('f', t('Fat'))}{row('sf', t('Saturates'))}{row('c', t('Carbs'))}{row('su', t('Sugars'))}
       {row('fb', t('Fibre'))}{row('p', t('Protein'))}{row('sa', t('Salt'))}
     </div>
-    <div className="sect-b" style={{ margin: '12px 0 14px' }}>
-      <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('One serving (optional)')}</span></span>
-        <NumField nullable className="timef" style={{ width: 90, textAlign: 'right' }} aria-label={t('One serving (optional)')} value={serv} onChange={setServ} /><span className="dim small">g</span></div>
-    </div>
+    {per === '100' ? <div className="sect-b" style={{ margin: '12px 0 14px' }}>
+      <CalcRow label={t('One serving (optional)')} unit="g" value={serv} onChange={setServ} />
+    </div> : <div className="muted small" role="status" style={{ margin: '10px 2px 14px' }}>
+      {!(serv > 0) ? t('Say how much a serving weighs') : !hush && kcalOf(f) > 0 && t('For 100 g: {0}', `${fmtNum(for100(f).k ?? kcalOf(for100(f)))} kcal · ${macroLine(for100(f))}`)}
+    </div>}
     <div className="food-acts">
       <Button variant="primary" icon="check" onClick={save}>{t('Save')}</Button>
       {food && <Button variant="danger" icon="trash" onClick={() => confirmSheet({

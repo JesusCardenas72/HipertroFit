@@ -48,7 +48,8 @@ it('logs a food offline from search, and takes it off again', async () => {
   await click(byText(/^Add to Breakfast$/))
   await act(async () => { await new Promise(r => setTimeout(r, 50)) })
   type(document.querySelector('.food-pick input'), 'hard-boiled egg')
-  await act(async () => { await new Promise(r => setTimeout(r, 50)) })
+  // The first search loads the foods, which takes its time with every test file running at once.
+  for (let i = 0; i < 60 && !document.querySelector('.food-pick .lrow'); i++) await act(async () => { await new Promise(r => setTimeout(r, 50)) })
   await click([...document.querySelectorAll('.food-pick .lrow')][0])
   type(document.querySelector('.food-amt input'), '2')
   await click(buttons().filter(b => b.textContent === 'Add').pop())
@@ -124,6 +125,40 @@ it('an unknown barcode is filled in from a photo of its label, to be checked and
     await click(buttons().filter(b => b.textContent === 'Save').pop())
     expect(S().myFoods[0]).toMatchObject({ n: 'Galletas', ean: '4006381333931', k: 468, p: 6.9, c: 68, f: 18, su: 25, sf: 8.2, sa: 0.7, por: { serv: 30 } })
   } finally { camera.can = false }
+})
+
+it('a label that only gives a serving is worked out for 100 g from a sum', async () => {
+  const f = l => document.querySelector(`.sheet input[aria-label="${l}"]`)
+  const save = () => click(buttons().filter(b => b.textContent === 'Save').pop())
+  await click(byText(/^Add to Breakfast$/))
+  await act(async () => { await new Promise(r => setTimeout(r, 50)) })
+  await click(byText(/^New food$/))
+  type(document.querySelector('.sheet input[placeholder="Name"]'), 'Tortillas')
+  type(f('Calories'), '100'); type(f('Carbs'), '16'); type(f('Protein'), '2.5'); type(f('Fat'), '2.5')
+  await click(byText(/^For one serving$/))
+  await save()
+  expect(S().myFoods || []).toEqual([])   // not without the weight of a serving
+
+  // 250 g with 8 tortillas, the sign from the row of signs: a number keypad has none.
+  await act(async () => f('One serving weighs').focus())
+  type(f('One serving weighs'), '250')
+  await click(byText(/^Divided by$/))
+  expect(f('One serving weighs').value).toBe('250÷')
+  expect(f('One serving weighs').selectionStart).toBe(4)   // the next digit goes after it
+  type(f('One serving weighs'), '250÷8')
+  expect(document.querySelector('.calc').textContent).toMatch(/= 31.25 g/)
+  expect(f('Servings in 100 g').value).toBe('3.2')
+  await act(async () => f('One serving weighs').blur())
+  expect(f('One serving weighs').value).toBe('31.25')
+  // The other way round, a figure that does not divide evenly is not rewritten while typing.
+  type(f('Servings in 100 g'), '3')
+  expect(f('Servings in 100 g').value).toBe('3')
+  expect(f('One serving weighs').value).toBe('33.33')
+  type(f('Servings in 100 g'), '8*100/250')
+  await save()
+  expect(S().myFoods[0]).toMatchObject({ n: 'Tortillas', k: 320, c: 51.2, p: 8, f: 8, por: { serv: 31.25 } })
+  // And one serving is what is offered to log, with the values of the label.
+  expect(document.querySelector('.food-vals').textContent).toMatch(/^100/)
 })
 
 it('an unknown barcode is created from the label and recognised the next time, offline', async () => {

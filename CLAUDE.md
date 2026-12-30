@@ -115,7 +115,9 @@ Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exerci
 - A product nobody has: `lib/label-camera.js` photographs its nutrition table (Android only:
   `NutritionLabelPlugin.java`, the phone's camera app + Play services' text reader, on the device) and
   `lib/nutrition-label.js` turns the words and their positions into values per 100 g. They only fill in
-  `OwnFoodSheet`; the user checks and saves.
+  `OwnFoodSheet`; the user checks and saves. Foods are always kept per 100 g: a label that only gives a
+  serving is typed as it is and converted on save with the serving's weight, which `CalcRow.jsx` takes
+  as a sum (`250/8`, parsed by `lib/calc.js`, never evaluated as code).
 - `lib/recipes.js` (`S.recipes`): recipes (one dish) and saved meals (`kind: 'meal'`, logged food by
   food). `lib/food-day.js`: training/rest day targets — only carbs move, the Mon–Sun week keeps its
   mean — and `S.water`. `lib/expenditure.js` learns the real expenditure from diary + weigh-ins and

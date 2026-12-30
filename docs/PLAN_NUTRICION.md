@@ -191,6 +191,9 @@ Todos los `lib/` llevan su test. El módulo se activa o desactiva con `lib/modul
   valores rellenan el formulario de alimento propio; se guardan solo cuando el usuario los da por
   buenos. La app avisa de lo que no ha podido leer, de cifras que no cuadran y de etiquetas que solo
   dan la ración. En la web y en iPhone se teclean.
+- **Etiqueta que solo da una ración, o que no aclara de qué es:** se elige «De una ración» y se indica
+  cuánto pesa o cuántas entran en 100 g. Admite operaciones (`250/8`, un paquete de 250 g con 8
+  tortillas) y al guardar se pasa todo a 100 g.
 - **Códigos de tienda** (EAN-13 que empieza por 2, lo pesado en mostrador): llevan el peso o el
   precio, así que cada paquete tiene otro. La app lo avisa.
 - **iPhone:** Safari no lo ofrece; se teclea el código. Se puede añadir después `zxing-wasm`.
