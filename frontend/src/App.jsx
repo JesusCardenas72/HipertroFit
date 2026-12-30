@@ -4,7 +4,7 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.jsx'
 import { ACCENTS } from './lib/format.js'
-import { setLang, setExerciseNameOptions, useLang } from './lib/i18n.js'
+import { setLang, setExerciseNameOptions, t, useLang } from './lib/i18n.js'
 import { setNav } from './lib/nav.js'
 import { initBackButton } from './lib/back.js'
 import { useWakeLock } from './lib/wakelock.js'
@@ -197,6 +197,7 @@ export default function App() {
   useEffect(() => {
     boot()
       .then(() => useStore.getState().driveInit())
+      .then(() => { if (useStore.getState().diaryGap()) useUI.getState().toast(t('Some old months of your food diary could not be read on this device')) })
       .then(() => useStore.getState().driveAuto())
       .then(r => { if (r === 'ask' && !useStore.getState().needsMobileOnboarding) offerDriveSync() })
       .catch(() => {})

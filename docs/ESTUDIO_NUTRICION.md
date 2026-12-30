@@ -220,7 +220,7 @@ Esfuerzo: S (una sesión corta), M (una sesión larga), L (varias).
 |---:|---|---|:---:|
 | 1 | ~~Copiar **un** alimento de otro día y guardar añadidos rápidos como favoritos~~ **Hecho** | Queja concreta en MacrosFirst y Lifesum; ahorra toques a diario | S |
 | 2 | ~~Modo sin cifras: solo comidas, proteína y tendencia~~ **Hecho** (apartado 4) | Para quien contar no le sienta bien | M |
-| 3 | Mover el historial a IndexedDB | El diario crece 0,84 MB al año y el navegador limita a unos 5 MB | L |
+| 3 | ~~Mover el historial a IndexedDB~~ **Hecho** | El diario crece en torno a 1 MB al año y el navegador limita a unos 5 MB | L |
 | 4 | Planificador de descargas y descansos de dieta | Ya existe el mesociclo; une comida y entrenamiento | M |
 | 5 | Importar el CSV de MyFitnessPal | Facilita cambiarse de app | M |
 | 6 | Health Connect: pasos y peso automáticos | Hoy se escriben a mano | M |

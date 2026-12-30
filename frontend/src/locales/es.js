@@ -2847,4 +2847,5 @@ export default {
   'Nothing logged that day.': 'Ese día no hay nada apuntado.',
   'Copied': 'Copiado',
   'Choose what to copy to {0}': 'Elegir qué copiar a {0}',
+  'Some old months of your food diary could not be read on this device': 'No se han podido leer en este dispositivo algunos meses antiguos de tu diario de comidas',
 }

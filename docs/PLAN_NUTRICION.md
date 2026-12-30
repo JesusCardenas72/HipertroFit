@@ -218,7 +218,7 @@ Todos los `lib/` llevan su test. El módulo se activa o desactiva con `lib/modul
 | `hasData()` en `useStore.js` | Un dispositivo que solo tenga comidas se considera vacío y se sobrescribe al sincronizar | Hecho: incluye `foodLog`, `myFoods`, `recipes` y `water` |
 | `sync-merge.js` | `water` y `foodPrefs` se tomarían enteros de un lado | Hecho: `foodPrefs` en `MAP_KEYS` y `foodLog` en `SORT_KEY` y `water` en `MAP_KEYS`. Si dos dispositivos apuntan agua el mismo día sin sincronizar, queda la cifra del último |
 | Copias en Drive | Cada cambio sube una copia completa y se guardan 100: con 10-15 apuntes al día cubrirían alrededor de una semana | Hecho: si solo cambia la comida, una copia por hora como mucho; cualquier otro cambio la lleva consigo |
-| Tamaño del estado | 15 alimentos/día suman unos 0,84 MB/año; el navegador suele limitar a unos 5 MB y la API rechaza más de 5 MB | Vale para empezar; pasar el historial a IndexedDB antes del segundo año de uso |
+| Tamaño del estado | 15 alimentos/día suman en torno a 1 MB/año; el navegador suele limitar a unos 5 MB y la API rechaza más de 5 MB | **Hecho en el dispositivo:** pasados 1,5 MB, los meses antiguos van a IndexedDB (`lib/cold-diary.js`). Queda el límite de la API: se envía el estado entero, así que con cuenta en un servidor propio hay sitio para unos 3 años de diario y entrenos |
 | Traducciones | Hay 14 idiomas; solo el español está al día, el resto cae al inglés desde antes | Textos en inglés y español en cada fase |
 
 ## 6. Fases
@@ -251,6 +251,10 @@ favoritos, añadido rápido, copiar. Incluye los cambios de sincronización y de
 **Fase 4d - Repetir con menos toques.** Copiar alimentos sueltos de cualquier día, «Copiar a hoy» y añadidos
 rápidos favoritos (`foodPrefs['q:nombre']`, con sus totales).
 *Hecho cuando:* se copia un alimento sin copiar toda su comida, y el día de origen no cambia.
+
+**Fase 4e - Sitio para años de diario.** Los meses antiguos, en IndexedDB; en memoria, la sincronización y las
+copias, el diario sigue entero. nginx acepta 5 MB en `/api/` (antes, 1 MB).
+*Hecho cuando:* cuatro años de diario se guardan, se editan y se recuperan al reabrir.
 
 **Fase 5 - Opcional.** Texto, voz o foto con IA; lectura de etiquetas; Health Connect; ayuno; menús y
 lista de la compra; importar el CSV de MyFitnessPal.

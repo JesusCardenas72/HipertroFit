@@ -14,6 +14,8 @@ import { changedSince, fingerprint, mergeState } from '../lib/sync-merge.js'
 import { loadDriveDevice, saveDriveDevice, scriptBackend, pullAction, syncRelevantChange, uploadJson, foodOnlyChange, foodWait, EMPTY_DEVICE } from '../lib/drive-sync.js'
 import { googleBackend, googleToken, revokeGoogle, googleDriveSupported } from '../lib/gdrive.js'
 import { todayISO } from '../lib/format.js'
+import { BUDGET, joinLog, monthOf, monthsToMove, splitLog } from '../lib/cold-diary.js'
+import { clearMonths, readMonths, writeMonths } from '../lib/diary-db.js'
 
 const KEY = 'gym_state_v1'
 export const DEF = {
@@ -114,12 +116,16 @@ export const DEF = {
 }
 const clone = o => JSON.parse(JSON.stringify(o))
 
+// `cold`: the months of the diary this copy left out (lib/cold-diary.js), never part of S.
 function loadState() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return Object.assign(clone(DEF), JSON.parse(raw))
+    if (raw) {
+      const { _cold, ...S } = JSON.parse(raw)
+      return { S: Object.assign(clone(DEF), S), cold: new Set(Object.keys(_cold || {})) }
+    }
   } catch (e) { /* ignore */ }
-  return clone(DEF)
+  return { S: clone(DEF), cold: new Set() }
 }
 
 export const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length ||
@@ -172,13 +178,21 @@ export const useStore = create((set, get) => {
     return run
   }
 
+  const loaded = loadState()
+
   initReminderSync(() => get().S)
 
   // Mobile build: mirror the state into a file in the app's data directory (survives WebView
   // storage eviction) and keep the native reminder schedule in step with the weekly plan.
   const nativePersist = () => {
     clearTimeout(saveTm)
-    saveTm = setTimeout(() => { saveTm = null; nativeSave(get().S); syncReminder(get().S) }, 800)
+    saveTm = setTimeout(() => { saveTm = null; mirror() }, 800)
+  }
+  // Never with a diary still missing months: the file is the copy they would be recovered from.
+  const mirror = () => {
+    if (!coldRead) { wholeDiary().then(mirror); return }
+    nativeSave(get().S)
+    syncReminder(get().S)
   }
 
   /* ---------------- Google Drive folder sync (lib/drive-sync.js) ----------------
@@ -228,32 +242,123 @@ export const useStore = create((set, get) => {
   let customRegistered = null
   const jsonOf = (S, k) => saved.S === S && k in saved.json ? saved.json[k] : JSON.stringify(S[k])
 
-  const persist = (S, push = true) => {
-    const prev = get()?.S
-    S._ts = Date.now()
-    const json = {}
+  /* ---------------- the diary's old months (lib/cold-diary.js) ---------------- */
+  let stored = new Map()            // month → the JSON the database is known to hold
+  let awaiting = loaded.cold        // months in the database that are not in S yet
+  let coldRead = !awaiting.size     // false until wholeDiary() is through
+  let coldLost = []                 // months that could not be read
+  let coldRun = null
+  let coldChain = Promise.resolve()
+  let coldBusy = 0
+  let coldOff = false               // the database refused a write: everything stays in localStorage
+  let coldGen = 0                   // bumped when the state is replaced: work under way is void
+  let split = { log: null, stored: null, json: '', cold: {} }
+
+  const storeMonths = months => {
+    if (!months.size || coldOff) return
+    const gen = coldGen
+    // What the database holds of them is uncertain from here until it answers.
+    stored = new Map([...stored].filter(([m]) => !months.has(m)))
+    coldBusy++
+    coldChain = coldChain.then(async () => {
+      if (gen !== coldGen) return
+      await writeMonths(months)
+      if (gen === coldGen) stored = new Map([...stored, ...months])
+    }).catch(() => { coldOff = true }).then(() => {
+      coldBusy--
+      if (gen === coldGen) writeLocal()
+    })
+  }
+
+  // The state as localStorage keeps it: whole, or without the months the database has.
+  const writeLocal = () => {
+    const { S, json } = saved
+    if (!S) return
+    const log = S.foodLog || []
+    if (stored.size && (split.log !== log || split.stored !== stored)) {
+      const r = splitLog(log, stored)
+      storeMonths(r.changed)
+      split = { log, stored, json: JSON.stringify(r.hot), cold: r.cold }
+    }
+    const cold = { ...Object.fromEntries([...awaiting].map(m => [m, 0])), ...(stored.size ? split.cold : {}) }
     let out = ''
     for (const k of Object.keys(S)) {
-      const j = k === '_ts' || !prev || S[k] !== prev[k] ? JSON.stringify(S[k]) : jsonOf(prev, k)
-      if (j === undefined) continue
-      if (prev && S[k] !== prev[k] && prev[k] !== undefined && j === jsonOf(prev, k)) S[k] = prev[k]
-      json[k] = j
-      out += (out ? ',' : '{') + JSON.stringify(k) + ':' + j
+      const j = k === 'foodLog' && stored.size ? split.json : (json[k] ??= JSON.stringify(S[k]))
+      if (j !== undefined) out += (out ? ',' : '{') + JSON.stringify(k) + ':' + j
     }
+    if (Object.keys(cold).length) out += (out ? ',' : '{') + '"_cold":' + JSON.stringify(cold)
     out = out ? out + '}' : '{}'
-    if (S.customEx !== customRegistered) { registerCustom(S.customEx); customRegistered = S.customEx }
-    registerMuscleEdits(S.exMuscles)
-    registerPatternEdits(S.exPatterns)
-    setSecondaryWeight(S.secondaryVolume)
-    setVolumeSplit(S.volumeSplit)
-    setVolumeMethod(S.volumeMethod, S.volumePriority)
     // A full localStorage (custom exercises carry their pictures, so a log can outgrow the
     // WebView's quota) must not stop the state from being applied: throwing here left the screen
     // on the old data — a restored backup simply did not show — and skipped the file mirror,
     // which on the mobile build is the durable copy boot() reads back anyway.
     // The older copy is left where it is: its older _ts loses to the file mirror on the next boot.
     try { localStorage.setItem(KEY, out) } catch (e) { /* quota — see above */ }
+    if (out.length > BUDGET && !coldBusy && !coldOff) storeMonths(monthsToMove(log, new Set([...stored.keys(), ...awaiting]), out.length - BUDGET, todayISO()))
+  }
+
+  // Bring the months in the database back into S. boot() waits for it, and so does anything that
+  // sends the state elsewhere: a diary short of its old months would read as having deleted them.
+  const wholeDiary = () => coldRun ||= (async () => {
+    if (coldRead) return
+    const gen = coldGen, months = [...awaiting]
+    let got = null
+    for (let i = 0; i < 2 && !got; i++) try { got = await readMonths(months) } catch { /* once more */ }
+    const back = [], missing = []
+    for (const m of months) {
+      let l = null
+      try { l = JSON.parse(got?.get(m) ?? 'null') } catch { /* unreadable */ }
+      if (Array.isArray(l)) back.push([m, l]); else missing.push(m)
+    }
+    const read = new Map(back.map(([m]) => [m, got.get(m)]))
+    // The phone's file has the diary whole.
+    const file = missing.length && MOBILE ? await nativeLoad() : null
+    if (gen !== coldGen) return
+    for (const m of missing) {
+      const l = (file?.foodLog || []).filter(e => monthOf(e) === m)
+      if (l.length) back.push([m, l]); else coldLost.push(m)
+    }
+    const S = get().S
+    const next = { ...S, foodLog: joinLog(S.foodLog || [], back) }
+    const { foodLog: _, ...json } = saved.S === S ? saved.json : {}
+    stored = new Map([...stored, ...read])
+    // A database that would not open may do so next time, so its months stay noted; one that opened
+    // without them has nothing more to give.
+    awaiting = new Set(got ? [] : coldLost)
+    // Short of some months, nothing missing here may count as deleted: the next sync unites.
+    if (coldLost.length) localStorage.removeItem(BASE_KEY)
+    coldRead = true
+    saved = { S: next, json }
+    set({ S: next })
+    if (missing.length) writeLocal()
+  })()
+
+  // Another state takes this one's place: what was still to be read or confirmed is not its.
+  const forgetCold = () => {
+    coldGen++
+    awaiting = new Set()
+    coldRead = true
+    coldLost = []
+  }
+
+  const persist = (S, push = true) => {
+    const prev = get()?.S
+    S._ts = Date.now()
+    const json = {}
+    for (const k of Object.keys(S)) {
+      const j = k === '_ts' || !prev || S[k] !== prev[k] ? JSON.stringify(S[k]) : jsonOf(prev, k)
+      if (j === undefined) continue
+      if (prev && S[k] !== prev[k] && prev[k] !== undefined && j === jsonOf(prev, k)) S[k] = prev[k]
+      json[k] = j
+    }
+    if (S.customEx !== customRegistered) { registerCustom(S.customEx); customRegistered = S.customEx }
+    registerMuscleEdits(S.exMuscles)
+    registerPatternEdits(S.exPatterns)
+    setSecondaryWeight(S.secondaryVolume)
+    setVolumeSplit(S.volumeSplit)
+    setVolumeMethod(S.volumeMethod, S.volumePriority)
     saved = { S, json }
+    writeLocal()
     set({ S })
     if (MOBILE) nativePersist()
     if (prev && !driveApplying && driveOn() && syncRelevantChange(prev, S)) driveChanged(prev, S)
@@ -272,8 +377,7 @@ export const useStore = create((set, get) => {
     if (MOBILE && saveTm) {
       clearTimeout(saveTm)
       saveTm = null
-      nativeSave(get().S)
-      syncReminder(get().S)
+      mirror()
     }
     if (pushTm) {
       clearTimeout(pushTm)
@@ -293,6 +397,7 @@ export const useStore = create((set, get) => {
   }
 
   const pushNow = async () => {
+    if (!coldRead) await wholeDiary()
     for (let attempt = 0; attempt < 4; attempt++) {
       const user = get().user
       if (!user) return
@@ -348,11 +453,14 @@ export const useStore = create((set, get) => {
     localStorage.removeItem('gym_dirty')
     localStorage.removeItem(BASE_KEY)
     localStorage.removeItem(KEY)
+    forgetCold()
+    stored = new Map()
+    coldChain = coldChain.then(clearMonths).catch(() => {})
     persist(clone(DEF), false)
   }
 
   return {
-    S: (() => { const s = loadState(); registerCustom(s.customEx); registerMuscleEdits(s.exMuscles); registerPatternEdits(s.exPatterns); setSecondaryWeight(s.secondaryVolume); setVolumeSplit(s.volumeSplit); setVolumeMethod(s.volumeMethod, s.volumePriority); return s })(),
+    S: (() => { const s = loaded.S; registerCustom(s.customEx); registerMuscleEdits(s.exMuscles); registerPatternEdits(s.exPatterns); setSecondaryWeight(s.secondaryVolume); setVolumeSplit(s.volumeSplit); setVolumeMethod(s.volumeMethod, s.volumePriority); return s })(),
     user: (() => { try { return JSON.parse(localStorage.getItem('gym_user')) || null } catch { return null } })(),
     ready: false,
     needsMobileOnboarding: false,   // mobile build only — set true by boot() on a genuine first launch
@@ -388,7 +496,9 @@ export const useStore = create((set, get) => {
       }
       persist(S, push)
     },
-    replaceState(S, push = false) { persist(clone(S), push) },
+    replaceState(S, push = false) { forgetCold(); persist(clone(S), push) },
+    // Whether old months of the diary could not be read, nor came back with a sync.
+    diaryGap: () => coldLost.some(m => !(get().S.foodLog || []).some(e => monthOf(e) === m)),
 
     // Fires after the moments where losing local data would actually hurt — a workout just
     // logged, a routine just edited — not on every keystroke. No-op off mobile or with the
@@ -408,7 +518,12 @@ export const useStore = create((set, get) => {
     drive: null,   // what Settings shows: the device record without the secret and the fingerprint
 
     async driveInit() {
-      if (!driveLoaded) { drive = await loadDriveDevice(); driveLoaded = true }
+      if (!coldRead) await wholeDiary()
+      if (!driveLoaded) {
+        drive = await loadDriveDevice(); driveLoaded = true
+        // As in wholeDiary(): with months missing here, the folder's copy is united, not overwritten.
+        if (coldLost.length && driveOn()) driveRecord({ lastSeq: 0, base: null, dirty: true })
+      }
       driveRecord({})
       if (!driveOn()) return
       await get().drivePull().catch(() => {})
@@ -576,6 +691,7 @@ export const useStore = create((set, get) => {
     // whatever this device still has that the server doesn't.
     pullState() {
       return serial(async () => {
+        if (!coldRead) await wholeDiary()
         let state
         try { ({ state } = await api('/api/data')) } catch (e) { return }   // offline — keep local
         const uid = get().user?.id
@@ -640,6 +756,7 @@ export const useStore = create((set, get) => {
 
     // Boot: ask the server who we are, then pull.
     async boot() {
+      if (!coldRead) await wholeDiary()
       // Mobile build: no backend by default — restore from the file mirror (the durable copy;
       // localStorage may have been evicted since the last run) and go straight in. Unless this
       // device was paired to a server ("connect to my server" mode, lib/remote.js), in which

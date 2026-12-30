@@ -143,6 +143,11 @@ Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exerci
 - Copying (`copyEntries` in `lib/food-log.js`) always makes new records, and one food out of a saved meal
   loses its `grp`. A quick add starred lives in `S.foodPrefs['q:<name>']` with its **totals**, not per
   100 g: `favQuicks`, never `favFoods`.
+- `lib/cold-diary.js` + `lib/diary-db.js`: past 1.5 MB of saved state, the diary's oldest months leave
+  `localStorage` for IndexedDB (never this month or the last). `S.foodLog` is whole in memory once
+  `boot()` has read them back; anything new that sends or mirrors `S` elsewhere must wait for
+  `wholeDiary()` in the store, or the missing months would sync as deletions. A month leaves
+  `localStorage` only after the database confirms that very content. Tests: `store/useStore.cold.test.js`.
 - `lib/food-quiet.js`: the mode without figures (`S.nutrition.quiet`). Records keep their values; every
   screen that prints kcal, macro grams, % or g/kg must check `quiet(S)` / `useQuiet()` and say it in words
   or not at all. No proposals of expenditure, and assistants get no averages, while it is on.
