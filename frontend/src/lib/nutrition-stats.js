@@ -9,7 +9,7 @@
 // Pure functions over the state.
 import { shiftDay } from './food-log.js'
 import { addDays } from './microcycle.js'
-import { currentTdee, latestKg, targets } from './nutrition-math.js'
+import { currentTdee, latestKg, macroKg, targets } from './nutrition-math.js'
 import { weightTrend } from './expenditure.js'
 import { isOn } from './modules.js'
 import { mondayOf, todayISO } from './format.js'
@@ -100,7 +100,8 @@ export function stallCauses(S, today = todayISO()) {
   const tr = weightTrend(pts)
   const rising = !!tr && tr.slope > tr.se
   if (spent && spent - a.k >= Math.max(150, spent * 0.07) && !rising) out.gap = Math.round((spent - a.k) / 10) * 10
-  if (a.perKg && a.perKg < LOW_PROTEIN) out.perKg = a.perKg
+  const kg = macroKg(S, Number(today.slice(0, 4))), perKg = kg ? r1(a.p / kg) : null
+  if (perKg && perKg < LOW_PROTEIN) out.perKg = perKg
   return Object.keys(out).length ? out : null
 }
 

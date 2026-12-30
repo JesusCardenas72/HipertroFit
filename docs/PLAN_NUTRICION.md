@@ -1,7 +1,8 @@
 # Plan: control de la alimentación en HipertroFit
 
-Estado (22-12-2026): **fases 0 a 4 implementadas**, a falta de probarlas en un móvil real. Las demás
-están pendientes.
+Estado (30-12-2026): **fases 0 a 4 implementadas**, más las medidas y los textos con referencias
+(fase 4b), a falta de probarlas en un móvil real. La fase 5 está pendiente. El estudio de apps, críticas
+y literatura, con las mejoras priorizadas, está en [ESTUDIO_NUTRICION.md](ESTUDIO_NUTRICION.md).
 
 ## 1. Resumen
 
@@ -137,7 +138,8 @@ sin mensajes de culpa ni rachas de restricción; texto que aclare que no es cons
 
 ```js
 nutrition: { sex, birthYear, heightCm, activity, goal, rate, proteinPerKg, fatPerKg,
-             kcalOverride, meals: [{ id, n }] }                // null = sin configurar
+             kcalOverride, meals: [{ id, n }],                 // null = sin configurar
+             perKgOf, metrics: [id], tips: { id: día }, tipsOff }
 foodLog:   [{ id, d, t, m, src, n, q, u, g, k, p, c, f, fb }]  // una entrada por alimento
 myFoods:   [{ id, n, b, ean, k, p, c, f, por: { serv } }]      // valores por 100 g
 foodPrefs: { [src]: { q, u, fav, at } }                        // última cantidad y favoritos
@@ -160,6 +162,9 @@ water:     { 'YYYY-MM-DD': ml }
 | `lib/food-pack.js` | Leer el catálogo |
 | `lib/expenditure.js` | Gasto real aprendido y su propuesta |
 | `lib/nutrition-stats.js` | Medias para tendencias, mesociclo, estancamientos, IA y MCP |
+| `lib/nutrition-metrics.js`, `components/NutritionMetrics.jsx` | Medidas a elegir con su referencia, y lectura de 8 semanas |
+| `lib/evidence.js`, `components/Evidence.jsx` | Textos con sus fuentes, la guía y la (i) que los abre |
+| `lib/nutrition-tips.js` | El consejo del diario, uno como máximo |
 | `lib/food-day.js` | Objetivos de día de entreno y de descanso, agua |
 | `lib/recipes.js` | Recetas y comidas guardadas |
 | `lib/food-parts.js`, `components/FoodParts.jsx` | Receta o comida guardada ya registrada: se despliega y se edita solo en ese día |
@@ -225,6 +230,9 @@ favoritos, añadido rápido, copiar. Incluye los cambios de sincronización y de
 
 **Fase 4 - Análisis.** Tendencias, informe del mesociclo, estancamientos, Coach, exportación IA y MCP.
 *Hecho cuando:* las mismas medias salen en la app, el Coach y el MCP, y ninguna incluye un alimento.
+
+**Fase 4b - Medidas y ciencia.** Medidas elegibles, lectura de 8 semanas, peso ajustado, guía y consejos.
+*Hecho cuando:* cada referencia que enseña la app abre su fuente y ninguna medida juzga sin datos.
 
 **Fase 5 - Opcional.** Texto, voz o foto con IA; lectura de etiquetas; Health Connect; ayuno; menús y
 lista de la compra; importar el CSV de MyFitnessPal.

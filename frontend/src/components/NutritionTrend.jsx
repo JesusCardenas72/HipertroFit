@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import LineChart from './LineChart.jsx'
 import { Segmented } from './ui.jsx'
+import { Why } from './Evidence.jsx'
 import { t } from '../lib/i18n.js'
 import { fmtNum, todayISO } from '../lib/format.js'
 import { isOn } from '../lib/modules.js'
@@ -21,7 +22,7 @@ export default function NutritionTrend({ S }) {
   if (!weeks.length) return null
   const a = average(S, shiftDay(today, -WINDOW), shiftDay(today, -1))
   return <div className="card" data-testid="nutrition-trend">
-    <h2>{t('Nutrition')} <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}>· {t('average day of each week')}</span></h2>
+    <h2>{t('Nutrition')} <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}>· {t('average day of each week')}</span> <Why topic="logging" /></h2>
     <Segmented value={what} onChange={setWhat} options={[{ value: 'k', label: t('Calories') }, { value: 'p', label: t('Protein') }]} />
     <div className="chart"><LineChart points={points} h={150} unit={what === 'k' ? 'kcal' : 'g'} goal={T ? T[what] : null} color={what === 'k' ? 'var(--acc)' : 'var(--blue)'} /></div>
     {a && <div className="small dim" style={{ marginTop: 6 }}>

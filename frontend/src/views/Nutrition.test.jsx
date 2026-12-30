@@ -247,3 +247,64 @@ it('an ingredient of a logged recipe is changed for another food', async () => {
   expect(S().foodLog[1]).toMatchObject({ n: 'Paella', k: 100, p: 9, items: [{ n: 'Beans', g: 100 }] })
   expect(S().recipes[0].items[0].n).toBe('Rice')
 })
+
+/** Four weeks of full days for someone of 80 kg, with whatever else `n` sets in the targets. */
+const month = (n, food) => act(async () => useStore.setState({ S: { ...S(),
+  nutrition: { sex: 'male', birthYear: 1990, heightCm: 180, activity: 'low', goal: 'keep', ...n },
+  bodyweight: Array.from({ length: 28 }, (_, i) => ({ d: shiftDay(todayISO(), i - 28), w: n?.kg || 80 })),
+  foodLog: Array.from({ length: 28 }, (_, i) => ['breakfast', 'lunch', 'dinner'].map(m => ({ id: i + m, d: shiftDay(todayISO(), -1 - i), m, src: 'g:1', n: 'x', q: 1, u: 'g', g: 100, k: 830, p: 30, c: 90, f: 27, fb: 9, ...food }))).flat() } }))
+
+it('the measures: a verdict in words, and the science one tap away', async () => {
+  await month({})
+  expect(document.querySelector('[data-testid=food-measures]').textContent).toMatch(/4 of 5 within the reference/)
+  await click(document.querySelector('[data-testid=food-measures]'))
+  const row = id => document.querySelector(`[data-metric=${id}]`)
+  expect(row('protein').dataset.state).toBe('low')
+  expect(row('protein').textContent).toMatch(/1\.1 g\/kg.*Reference: 1\.6 to 2\.2.*Below what is advised/)
+  expect(row('protein').querySelector('.nm-dot').getAttribute('aria-label')).toBe('Below the reference')
+  // Grams a meal must bring are not a "at least" mark.
+  expect(row('meals').textContent).toMatch(/3 a day/)
+  expect(row('meals').textContent).not.toMatch(/≥/)
+  await click(row('protein'))
+  const links = [...document.querySelectorAll('[data-testid=evidence] .ev-refs a')]
+  expect(links.length).toBeGreaterThan(2)
+  expect(links.every(a => a.href.startsWith('https://') && a.target === '_blank' && a.rel === 'noreferrer')).toBe(true)
+})
+
+it('the measures can be picked, and the choice is kept', async () => {
+  await month({})
+  await click(document.querySelector('[data-testid=food-measures]'))
+  await click(byText(/^Choose measures$/))
+  await click(document.querySelector('[aria-label="Salt"]'))
+  await click(document.querySelector('[aria-label="Fibre"]'))
+  expect(S().nutrition.metrics).toEqual(['pace', 'near', 'protein', 'meals', 'salt', 'coverage'])
+  expect(document.querySelector('[data-metric=salt]').dataset.state).toBe('none')
+})
+
+it('one tip in the diary, closed for good reason, and all of them off from the guide', async () => {
+  // An expenditure learned today: its proposal would take the tip's place.
+  await month({ learned: { k: 2490, at: todayISO() } })
+  expect(document.querySelectorAll('[data-testid=food-tip]')).toHaveLength(1)
+  await click(byText(/^Got it$/))
+  expect(S().nutrition.tips).toEqual({ protein: todayISO() })
+  expect(document.querySelector('[data-testid=food-tip]')).toBe(null)
+  await click(byText(/^Nutrition guide$/))
+  expect(document.querySelectorAll('[data-testid=nutrition-guide] .lrow').length).toBe(25)
+  await click(document.querySelector('[aria-label="Tips in the diary"]'))
+  expect(S().nutrition.tipsOff).toBe(true)
+  await click(document.querySelector('[aria-label="Tips in the diary"]'))
+  expect('tipsOff' in S().nutrition).toBe(false)
+})
+
+it('the adjusted weight is offered only when the weight is high for the height', async () => {
+  await month({})
+  await click(byText(/^Nutrition targets$/))
+  expect(document.querySelector('[data-testid=per-kg-of]')).toBe(null)
+  await act(async () => useUI.setState({ sheets: [] }))
+  await month({ kg: 120 })
+  await click(byText(/^Nutrition targets$/))
+  expect(document.querySelector('[data-testid=per-kg-of]').textContent).toMatch(/The adjusted weight is 91 kg/)
+  await click([...document.querySelectorAll('[data-testid=per-kg-of] button')].find(b => b.textContent === 'Adjusted weight'))
+  await click(buttons().filter(b => b.textContent === 'Save').pop())
+  expect(S().nutrition.perKgOf).toBe('adjusted')
+})

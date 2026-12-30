@@ -3,6 +3,7 @@ import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
+import { Why } from './Evidence.jsx'
 import { t, exerciseNameFor } from '../lib/i18n.js'
 import { fmtNum, fmtDate } from '../lib/format.js'
 import { EXIDX } from '../lib/exercises.js'
@@ -81,7 +82,7 @@ function MesoReportSheet() {
     {r.nutrition && <Section title={t('Calories and protein a day')}>
       <FoodLine label={t('Average day')} m={r.nutrition} />
       {r.micros > 1 && r.nutrition.micros.map((m, i) => <FoodLine key={i} label={t('Microcycle') + ' #' + (i + 1)} m={m} />)}
-      <div className="lrow small dim">{t('{0} of {1} days logged in full', r.nutrition.logged, r.nutrition.days)}</div>
+      <div className="lrow small dim">{t('{0} of {1} days logged in full', r.nutrition.logged, r.nutrition.days)} <Why topic="breaks" /></div>
     </Section>}
     {(r.bodyweight || r.measures.length > 0) && <Section title={t('Body')}>
       {r.bodyweight && <BodyLine label={t('Body weight')} v={r.bodyweight} unit={u} />}

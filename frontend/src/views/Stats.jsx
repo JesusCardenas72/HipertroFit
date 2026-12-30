@@ -34,6 +34,7 @@ import { aiAnalysisSheet } from '../components/AiAnalysis.jsx'
 import StalledCard from '../components/StalledCard.jsx'
 import MeasuresCard from '../components/MeasuresCard.jsx'
 import NutritionTrend from '../components/NutritionTrend.jsx'
+import NutritionMetrics from '../components/NutritionMetrics.jsx'
 import MesoReportCard from '../components/MesoReport.jsx'
 
 // Which muscles the training in a window actually hit — and, the point of the card,
@@ -523,6 +524,8 @@ export default function Stats() {
       </div>
 
       <NutritionTrend S={S} />
+
+      <NutritionMetrics S={S} />
 
       <MesoReportCard S={S} />
 

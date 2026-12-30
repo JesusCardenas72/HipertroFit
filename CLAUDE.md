@@ -128,7 +128,14 @@ Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exerci
   day + typed steps (`S.steps`) + logged weight sessions, per day; the carb split is then ignored.
 - Each meal's header shows its macros and their share of the day (`shareOfDay` in `lib/food-log.js`:
   of the target, or of what was eaten without targets); `MealBar` stays pinned to jump between meals.
-- `lib/nutrition-math.js`: targets. Never a deficit under 18 or with a BMI below 18.5.
+- `lib/nutrition-metrics.js` + `components/NutritionMetrics.jsx`: 13 measures against a reference range
+  (`S.nutrition.metrics` = the ids picked), and `phaseReading` (weight + waist + strength over 8 weeks).
+  A measure without enough data says so instead of judging; keep the ranges in step with `lib/evidence.js`.
+- `lib/evidence.js` + `components/Evidence.jsx`: the science as topics with their sources (`REFS`), opened by
+  `<Why topic="…" />` or the guide. A test pins that every text has its Spanish and every source is used.
+  `lib/nutrition-tips.js`: at most one tip in the diary. The study behind it: `docs/ESTUDIO_NUTRICION.md`.
+- `lib/nutrition-math.js`: targets (`macroKg`: protein and fat per kg of adjusted weight when
+  `S.nutrition.perKgOf === 'adjusted'`). Never a deficit under 18 or with a BMI below 18.5.
 - Carbs are **without fibre** everywhere. Food-only changes reach Drive at most once an hour
   (`foodOnlyChange`/`foodWait` in `lib/drive-sync.js`).
 

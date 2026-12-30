@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import Icon from './Icon.jsx'
+import { Why } from './Evidence.jsx'
 import { t, exerciseNameFor } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { EXIDX } from '../lib/exercises.js'
@@ -30,7 +31,7 @@ export default function StalledCard({ S, onPick }) {
       </div>)}
     </div>
     {food && <div className="small" data-testid="stall-food" style={{ lineHeight: 1.45, marginBottom: 8 }}>
-      {t('A possible cause, from your diary of the last 4 weeks:')}
+      {t('A possible cause, from your diary of the last 4 weeks:')} <Why topic="stall" />
       {food.gap && <div>• {t('You ate about {0} kcal a day less than you spend. In a deficit, holding your strength is already good.', fmtNum(food.gap))}</div>}
       {food.perKg && <div>• {t('You averaged {0} g of protein per kg a day, under {1}.', fmtNum(food.perKg), fmtNum(LOW_PROTEIN))}</div>}
     </div>}

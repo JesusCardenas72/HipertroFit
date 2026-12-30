@@ -54,6 +54,11 @@ export const sexOf = S => {
   return x === 'female' || x === 'male' ? x : S.body === 'female' ? 'female' : 'male'
 }
 
+export const bmiOf = pr => pr.kg / (pr.cm / 100) ** 2
+/** From here on, grams per kg of the whole body weight ask for more protein and fat than anyone
+ *  needs: the targets sheet offers the adjusted weight instead. */
+export const BMI_ADJUST = 30
+
 /** The profile complete enough to calculate with, or null. */
 export function profileOf(S, year = new Date().getFullYear()) {
   const n = S.nutrition || {}
@@ -61,6 +66,17 @@ export function profileOf(S, year = new Date().getFullYear()) {
   const age = n.birthYear ? year - n.birthYear : null
   if (!(kg >= 30 && kg <= 350) || !(n.heightCm >= 120 && n.heightCm <= 230) || !(age >= 10 && age <= 110)) return null
   return { sex: sexOf(S), age, kg, cm: n.heightCm, activity: ACTIVITY.includes(n.activity) ? n.activity : 'low' }
+}
+
+/** The weight protein and fat are counted per kg of: the scale's, or with S.nutrition.perKgOf
+ *  'adjusted' the adjusted weight used in dietetics, the weight at a BMI of 25 plus a quarter of
+ *  what is above it. */
+export function macroKg(S, year) {
+  const kg = latestKg(S)
+  const pr = S.nutrition?.perKgOf === 'adjusted' ? profileOf(S, year) : null
+  if (!pr) return kg
+  const ref = 25 * (pr.cm / 100) ** 2
+  return kg > ref ? ref + (kg - ref) / 4 : kg
 }
 
 /** The expenditure in use: the one learned from the user's own data (lib/expenditure.js), else the
@@ -90,7 +106,7 @@ export function targets(S, year, iso, today) {
   let goal = GOALS.includes(n.goal) ? n.goal : 'keep'
   if (pr && goal === 'lose') {
     if (pr.age < 18) { goal = 'keep'; notes.push('minor') }
-    else if (pr.kg / (pr.cm / 100) ** 2 < 18.5) { goal = 'keep'; notes.push('lowBmi') }
+    else if (bmiOf(pr) < 18.5) { goal = 'keep'; notes.push('lowBmi') }
   }
   const def = GOAL_DEFAULTS[goal]
   const base = currentTdee(S, year, iso, today)
@@ -104,8 +120,9 @@ export function targets(S, year, iso, today) {
   if (!k) return null
   if (k < FLOOR[sexOf(S)]) notes.push('floor')
   if (!kg) return { k, p: null, c: null, f: null, tdee: base, goal, notes }
-  const p = Math.round((n.proteinPerKg > 0 ? n.proteinPerKg : def.protein) * kg)
-  const f = Math.round((n.fatPerKg > 0 ? n.fatPerKg : DEFAULT_FAT) * kg)
+  const per = macroKg(S, year)
+  const p = Math.round((n.proteinPerKg > 0 ? n.proteinPerKg : def.protein) * per)
+  const f = Math.round((n.fatPerKg > 0 ? n.fatPerKg : DEFAULT_FAT) * per)
   const left = k - 4 * p - 9 * f
   if (left < 0) notes.push('noCarbs')
   return { k, p, c: Math.max(0, Math.round(left / 4)), f, tdee: base, goal, notes }

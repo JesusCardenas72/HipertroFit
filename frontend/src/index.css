@@ -2781,6 +2781,33 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .food-undo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 12px;border-top:1px solid var(--sep)}
 .food-cx-a .btn{flex:1 1 auto}
 .food-cx-a{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--sep)}
+.food-tip{display:flex;gap:12px;align-items:flex-start}
+.food-tip>.icn{flex:none;color:var(--yellow);font-size:calc(22px * var(--fs))}
+/* the measures (components/NutritionMetrics.jsx) and the science behind them (Evidence.jsx) */
+.nm-line{display:flex;align-items:center;gap:12px;cursor:pointer}
+.nm-line .grow{flex:1;min-width:0}
+.nm-line .small{display:block}
+.nm-phase{padding:10px 12px;margin-bottom:10px;border-radius:var(--r);background:var(--surface-2);line-height:1.38;cursor:pointer}
+.nm.lrow{align-items:flex-start;padding-left:0;padding-right:0}
+.nm-dot{flex:none;display:grid;place-items:center;width:22px;height:22px;margin-top:1px;border-radius:50%;font-size:calc(13px * var(--fs));
+  color:var(--label-2);background:var(--surface-3)}
+.nm-dot.in{color:var(--green);background:color-mix(in srgb,var(--green) 16%,transparent)}
+.nm-dot:is(.low,.high){color:var(--orange);background:color-mix(in srgb,var(--orange) 16%,transparent)}
+.nm-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.nm-h b{flex:none;font-weight:600}
+.nm-note{color:var(--label)}
+.ev p{margin:0 0 12px;line-height:1.45}
+.ev .ev-short{font-weight:600}
+.ev-app{padding:10px 12px;border-radius:var(--r);background:var(--surface-2);line-height:1.42}
+.ev-app b{display:block;font-size:calc(13px * var(--fs));color:var(--label-2);font-weight:500}
+.ev-level{margin-top:12px;padding-left:10px;border-left:3px solid var(--label-3);font-size:calc(13px * var(--fs));line-height:1.4}
+.ev-level.strong{border-color:var(--green)}
+.ev-level.moderate{border-color:var(--blue)}
+.ev-level.limited{border-color:var(--orange)}
+.ev-refs{list-style:none;margin:0 0 8px;padding:0 4px;font-size:calc(13px * var(--fs));line-height:1.4}
+.ev-refs li+li{margin-top:10px}
+.ev-refs a{color:var(--label);text-decoration:underline;overflow-wrap:anywhere}
+.ev-why{display:inline-grid;vertical-align:middle}
 .food-credit{padding:4px 4px 12px}
 .food-credit a{color:inherit;text-decoration:underline}
 .food-amt{display:flex;align-items:center;gap:12px;margin:14px 0 10px}

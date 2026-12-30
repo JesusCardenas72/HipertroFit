@@ -5,6 +5,8 @@ import NumField from './NumField.jsx'
 import { Button, DateField } from './ui.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
+import { isOn } from '../lib/modules.js'
+import { Why } from './Evidence.jsx'
 import { t } from '../lib/i18n.js'
 import { fmtNum, fmtDate, todayISO } from '../lib/format.js'
 import { MEASURES, MEASURE_NAME, lengthUnit, measuresOf, addMeasure, removeMeasure, seriesOf, measuredKeys, trendOf } from '../lib/measures.js'
@@ -125,7 +127,7 @@ export default function MeasuresCard({ S }) {
   const tr = key ? trendOf(list, key) : null
   return <div className="card" data-testid="measures-card">
     <div className="row between" style={{ marginBottom: 8 }}>
-      <h2 style={{ margin: 0 }}>{t('Measurements')}</h2>
+      <h2 style={{ margin: 0 }}>{t('Measurements')} {isOn(S, 'nutrition') && <Why topic="waist" />}</h2>
       <Button size="sm" icon="plus" onClick={measureSheet}>{t('Log')}</Button>
     </div>
     {keys.length ? <>
