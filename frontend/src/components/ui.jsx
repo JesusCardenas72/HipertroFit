@@ -161,7 +161,8 @@ export function Segmented({ options, value, onChange, className = '' }) {
 /* ============================ stepper ============================ */
 
 // `ladder` ({ from, step }, see lib/load-scale.js) makes the buttons walk its rungs — the
-// weights a set of adjustable dumbbells actually has — instead of adding `step`.
+// weights a set of adjustable dumbbells actually has — instead of adding `step`. It can also be a
+// function (value, dir) => next value.
 export function Stepper({ value, step = 1, ladder = null, onChange, decimal = true, className = '', label, unit, invalid = false }) {
   const set = v => onChange(Math.max(0, Math.round((v || 0) * 100) / 100))
   // Holding a button repeats the step; the latest value/step live in a ref so
@@ -171,7 +172,7 @@ export function Stepper({ value, step = 1, ladder = null, onChange, decimal = tr
   const hold = useRef({ delay: null, tick: null, count: 0, repeated: false })
   const bump = dir => {
     const { value, step, ladder, set } = live.current
-    set(ladder ? stepLoad(value, dir, ladder) : (+value || 0) + dir * step)
+    set(typeof ladder === 'function' ? ladder(value, dir) : ladder ? stepLoad(value, dir, ladder) : (+value || 0) + dir * step)
   }
   const stopHold = () => {
     const h = hold.current

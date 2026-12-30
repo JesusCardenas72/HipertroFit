@@ -5,21 +5,22 @@ import { Button, SearchField, Segmented, Slider, TextField } from './components/
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { confirmSheet, bwSheet } from './sheets.jsx'
-import { t, getLang } from './lib/i18n.js'
+import { t, getLang, dateLocale } from './lib/i18n.js'
 import { fmtDate, fmtNum, todayISO, uid } from './lib/format.js'
 import { tappable, useSheetKeyboard } from './lib/use-sheet-keyboard.js'
 import { portionLabel } from './lib/food-portions.js'
-import { plausible, kcalOf, valuesFor } from './lib/food-values.js'
+import { plausible, kcalOf } from './lib/food-values.js'
 import { asBarcode, hayOf, mergeResults, parseQuery, searchIndex } from './lib/food-search.js'
 import { loadGenerics, loadProducts, productByCode, searchGenerics, searchProducts } from './lib/food-pack.js'
 import { productOnline, searchOnline } from './lib/off.js'
 import { findByCode, isStoreCode, sameCode, validCode } from './lib/barcode.js'
 import { canScanWeb, scanNative, scanWeb } from './lib/scanner.js'
+import { changeGroup, removeGroup, replaceEntry } from './lib/food-parts.js'
 import { dishWeight, itemOf, itemsOf, logMeal, recipeFood, recipeFoods, removeRecipe, savedMeals, saveRecipe } from './lib/recipes.js'
 import { SPLITS, dayTargets, waterGoal } from './lib/food-day.js'
 import { MIN_DAYS, measured } from './lib/expenditure.js'
 import {
-  addFood, editEntry, favFoods, foodOfEntry, isFav, mealName, mealsOf, ownFoods, quickAdd, recentFoods,
+  addFood, editEntry, favFoods, foodOfEntry, isFav, mealName, mealsOf, ownFoods, portionOf, quickAdd, quickItem, recentFoods,
   removeEntry, removeOwnFood, saveOwnFood, startAmount, toggleFav, totals, unitGrams, unitsOf, MEAL_NAME, shiftDay
 } from './lib/food-log.js'
 import { mondayOf } from './lib/program.js'
@@ -52,18 +53,19 @@ export const ActionBtn = ({ cls, icon, label, ...rest }) => <button type="button
 
 /* ============================ how much ============================ */
 // `onItem` turns every sheet below into "pick an ingredient": the amount goes to a recipe or a
-// saved meal instead of the diary (`entry` is then the item being changed).
-function AmountSheet({ food, d, meal, entry, onItem, onRemove, onDone, close }) {
+// saved meal instead of the diary (`entry` is then the item being changed). `grams`: the amount to
+// start from, that of the food this one replaces.
+function AmountSheet({ food, d, meal, entry, grams, onItem, onRemove, onDone, close }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
-  const first = useMemo(() => entry ? { q: entry.q, u: entry.u } : startAmount(S, food), [])
+  const first = useMemo(() => entry ? { q: entry.q, u: entry.u } : grams > 0 ? { q: grams, u: 'g' } : startAmount(S, food), [])
   const [q, setQ] = useState(first.q)
   const [u, setU] = useState(first.u)
   const [m, setM] = useState(meal)
   // The unit offered comes first, so the row never opens with the chosen one out of sight.
   const units = [first.u, ...unitsOf(food).filter(x => x !== first.u)]
   const g = (q || 0) * unitGrams(food, u)
-  const v = valuesFor(food, g)
+  const v = portionOf(food, g)
   const pickUnit = next => {
     if (next === u) return
     // Keep the same amount of food when moving to grams; a unit starts at one.
@@ -73,7 +75,10 @@ function AmountSheet({ food, d, meal, entry, onItem, onRemove, onDone, close }) 
   const save = () => {
     if (!(q > 0)) { toast(t('Enter an amount')); return }
     if (onItem) { onItem(itemOf(food, { q, u })); close(); onDone?.(); return }
-    update(s => entry ? editEntry(s, entry.id, { q, u, m }, food) : addFood(s, food, { d, m, q, u }))
+    let made
+    update(s => { made = entry ? editEntry(s, entry.id, { q, u, m }, food) : addFood(s, food, { d, m, q, u }) })
+    // A recipe just added shows what it is made of, ready to be changed.
+    if (made?.items) ui().openFood(made.id)
     close()
     if (!entry) toast(t('{0} added', food.n))
     onDone?.()
@@ -138,8 +143,15 @@ async function withUnits(food) {
   return food
 }
 
+/** The same for a food inside a recipe: what changes goes to `onItem`. */
+export async function openPart(item, { onItem, onRemove }) {
+  if (item.src === 'q') { open(close => <QuickSheet entry={item} onItem={onItem} onRemove={onRemove} close={close} />); return }
+  const food = foodOfEntry(item)
+  if (food) openAmount({ food: await withUnits(food), entry: item, onItem, onRemove })
+}
+
 /* ============================ quick add ============================ */
-function QuickSheet({ d, meal, entry, onDone, close }) {
+function QuickSheet({ d, meal, entry, onItem, onRemove, onDone, close }) {
   const update = useStore(s => s.update)
   const [n, setN] = useState(entry?.n || '')
   const [v, setV] = useState({ k: entry?.k ?? null, p: entry?.p ?? null, c: entry?.c ?? null, f: entry?.f ?? null })
@@ -147,13 +159,9 @@ function QuickSheet({ d, meal, entry, onDone, close }) {
   const k = v.k ?? est
   const save = () => {
     if (!(k > 0)) { toast(t('Enter the calories or the macros')); return }
-    update(s => {
-      const e = quickAdd(s, { ...v, k, n: n.trim(), d, m: meal })
-      if (entry) {
-        // Edited in place: the new record takes the old one's identity and moment.
-        s.foodLog = s.foodLog.filter(x => x.id !== e.id).map(x => x.id === entry.id ? { ...e, id: entry.id, t: entry.t } : x)
-      }
-    })
+    const val = { ...v, k, n: n.trim() }
+    if (onItem) onItem(quickItem(val))
+    else update(s => { if (entry) replaceEntry(s, entry.id, quickItem(val)); else quickAdd(s, { ...val, d, m: meal }) })
     close(); onDone?.()
   }
   const field = (key, label, ph) => <div className="lrow" key={key}>
@@ -171,7 +179,7 @@ function QuickSheet({ d, meal, entry, onDone, close }) {
     </div>
     <div className="food-acts">
       <Button variant="primary" icon="check" onClick={save}>{entry ? t('Save') : t('Add')}</Button>
-      {entry && <Button variant="danger" icon="trash" onClick={() => { update(s => removeEntry(s, entry.id)); close() }}>{t('Delete')}</Button>}
+      {entry && <Button variant="danger" icon="trash" onClick={() => { if (onItem) onRemove(); else update(s => removeEntry(s, entry.id)); close() }}>{t('Delete')}</Button>}
     </div>
   </>
 }
@@ -240,7 +248,8 @@ function FoodRow({ food, onPick }) {
   </div>
 }
 
-function FoodPicker({ d, meal, onItem, close }) {
+// `once` closes it with the first food picked: one food for another, not a list being filled.
+function FoodPicker({ d, meal, onItem: give, once, title, grams, close }) {
   const S = useStore(s => s.S)
   const [q, setQ] = useState('')
   const [tab, setTab] = useState('recent')
@@ -290,7 +299,8 @@ function FoodPicker({ d, meal, onItem, close }) {
     ]).filter(f => !fixed(f))
   }, [q, code, own, dishes, recents, gen, pack])
 
-  const at = { d, meal, onItem }   // where what is picked goes
+  const onItem = give && once ? i => { give(i); close() } : give
+  const at = { d, meal, onItem, grams }   // where what is picked goes
   const pick = f => openAmount({ food: enrich(f), ...at })
   const goOnline = async () => {
     const text = q.trim()
@@ -313,8 +323,8 @@ function FoodPicker({ d, meal, onItem, close }) {
   const rows = l => <div className="sect-b">{l.map(f => <FoodRow key={f.src} food={f} onPick={pick} />)}</div>
   return <div className="food-pick">
     <div className="row between" style={{ marginBottom: 10 }}>
-      <h3 style={{ margin: 0 }}>{t('Add food')}</h3>
-      <Button size="sm" onClick={close}>{t('Done')}</Button>
+      <h3 style={{ margin: 0 }}>{title || t('Add food')}</h3>
+      <Button size="sm" onClick={close}>{once ? t('Cancel') : t('Done')}</Button>
     </div>
     <SearchField ref={input} value={q} placeholder={t('Food, brand or barcode number')} enterKeyHint="search" autoComplete="off"
       onChange={e => setQ(e.target.value)} onClear={() => setQ('')} />
@@ -368,15 +378,17 @@ function SavedMealSheet({ id, d, meal, close }) {
   if (!r) return null
   const sum = totals(r.items)
   const add = () => {
+    const gid = uid()
     let n = 0
-    update(s => { n = logMeal(s, r, { d, m, x }) })
+    update(s => { n = logMeal(s, r, { d, m, x, gid }) })
+    ui().openFood(gid)
     close(); toast(t('{0} foods added', n))
   }
   return <>
     <h3>{r.n}</h3>
     <div className="sect-b">{r.items.map(i => <div key={i.id} className="lrow">
       <span className="lrow-m"><span className="lrow-t">{i.n || t('Quick add')}</span><span className="lrow-s">{amountText(i)}</span></span>
-      <span className="lrow-v">{fmtNum(i.k)} kcal</span></div>)}</div>
+      <span className="lrow-v">{fmtNum(Math.round(i.k))} kcal</span></div>)}</div>
     <div className="chips" style={{ margin: '12px 0' }} data-nodrag>
       {[0.5, 1, 1.5, 2].map(v => <button key={v} type="button" className={'chip nocap' + (v === x ? ' on' : '')} onClick={() => setX(v)}>× {fmtNum(v)}</button>)}
     </div>
@@ -391,24 +403,53 @@ function SavedMealSheet({ id, d, meal, close }) {
   </>
 }
 
+/** A saved meal already in the diary, as a whole: more or less of it, in this meal or another. */
+function GroupSheet({ gid, close }) {
+  const S = useStore(s => s.S)
+  const update = useStore(s => s.update)
+  const entries = (S.foodLog || []).filter(e => e.grp?.id === gid)
+  const [x, setX] = useState(1)
+  const [m, setM] = useState(entries[0]?.m)
+  if (!entries.length) return null
+  const sum = totals(entries), name = entries[0].grp.n
+  return <>
+    <h3>{name}</h3>
+    <div className="small muted">{t('Portion, compared with the one logged')}</div>
+    <div className="chips" style={{ margin: '8px 0 12px' }} data-nodrag>
+      {[0.5, 0.75, 1, 1.25, 1.5, 2].map(v => <button key={v} type="button" aria-pressed={v === x} className={'chip nocap' + (v === x ? ' on' : '')} onClick={() => setX(v)}>× {v.toLocaleString(dateLocale())}</button>)}
+    </div>
+    <Vals v={{ k: sum.k * x, p: sum.p * x, c: sum.c * x, f: sum.f * x }} />
+    <div className="chips" style={{ margin: '12px 0' }} data-nodrag>
+      {mealsOf(S).map(y => <button key={y.id} type="button" className={'chip nocap' + (y.id === m ? ' on' : '')} onClick={() => setM(y.id)}>{mealName(y, t)}</button>)}
+    </div>
+    <div className="food-acts">
+      <Button variant="primary" icon="check" onClick={() => { update(s => changeGroup(s, gid, { x, m })); close() }}>{t('Save')}</Button>
+      <Button variant="danger" icon="trash" onClick={() => confirmSheet({
+        title: t('Delete {0}?', name), message: t('Its foods leave the diary. The saved meal stays.'), confirmText: t('Delete'), danger: true,
+        onConfirm: () => { update(s => removeGroup(s, gid)); close() }
+      })}>{t('Delete')}</Button>
+    </div>
+  </>
+}
+export const openGroup = gid => open(close => <GroupSheet gid={gid} close={close} />)
+
 const Vals = ({ v }) => <div className="food-vals">
   <div><b>{fmtNum(Math.round(v.k))}</b><span>kcal</span></div>
   {[['p', 'Protein'], ['c', 'Carbs'], ['f', 'Fat']].map(([k, n]) => <div key={k}><b>{fmtNum(Math.round(v[k] * 10) / 10)} g</b><span>{t(n)}</span></div>)}
 </div>
 
-// `recipe` is one to edit; `items` starts a new one from what a meal of the diary holds.
-function RecipeSheet({ recipe, items: start, d, meal, close }) {
+// `recipe` is one to edit; `items` starts a new one from what a meal of the diary holds, `seed`
+// from a dish changed there.
+function RecipeSheet({ recipe, items: start, seed, d, meal, close }) {
   const update = useStore(s => s.update)
-  const [r, setR] = useState(() => recipe ? { ...recipe } : { n: '', servings: 1, items: start || [], ...(start ? { kind: 'meal' } : {}) })
+  const [r, setR] = useState(() => recipe ? { ...recipe } : { n: '', servings: 1, items: start || [], ...(start ? { kind: 'meal' } : {}), ...seed })
   const set = patch => setR(o => ({ ...o, ...patch }))
   const isMeal = r.kind === 'meal'
   const sum = totals(r.items)
   const per = isMeal ? 1 : r.servings > 0 ? r.servings : 1
   const addItem = item => setR(o => ({ ...o, items: [...o.items, item] }))
-  const editItem = async i => {
-    const food = foodOfEntry(i)
-    if (!food) return
-    openAmount({ food: await withUnits(food), entry: i,
+  const editItem = i => {
+    openPart(i, {
       onItem: next => setR(o => ({ ...o, items: o.items.map(x => x.id === i.id ? { ...next, id: i.id } : x) })),
       onRemove: () => setR(o => ({ ...o, items: o.items.filter(x => x.id !== i.id) })) })
   }
@@ -434,7 +475,7 @@ function RecipeSheet({ recipe, items: start, d, meal, close }) {
     </div>}
     <h4 className="sec">{isMeal ? t('Foods') : t('Ingredients')}</h4>
     {r.items.length > 0 && <div className="sect-b">{r.items.map(i => <div key={i.id} className="lrow">
-      <span className="lrow-m tap" {...tappable(() => editItem(i))}><span className="lrow-t">{i.n || t('Quick add')}</span><span className="lrow-s">{amountText(i)} · {fmtNum(i.k)} kcal</span></span>
+      <span className="lrow-m tap" {...tappable(() => editItem(i))}><span className="lrow-t">{i.n || t('Quick add')}</span><span className="lrow-s">{amountText(i)} · {fmtNum(Math.round(i.k))} kcal</span></span>
       <button className="iconbtn" aria-label={t('Remove {0}', i.n || t('Quick add'))} onClick={() => set({ items: r.items.filter(x => x.id !== i.id) })}><Icon name="xmark" /></button>
     </div>)}</div>}
     <Button variant="ghost" icon="plus" onClick={() => openFoodPicker({ onItem: addItem })}>{t('Add a food')}</Button>
@@ -453,6 +494,10 @@ function RecipeSheet({ recipe, items: start, d, meal, close }) {
 }
 export const openRecipe = props => open(close => <RecipeSheet {...props} close={close} />)
 export const openSaveMeal = entries => openRecipe({ items: itemsOf(entries) })
+/** A dish as it was eaten, as a recipe of its own: as many servings as were logged, and its weight. */
+export const openSaveDish = (e, parts) => openRecipe({
+  seed: { n: e.n, servings: e.u === 'serv' ? e.q : 1, items: itemsOf(parts), ...(Math.abs(dishWeight({ items: parts }) - e.g) > 1 && { weight: e.g }) }
+})
 
 /* ============================ barcode ============================ */
 const PROBLEM = {

@@ -1,9 +1,11 @@
 // The food diary: S.foodLog is a flat list, one record per food eaten, so two devices that log the
 // same day merge food by food (lib/sync-merge.js):
-//   { id, d, t, m, src, n, b?, q, u, g, k, p, c, f, fb?, su?, sf?, sa? }
+//   { id, d, t, m, src, n, b?, q, u, g, k, p, c, f, fb?, su?, sf?, sa?, items?, grp?, ed? }
 // d day · t when it was logged · m meal id · src the food's id · q u the amount as entered ("2 unit")
 // · g its grams · the rest what that amount contains. The values are a copy: correcting a food, or
 // the catalogue changing under it, never rewrites what was eaten. src 'q' is a quick add, no food.
+// items: what a logged recipe was made of, in the amounts eaten; its values are their sum. grp: the
+// saved meal it was logged with. ed: changed since. All three are lib/food-parts.js.
 //
 // Pure: every function takes the state (or a store draft) and nothing reads the store.
 import { uid, isoOf } from './format.js'
@@ -48,7 +50,10 @@ export const shareOfDay = (sum, day) =>
   Object.fromEntries(['p', 'c', 'f'].map(v => [v, day?.[v] > 0 ? Math.round((sum[v] || 0) / day[v] * 100) : null]))
 
 /** The extras some of these foods say nothing about: their total is only "at least". */
-export const partial = entries => EXTRAS.filter(v => entries.some(e => typeof e[v] === 'number') && entries.some(e => typeof e[v] !== 'number'))
+export const partial = entries => {
+  const all = entries.flatMap(e => e.items || [e])
+  return EXTRAS.filter(v => all.some(e => typeof e[v] === 'number') && all.some(e => typeof e[v] !== 'number'))
+}
 
 /** The day by meal, in the user's order; entries of a meal since removed go last, on their own. */
 export function dayByMeal(S, d) {
@@ -73,6 +78,33 @@ export const unitGrams = (food, u) => (!u || u === 'g' ? 1 : food.por?.[u] || 0)
 /** The units a food can be entered in, grams first. */
 export const unitsOf = food => ['g', ...Object.keys(food.por || {})]
 
+const r2 = x => Math.round(x * 100) / 100
+/** The values of several foods as one record's: whole kcal, the rest to the hundredth. */
+export function sumOf(items) {
+  const out = { k: 0, p: 0, c: 0, f: 0 }
+  for (const i of items) for (const v of VALUES) if (typeof i[v] === 'number') out[v] = (out[v] || 0) + i[v]
+  for (const v of Object.keys(out)) out[v] = v === 'k' ? Math.round(out[v]) : r2(out[v])
+  return out
+}
+/** `x` times a food as logged. Its kcal keep their decimals: a pinch taken back up to a spoonful
+ *  must give what the spoonful had. */
+export function scaleItem(item, x) {
+  if (x === 1) return { ...item }
+  const out = { ...item }
+  for (const k of ['q', 'g', ...VALUES]) if (typeof out[k] === 'number') out[k] = r2(out[k] * x)
+  if (item.src === 'q') out.k = Math.round(out.k)
+  if (item.items) { out.items = item.items.map(i => scaleItem(i, x)); Object.assign(out, sumOf(out.items)) }
+  return out
+}
+/** What `g` grams of a food contain. A dish (`food.of`, lib/recipes.js) brings its ingredients
+ *  along in that proportion, and is worth exactly what they add up to. */
+export function portionOf(food, g) {
+  if (!(food.of?.g > 0) || !food.of.items.length) return valuesFor(food, g)
+  // One level: a dish used as an ingredient of another is one more ingredient.
+  const items = food.of.items.map(({ items: _, ed, grp, ...i }) => scaleItem(i, g / food.of.g))
+  return { ...sumOf(items), items }
+}
+
 /** What to offer for a food: the amount used last time, else its serving or natural unit, else 100 g. */
 export function startAmount(S, food) {
   const last = S.foodPrefs?.[food.src]
@@ -84,7 +116,7 @@ export function startAmount(S, food) {
 /* ---------- writing (on a store draft) ---------- */
 export function makeEntry(food, { d, m, q, u = 'g' }, now = Date.now()) {
   const g = Math.round(q * unitGrams(food, u) * 10) / 10
-  const e = { id: uid(), d, t: now, m, src: food.src, n: food.n, q, u, g, ...valuesFor(food, g) }
+  const e = { id: uid(), d, t: now, m, src: food.src, n: food.n, q, u, g, ...portionOf(food, g) }
   if (food.b) e.b = food.b
   return e
 }
@@ -101,11 +133,15 @@ function rememberAmount(s, src, q, u, now) {
 }
 
 /** Bare energy, with macros if they are known: a restaurant meal nobody weighed. */
-export function quickAdd(s, { d, m, n, k, p, c, f }, now = Date.now()) {
-  const e = { id: uid(), d, t: now, m, src: 'q', n: n || '', k: Math.round(k) || 0 }
+export function quickItem({ n, k, p, c, f }) {
+  const e = { id: uid(), src: 'q', n: n || '', k: Math.round(k) || 0 }
   if (p > 0) e.p = p
   if (c > 0) e.c = c
   if (f > 0) e.f = f
+  return e
+}
+export function quickAdd(s, { d, m, ...v }, now = Date.now()) {
+  const e = { ...quickItem(v), d, t: now, m }
   s.foodLog = [...(s.foodLog || []), e]
   return e
 }
@@ -115,11 +151,15 @@ export function editEntry(s, id, { q, u, m }, food, now = Date.now()) {
   s.foodLog = (s.foodLog || []).map(e => {
     if (e.id !== id) return e
     const next = { ...e }
-    if (m) next.m = m
-    if (q > 0 && food && unitGrams(food, u)) {
+    // In another meal it is on its own, no longer part of the saved meal it came with.
+    if (m && m !== e.m) { next.m = m; delete next.grp }
+    if (q > 0 && food && unitGrams(food, u) && (q !== e.q || u !== e.u)) {
       for (const v of VALUES) delete next[v]
       const g = Math.round(q * unitGrams(food, u) * 10) / 10
-      Object.assign(next, { q, u, g }, valuesFor(food, g))
+      // The same unit of a dish scales it as it is; through its values per 100 g it would drift.
+      const same = e.items && u === e.u && e.q > 0 && scaleItem(e, q / e.q)
+      Object.assign(next, { q, u, g }, same ? { g: same.g, items: same.items, ...sumOf(same.items) } : portionOf(food, g))
+      if (next.grp) next.ed = true
       rememberAmount(s, e.src, q, u, now)
     }
     return next
@@ -131,7 +171,13 @@ export const removeEntry = (s, id) => { s.foodLog = (s.foodLog || []).filter(e =
 /** The same foods on another day, as new records. `meal` limits it to one meal. Returns how many. */
 export function copyDay(s, from, to, meal = null, now = Date.now()) {
   const src = dayEntries(s, from).filter(e => !meal || e.m === meal)
-  s.foodLog = [...(s.foodLog || []), ...src.map((e, i) => ({ ...e, id: uid(), d: to, t: now + i }))]
+  // A saved meal copied is another one: editing or scaling it must not reach the first.
+  const ids = {}
+  s.foodLog = [...(s.foodLog || []), ...src.map((e, i) => {
+    const c = { ...e, id: uid(), d: to, t: now + i }
+    if (e.grp) c.grp = { ...e.grp, id: ids[e.grp.id] ||= uid() }
+    return c
+  })]
   return src.length
 }
 
@@ -151,6 +197,7 @@ export function foodOfEntry(e) {
   if (e.b) f.b = e.b
   if (e.src.startsWith('o:')) f.ean = e.src.slice(2)
   if (e.u && e.u !== 'g' && e.q > 0) f.por[e.u] = Math.round(e.g / e.q * 100) / 100
+  if (e.items) f.of = { g: e.g, items: e.items }
   return f
 }
 
@@ -174,7 +221,7 @@ export function toggleFav(s, food) {
   const p = { ...(s.foodPrefs?.[food.src] || {}) }
   if (p.fav) delete p.fav
   else {
-    const { src, por, ...rest } = food
+    const { src, por, of, ...rest } = food   // a dish's ingredients stay in S.recipes
     p.fav = { ...rest, por: por || {} }
   }
   s.foodPrefs = { ...(s.foodPrefs || {}), [food.src]: p }

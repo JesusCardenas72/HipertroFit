@@ -5,9 +5,9 @@
 // so neither the recipe nor what was logged from it changes behind the user's back.
 import { uid } from './format.js'
 import { VALUES } from './food-values.js'
-import { makeEntry, totals } from './food-log.js'
+import { makeEntry, scaleItem, totals } from './food-log.js'
 
-const bare = ({ d, m, t, ...item }) => ({ ...item, id: uid() })
+const bare = ({ d, m, t, grp, ed, ...item }) => ({ ...item, id: uid() })
 export const itemOf = (food, { q, u }) => bare(makeEntry(food, { q, u }))
 export const itemsOf = entries => entries.map(bare)
 
@@ -15,12 +15,13 @@ const grams = r => r.items.reduce((s, x) => s + (x.g || 0), 0)
 /** What the finished dish weighs: as weighed by the user, else what went into it. */
 export const dishWeight = r => (r.weight > 0 ? r.weight : grams(r))
 
-/** A recipe as a food per 100 g, its serving included. null when nothing in it has a weight. */
+/** A recipe as a food per 100 g, its serving included; `of` is what the whole dish is made of, so
+ *  the diary can show and change it (lib/food-parts.js). null when nothing in it has a weight. */
 export function recipeFood(r) {
   const w = dishWeight(r)
   if (!(w > 0)) return null
   const sum = totals(r.items)
-  const f = { src: 'r:' + r.id, n: r.n, por: { serv: Math.round(w / (r.servings > 0 ? r.servings : 1) * 10) / 10 } }
+  const f = { src: 'r:' + r.id, n: r.n, por: { serv: Math.round(w / (r.servings > 0 ? r.servings : 1) * 10) / 10 }, of: { g: w, items: r.items } }
   for (const v of VALUES) if (typeof sum[v] === 'number') f[v] = Math.round(sum[v] * 1e4 / w) / 100
   return f
 }
@@ -39,7 +40,7 @@ export function saveRecipe(s, r) {
   s.recipes = l.some(x => x.id === rec.id) ? l.map(x => x.id === rec.id ? rec : x) : [...l, rec]
   // A favourite holds its own copy: keep it in step, as with the user's own foods.
   const src = 'r:' + rec.id, p = s.foodPrefs?.[src], food = p?.fav && rec.kind !== 'meal' && recipeFood(rec)
-  if (food) { const { src: _, ...fav } = food; s.foodPrefs = { ...s.foodPrefs, [src]: { ...p, fav } } }
+  if (food) { const { src: _, of, ...fav } = food; s.foodPrefs = { ...s.foodPrefs, [src]: { ...p, fav } } }
   return rec
 }
 export function removeRecipe(s, id) {
@@ -50,14 +51,11 @@ export function removeRecipe(s, id) {
   }
 }
 
-const r2 = x => Math.round(x * 100) / 100
-/** Logs a saved meal, `x` times the amounts it was saved with. Returns how many foods. */
-export function logMeal(s, r, { d, m, x = 1 }, now = Date.now()) {
-  const made = r.items.map((item, i) => {
-    const e = { ...item, id: uid(), d, m, t: now + i }
-    if (x !== 1) for (const k of ['q', 'g', ...VALUES]) if (typeof e[k] === 'number') e[k] = k === 'k' ? Math.round(e[k] * x) : r2(e[k] * x)
-    return e
-  })
+/** Logs a saved meal, `x` times the amounts it was saved with: one record per food, held together
+ *  by `grp` (its id, `gid`; the meal's name; how many foods it had). Returns how many foods. */
+export function logMeal(s, r, { d, m, x = 1, gid = uid() }, now = Date.now()) {
+  const grp = { id: gid, n: r.n, c: r.items.length }
+  const made = r.items.map((item, i) => ({ ...scaleItem(item, x), id: uid(), d, m, t: now + i, grp }))
   s.foodLog = [...(s.foodLog || []), ...made]
   return made.length
 }

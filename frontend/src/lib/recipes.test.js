@@ -27,6 +27,7 @@ describe('recipes', () => {
     expect(s.foodLog[0].k).toBe(450)
     expect(favFoods(s)[0].por.serv).toBe(220)
     expect(foodOfEntry(s.foodLog[0]).por.serv).toBe(110)
+    expect(favFoods(s)[0]).not.toHaveProperty('of')
     removeRecipe(s, r.id)
     expect([s.recipes, favFoods(s), s.foodLog.length]).toEqual([[], [], 1])
   })

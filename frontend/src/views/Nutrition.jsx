@@ -6,13 +6,14 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtDate, fmtNum, todayISO } from '../lib/format.js'
-import { tappable } from '../lib/use-sheet-keyboard.js'
 import { copyDay, dayByMeal, dayEntries, lastDayWith, mealName, mealNow, partial, shareOfDay, shiftDay, totals } from '../lib/food-log.js'
 import { addWater, dayTargets, waterGoal, waterOf } from '../lib/food-day.js'
 import { activityOf, setSteps, stepsOf, tracked, usualSteps } from '../lib/activity.js'
 import { profileOf } from '../lib/nutrition-math.js'
 import { acceptProposal, declineProposal, proposal } from '../lib/expenditure.js'
-import { ActionBtn, EXTRA_NAME, amountText, macroLine, noteText, openEntry, openFoodPicker, openGoals, openSaveMeal, openScanner } from '../sheets-food.jsx'
+import { mealRows } from '../lib/food-parts.js'
+import { DishRow, GroupRow } from '../components/FoodParts.jsx'
+import { ActionBtn, EXTRA_NAME, noteText, openFoodPicker, openGoals, openSaveMeal, openScanner } from '../sheets-food.jsx'
 
 // The food diary: one day at a time — what is left of the day's targets, and each meal's foods.
 
@@ -175,11 +176,7 @@ function Meal({ S, d, meal, entries, T, day }) {
           <div><b>{fmtNum(sum[k])} g</b>{share[k] != null && <span className="muted"> · {share[k]}%</span>}</div></div>)}
       </div>}
     </div>
-    {entries.map(e => <div key={e.id} className="food-e" {...tappable(() => openEntry(e))}>
-      <span className="grow"><span className="food-n">{e.n || t('Quick add')}</span>
-        <span className="small muted">{[e.b, amountText(e)].filter(Boolean).join(' · ')}</span></span>
-      <span className="food-k"><b>{fmtNum(e.k)}</b><span className="dim small">{macroLine(e)}</span></span>
-    </div>)}
+    {mealRows(entries).map(r => r.grp ? <GroupRow key={r.grp.id} grp={r.grp} entries={r.entries} /> : <DishRow key={r.e.id} e={r.e} />)}
     {entries.length > 1 && <Button size="sm" variant="ghost" icon="folder" onClick={() => openSaveMeal(entries)}>{t('Save to repeat it')}</Button>}
     {from && <Button size="sm" variant="ghost" icon="copy" onClick={copy}>
       {from === shiftDay(d, -1) ? t("Copy yesterday's") : t('Copy from {0}', fmtDate(from, true))}</Button>}

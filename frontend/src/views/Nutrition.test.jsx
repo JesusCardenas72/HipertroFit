@@ -194,3 +194,56 @@ it('counts steps and sessions once switched on', async () => {
   expect(S().steps).toEqual({ [todayISO()]: 10000 })
   expect(box.querySelector('[data-testid=food-move]').textContent).toMatch(/Steps: 217 kcal/)
 })
+
+const item = more => { const { d, t, m, ...i } = log('x', more); return i }
+const row = re => [...document.querySelectorAll('.food-cx')].find(x => re.test(x.querySelector('.food-n').textContent))
+
+it('a saved meal unfolds in the diary once added, and its foods are changed there', async () => {
+  const recipes = [{ id: 'R', n: 'My lunch', kind: 'meal', items: [item({ id: '1' }), item({ id: '2', src: 'g:2', n: 'Oil', q: 10, g: 10, k: 90, p: 0, c: 0, f: 10 })] }]
+  await setS({ recipes })
+  await click(byText(/^Add to Lunch$/))
+  await click(byText(/^Recipes$/))
+  await click(byText(/^My lunch/))
+  await click(buttons().filter(b => b.textContent === 'Add').pop())
+  await act(async () => useUI.setState({ sheets: [] }))
+  const box = row(/^My lunch/), head = box.querySelector('.food-e')
+  expect(head.getAttribute('aria-expanded')).toBe('true')
+  expect(box.querySelectorAll('.food-part')).toHaveLength(2)
+
+  // Emptied and typed again, digit by digit.
+  const f = box.querySelector('.food-part input')
+  type(f, ''); expect(S().foodLog[0].q).toBe(100)
+  type(f, '1'); type(f, '15'); type(f, '150')
+  expect(S().foodLog[0]).toMatchObject({ q: 150, k: 540, p: 10.5 })
+  expect(head.textContent).toMatch(/Changed/)
+  await click(box.querySelector('[aria-label="Increase"]'))
+  expect(S().foodLog[0].q).toBe(160)
+
+  await click(byText(/^Remove Oil$/))
+  expect(S().foodLog).toHaveLength(1)
+  await click(byText(/^Undo$/))
+  expect(S().foodLog.map(e => e.n)).toEqual(['Rice', 'Oil'])
+  expect(S().recipes).toEqual(recipes)
+  await click(head)
+  expect(head.getAttribute('aria-expanded')).toBe('false')
+})
+
+it('an ingredient of a logged recipe is changed for another food', async () => {
+  await setS({
+    recipes: [{ id: 'P', n: 'Paella', servings: 2, items: [item({ id: '1', q: 200, g: 200, k: 720, p: 14, c: 156, f: 2 })] }],
+    foodLog: [log('z', { d: shiftDay(todayISO(), -1), src: 'g:7', n: 'Beans', k: 100, p: 9, c: 14, f: 1 })]
+  })
+  await click(byText(/^Add to Dinner$/))
+  await click(byText(/^Recipes$/))
+  await click(byText(/^Paella/))
+  await click(buttons().filter(b => b.textContent === 'Add').pop())
+  await act(async () => useUI.setState({ sheets: [] }))
+  await click(byText(/^Change Rice for another food$/))
+  await click(byText(/^Recent$/))
+  await click([...document.querySelectorAll('.food-pick .lrow')].find(x => /Beans/.test(x.textContent)))
+  expect(document.querySelector('.food-amt input').value).toBe('100')   // as much as there was
+  await click(buttons().filter(b => b.textContent === 'Add').pop())
+  expect(document.querySelector('.food-pick')).toBe(null)
+  expect(S().foodLog[1]).toMatchObject({ n: 'Paella', k: 100, p: 9, items: [{ n: 'Beans', g: 100 }] })
+  expect(S().recipes[0].items[0].n).toBe('Rice')
+})

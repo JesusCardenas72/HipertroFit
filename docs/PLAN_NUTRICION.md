@@ -162,6 +162,7 @@ water:     { 'YYYY-MM-DD': ml }
 | `lib/nutrition-stats.js` | Medias para tendencias, mesociclo, estancamientos, IA y MCP |
 | `lib/food-day.js` | Objetivos de día de entreno y de descanso, agua |
 | `lib/recipes.js` | Recetas y comidas guardadas |
+| `lib/food-parts.js`, `components/FoodParts.jsx` | Receta o comida guardada ya registrada: se despliega y se edita solo en ese día |
 | `lib/off.js` | OFF v3: límite de peticiones, unidades, validación |
 | `lib/barcode.js`, `lib/scanner.js` | Validar EAN/UPC y saber qué alimento es; leer con la cámara |
 | `views/Nutrition.jsx`, `sheets-food.jsx` | Pantalla del día; buscar, cantidad, alimento propio, receta |

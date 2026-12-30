@@ -116,6 +116,10 @@ Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exerci
   food). `lib/food-day.js`: training/rest day targets — only carbs move, the Mon–Sun week keeps its
   mean — and `S.water`. `lib/expenditure.js` learns the real expenditure from diary + weigh-ins and
   only ever *proposes* (`S.nutrition.learned` once accepted).
+- `lib/food-parts.js` + `components/FoodParts.jsx`: a recipe or saved meal, once logged, unfolds in the
+  diary to change its foods and amounts that day only (never `S.recipes`). A recipe is one `foodLog`
+  record with `items` (its values are always their sum; its weight keeps the cooking yield); a saved
+  meal is one record per food sharing `grp`. Which are unfolded: `useUI.foodOpen`.
 - `lib/nutrition-stats.js`: the diary as averages of full days (Stats trend, mesocycle report, stall
   causes, AI digest/export, MCP). `api/coach/core/context.js` `nutritionOf` repeats the rule for the
   Coach; a parity test pins them. Assistants get it only with `S.coach.share.nutrition` on (off by

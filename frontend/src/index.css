@@ -2749,6 +2749,38 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .food-e .grow,.food-e .food-n{min-width:0;overflow-wrap:anywhere}
 .food-n{display:block;line-height:1.25}
 .food-k{display:flex;flex-direction:column;align-items:flex-end;flex:none;text-align:right}
+/* a recipe or a saved meal: a row that unfolds what it is made of (components/FoodParts.jsx) */
+.food-cx{margin-top:8px;border-radius:var(--r);background:var(--surface-2);box-shadow:var(--lift);overflow:clip}
+.food-cx>.food-e{margin-top:0;box-shadow:none}
+.food-cx-i{flex:none;display:grid;place-items:center;width:28px;height:28px;margin:0 -4px 0 -4px;border-radius:50%;color:var(--acc);
+  background:color-mix(in srgb,var(--acc) 16%,transparent);font-size:calc(15px * var(--fs));transition:transform .3s cubic-bezier(.23,1,.32,1)}
+.food-cx.open .food-cx-i{transform:rotate(180deg)}
+.food-cx-w{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .3s cubic-bezier(.23,1,.32,1),visibility 0s .3s}
+.food-cx-w>div{min-height:0;overflow:hidden}
+.food-cx.open>.food-cx-w{grid-template-rows:1fr;visibility:visible;transition-delay:0s}
+.food-parts{list-style:none;margin:0;padding:0 12px}
+.food-part{padding:11px 0;border-top:1px solid var(--sep);opacity:0;transform:translateY(-6px);transition:opacity .22s,transform .3s cubic-bezier(.23,1,.32,1)}
+.food-cx.open .food-part{opacity:1;transform:none}
+.food-cx.open .food-part:nth-child(2){transition-delay:.04s}
+.food-cx.open .food-part:nth-child(3){transition-delay:.08s}
+.food-cx.open .food-part:nth-child(n+4){transition-delay:.12s}
+.food-part-h{display:flex;align-items:flex-start;gap:12px;cursor:pointer}
+.food-part-h .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.food-part-a{display:flex;align-items:center;gap:12px;margin-top:9px}
+.food-part-q{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.food-part-q>.muted{min-width:0;line-height:1.25;hyphens:auto;overflow-wrap:anywhere}
+.food-part-q .stp button{width:34px}
+.food-part-q .stp{flex:none;width:calc(68px + 44px * var(--fs));background:var(--surface-3)}
+.food-part-q .stp button:active{background:var(--surface)}
+.food-part-a .iconbtn{background:var(--surface-3)}
+.food-en{height:5px;border-radius:3px;background:var(--surface-3);overflow:hidden;margin-top:6px}
+.food-en>div{display:flex;height:100%;border-radius:3px;overflow:hidden;transition:width .3s cubic-bezier(.23,1,.32,1)}
+.food-en i{display:block;height:100%;transition:width .3s cubic-bezier(.23,1,.32,1)}
+.food-ed{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:calc(11px * var(--fs));font-weight:600;vertical-align:1px;
+  color:var(--orange);background:color-mix(in srgb,var(--orange) 16%,transparent)}
+.food-undo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 12px;border-top:1px solid var(--sep)}
+.food-cx-a .btn{flex:1 1 auto}
+.food-cx-a{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--sep)}
 .food-credit{padding:4px 4px 12px}
 .food-credit a{color:inherit;text-decoration:underline}
 .food-amt{display:flex;align-items:center;gap:12px;margin:14px 0 10px}
