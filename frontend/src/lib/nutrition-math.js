@@ -55,6 +55,8 @@ export const sexOf = S => {
 }
 
 export const bmiOf = pr => pr.kg / (pr.cm / 100) ** 2
+/** Why nobody should eat less than they spend with this profile: 'minor', 'lowBmi' or null. */
+export const noDeficit = pr => (pr.age < 18 ? 'minor' : bmiOf(pr) < 18.5 ? 'lowBmi' : null)
 /** From here on, grams per kg of the whole body weight ask for more protein and fat than anyone
  *  needs: the targets sheet offers the adjusted weight instead. */
 export const BMI_ADJUST = 30
@@ -104,10 +106,8 @@ export function targets(S, year, iso, today) {
   const kg = latestKg(S)
   const notes = []
   let goal = GOALS.includes(n.goal) ? n.goal : 'keep'
-  if (pr && goal === 'lose') {
-    if (pr.age < 18) { goal = 'keep'; notes.push('minor') }
-    else if (bmiOf(pr) < 18.5) { goal = 'keep'; notes.push('lowBmi') }
-  }
+  const no = pr && goal === 'lose' && noDeficit(pr)
+  if (no) { goal = 'keep'; notes.push(no) }
   const def = GOAL_DEFAULTS[goal]
   const base = currentTdee(S, year, iso, today)
   let k = null

@@ -225,7 +225,7 @@ export const TOPICS = {
     body: [
       'In a trial of calorie restriction, people lost weight from Monday to Friday and stopped at weekends, because they ate more. It explained much of why they lost less than expected.',
     ],
-    app: 'It is information, not a fault: if you like eating more on Saturday, take it off the other days.' },
+    app: 'It is information, not a fault: if you like eating more on Saturday, take it off the other days. The calorie bank, in the targets, keeps that account for you.' },
   sleep: { level: 'limited', refs: ['nedeltcheva10'],
     title: 'Sleep in a deficit',
     short: 'Sleeping little, more of what you lose is lean mass.',

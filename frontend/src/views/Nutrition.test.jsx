@@ -693,3 +693,22 @@ it('without figures none of the three views shows any', async () => {
   await view('b')
   for (const b of [...box.querySelectorAll('.food-tabs button')]) { await click(b); expect(box.textContent, b.textContent).not.toMatch(FIGURES) }
 })
+
+it('the calorie bank: turned on in the targets, on the day in every view, and never without figures', async () => {
+  const card = () => box.querySelector('[data-testid=calorie-bank]'), today = todayISO()
+  await act(async () => useStore.getState().update(s => {
+    s.nutrition = { sex: 'male', birthYear: 1990, heightCm: 180, goal: 'keep', kcalOverride: 2000 }
+    s.foodLog = [{ id: 'x', d: today, m: 'lunch', src: 'q', n: 'Paella', k: 2300 }]
+  }))
+  expect(card()).toBe(null)
+  await goals(/^Calorie bank/)
+  await click(document.querySelector('.sheet [role=switch][aria-label="Keep the account of the week"]'))
+  expect(S().nutrition.bank).toBe(true)
+  expect(document.querySelector('[data-testid=bank-sheet]').textContent).toMatch(/−300 kcal.*2,300 \/ 2,000/)
+  await act(async () => useUI.setState({ sheets: [] }))
+  for (const v of ['a', 'b', 'c']) { await view(v); expect(card().textContent, v).toMatch(/Over, to make up−300 kcal/) }
+  await click(card())
+  expect(document.querySelector('[data-testid=bank-sheet]')).toBeTruthy()
+  await act(async () => useStore.getState().update(s => { s.nutrition = { ...s.nutrition, quiet: true } }))
+  expect(card()).toBe(null)
+})

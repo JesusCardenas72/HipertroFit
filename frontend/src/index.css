@@ -2850,6 +2850,34 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .food-habit-v{white-space:nowrap}
 .food-habit .food-bar{margin-top:8px}
 /* a meal's foods as plain lines; a dish keeps its box, it unfolds */
+.bank-card{display:block;width:100%;text-align:left;color:inherit;font:inherit}
+.bank-card:active{background-color:var(--surface-2)}
+.bank-card .row{flex-wrap:nowrap}
+.bank-t{display:block;font-weight:600}
+.bank-r{flex:none;gap:6px}
+.bank-r .icn{color:var(--label-2)}
+.bank-v{white-space:nowrap}
+.bank-v b{font-size:calc(22px * var(--fs));letter-spacing:-.02em}
+.bank-f{display:block;margin-top:6px}
+/* a column a day; the line is its target */
+.bank-bars{display:flex;margin-top:10px}
+.bank-d{flex:1;min-width:0;text-align:center}
+.bank-d>div{position:relative}
+.bank-d span{position:absolute;left:0;right:0;height:1px;background:var(--sep)}
+.bank-d i{position:absolute;left:22%;right:22%}
+.bank-d i.up{background:var(--acc);border-radius:4px 4px 0 0}
+.bank-d i.down{background:var(--label-2);border-radius:0 0 4px 4px}
+.bank-d em{position:absolute;left:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--label-2)}
+.bank-d.ahead em{background:var(--surface-3)}
+.bank-d.gap em{background:var(--surface);box-shadow:0 0 0 1.5px var(--label-2)}
+.bank-d.today em{background:var(--acc)}
+.bank-d>b{display:block;margin-top:4px;font-size:calc(12px * var(--fs));font-weight:500;color:var(--label-2)}
+.bank-d.today>b{color:var(--acc);font-weight:700}
+.bank-days{margin:12px 0 16px}
+.bank-l{display:flex;align-items:center;gap:12px;min-height:40px;border-top:1px solid var(--sep);font-variant-numeric:tabular-nums}
+.bank-l>.grow{flex:1;min-width:0}
+.bank-l>.bank-n{flex:none;width:calc(64px * var(--fs));color:var(--label-2)}
+.bank-l.today>.bank-n{color:var(--acc);font-weight:600}
 .food-tight{margin-top:8px}
 :root[data-theme] .food-tight>.food-e{margin:0;padding:10px 0;border-radius:0;border-top:1px solid var(--sep);background:none!important;box-shadow:none}
 :root[data-theme] .food-tight>.food-e:active{background:var(--surface-2)!important}

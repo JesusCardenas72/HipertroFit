@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Icon from '../components/Icon.jsx'
 import { Segmented } from '../components/ui.jsx'
+import { BankCard } from '../components/CalorieBank.jsx'
 import { BreakBand } from '../components/DietBreak.jsx'
 import { openGuide } from '../components/Evidence.jsx'
 import { AddDock, CopyDay, DayHead, DayRow, Meal, MealList, Movement, Notice, QuietSummary, Summary, Water, useNotice } from '../components/FoodDay.jsx'
@@ -33,6 +34,7 @@ function useDay(d) {
   const T = useMemo(() => dayTargets(S, d), [S, d])
   const top = <>
     {quiet(S) ? <QuietSummary S={S} T={T} sum={sum} today={today} /> : <Summary S={S} d={d} T={T} list={list} sum={sum} />}
+    {!quiet(S) && <BankCard S={S} d={d} />}
     <Water S={S} d={d} />
     <Movement S={S} d={d} />
     <BreakBand S={S} d={d} />

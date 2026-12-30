@@ -3,6 +3,7 @@ import Icon from './components/Icon.jsx'
 import NumField from './components/NumField.jsx'
 import { Button, Row, Section, Segmented, SelectSheet, Slider, TextField } from './components/ui.jsx'
 import { QuietRow, Why } from './components/Evidence.jsx'
+import { bankSays, openBank } from './components/CalorieBank.jsx'
 import { breakSays, openBreaks } from './components/DietBreak.jsx'
 import { bwSheet } from './sheets.jsx'
 import { useStore } from './store/useStore.js'
@@ -11,6 +12,7 @@ import { t, dateLocale } from './lib/i18n.js'
 import { fmtDate, fmtNum, todayISO, uid } from './lib/format.js'
 import { tappable } from './lib/use-sheet-keyboard.js'
 import { tracked } from './lib/activity.js'
+import { canBank } from './lib/calorie-bank.js'
 import { MIN_DAYS, measured } from './lib/expenditure.js'
 import { SPLITS, dayTargets, waterGoal } from './lib/food-day.js'
 import { MEAL_NAME, mealName, mealsOf, shiftDay } from './lib/food-log.js'
@@ -254,6 +256,7 @@ export function GoalIndex() {
     <Section title={t('Your goal')}>
       {row('goal', t('Goal'), [t(GOAL_NAME[n.goal]), !hush && n.goal !== 'keep' && t('{0} % of body weight a week', fmt2(n.rate || def.rate)), !hush && n.kcalOverride > 0 && t('calories set by hand')].filter(Boolean).join(' · '), 'target')}
       {n.goal === 'lose' && S.nutrition?.goal === 'lose' && row('breaks', t('Diet breaks'), breakSays(S), 'calendar', openBreaks)}
+      {!hush && canBank(S) && row('bank', t('Calorie bank'), bankSays(S), 'chart', () => openBank())}
       {!hush && row('macros', t('Protein and fat'), t('{0} and {1} g per kg', fmtNum(n.proteinPerKg || def.protein), fmtNum(n.fatPerKg || DEFAULT_FAT)), 'fork')}
     </Section>
     <Section title={t('Your details')}>

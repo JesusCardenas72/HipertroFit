@@ -12,11 +12,12 @@ import { t, dateLocale } from '../lib/i18n.js'
 import { fmtDate, fmtNum, todayISO } from '../lib/format.js'
 import { setSteps, stepsOf, tracked, usualSteps } from '../lib/activity.js'
 import { TOPICS } from '../lib/evidence.js'
-import { acceptProposal, declineProposal, proposal } from '../lib/expenditure.js'
+import { declineProposal, proposal } from '../lib/expenditure.js'
 import { addWater, energyParts, spent, waterGoal, waterOf } from '../lib/food-day.js'
 import { copyDay, lastDayWith, mealName, mealNow, partial, shareOfDay, shiftDay, totals } from '../lib/food-log.js'
 import { mealRows } from '../lib/food-parts.js'
 import { mealHasProtein, proteinState, quiet } from '../lib/food-quiet.js'
+import { acceptExpenditure } from '../lib/nutrition-goals.js'
 import { metricsOf } from '../lib/nutrition-metrics.js'
 import { closeTip, tipOf } from '../lib/nutrition-tips.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
@@ -144,7 +145,7 @@ function Adjust({ S, p }) {
       {Math.abs(p.m.k - p.to) > 10 && ' ' + t('It is corrected little by little.')}
       {p.m.jump !== 0 && ' ' + t('A sudden change of {0} kg, probably water, is not counted.', fmtNum(Math.abs(p.m.jump)))}</p>
     <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
-      <Button variant="primary" onClick={() => { update(s => acceptProposal(s, p)); useUI.getState().toast(t('Targets updated')) }}>{t('Change it')}</Button>
+      <Button variant="primary" onClick={() => { update(s => acceptExpenditure(s, p)); useUI.getState().toast(t('Targets updated')) }}>{t('Change it')}</Button>
       <Button onClick={() => update(s => declineProposal(s))}>{t('Not now')}</Button>
     </div>
   </section>

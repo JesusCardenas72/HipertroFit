@@ -167,6 +167,7 @@ water:     { 'YYYY-MM-DD': ml }
 | `lib/nutrition-tips.js` | El consejo del diario, uno como máximo |
 | `lib/food-quiet.js` | Modo sin cifras: proteína en palabras y comidas por tamaño |
 | `lib/food-day.js` | Objetivos de día de entreno y de descanso, agua |
+| `lib/calorie-bank.js`, `components/CalorieBank.jsx` | Bolsa de calorías de la semana: lo que sobra un día sirve para otro, y lo que se pasa se compensa |
 | `lib/recipes.js` | Recetas y comidas guardadas |
 | `lib/food-parts.js`, `components/FoodParts.jsx` | Receta o comida guardada ya registrada: se despliega y se edita solo en ese día |
 | `lib/off.js` | OFF v3: límite de peticiones, unidades, validación |
@@ -267,6 +268,11 @@ elegidas (`lib/diet-break.js`).
 en Objetivos (`S.nutrition.layout`). Los objetivos se editan por partes y el anillo de calorías separa las del plan
 de las que suman los pasos y las pesas.
 *Hecho cuando:* desde cualquiera de las tres se llega a todo, y cambiar de vista no toca ningún otro dato.
+
+**Fase 4h - Bolsa de calorías.** La semana (de lunes a domingo) como una sola cuenta: lo que no se come un día queda
+para otro, y lo que se come de más se reparte entre los que quedan, con un tope del 15 % del día y sin bajar del
+mínimo de energía. Se activa en Objetivos y no cambia el objetivo de ningún día. Un día sin diario completo no cuenta.
+*Hecho cuando:* un día a medias no aparece como ahorro y cambiar de objetivo a mitad de semana no mueve lo ya ahorrado.
 
 **Fase 5 - Opcional.** Texto, voz o foto con IA; lectura de etiquetas; Health Connect; ayuno; menús y
 lista de la compra; importar el CSV de MyFitnessPal.

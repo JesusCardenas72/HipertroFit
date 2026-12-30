@@ -1,7 +1,9 @@
 // Saving the nutrition targets one part at a time (sheets-goals.jsx): each sheet sends only what it
 // changed, and what follows from it is decided here. Also which of the three views of the module is
 // used, S.nutrition.layout. On a store draft.
+import { heldTargets } from './calorie-bank.js'
 import { BREAK_KEYS } from './diet-break.js'
+import { acceptProposal } from './expenditure.js'
 import { MEAL_NAME } from './food-log.js'
 import { sexOf } from './nutrition-math.js'
 import { todayISO } from './format.js'
@@ -18,6 +20,8 @@ export function withPatch(n, patch) {
 
 // A learned expenditure belongs to the life it was measured in.
 const LIFE = ['burn', 'effort', 'activity', 'sex', 'birthYear', 'heightCm']
+// What moves the calories of a day: the days gone by keep the ones they had (lib/calorie-bank.js).
+const CALORIES = [...LIFE, 'goal', 'rate', 'kcalOverride', 'split', 'learned']
 
 export function saveGoals(s, patch, today = todayISO()) {
   const was = goalBase(s), fresh = !s.nutrition
@@ -32,7 +36,15 @@ export function saveGoals(s, patch, today = todayISO()) {
   if (!fresh && was.goal !== out.goal) out.since = today
   // Breaks still to come were for the diet that is being left.
   if (out.goal !== 'lose' && out.breaks) out.breaks = out.breaks.filter(b => b.from <= today)
+  if (!out.bank) delete out.bankHeld
+  else if (was.bank && CALORIES.some(k => was[k] !== out[k])) out.bankHeld = heldTargets(s, today)
   s.nutrition = out
+}
+
+/** The expenditure proposed (lib/expenditure.js), taken as the user's own. */
+export function acceptExpenditure(s, p, today = todayISO()) {
+  if (s.nutrition.bank) s.nutrition = { ...s.nutrition, bankHeld: heldTargets(s, today) }
+  acceptProposal(s, p, today)
 }
 
 /* ---------- which view ---------- */

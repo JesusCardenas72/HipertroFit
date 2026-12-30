@@ -166,6 +166,11 @@ Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exerci
   copied). `S.nutrition.goal` stays `lose`: ask `dayTargets(S, iso)` for a day's target, not `targets(S)`.
   Weigh-ins of a break and the week after are `unsettled`: neither pace nor expenditure is read from them.
   `api/coach/core/diet-break.js` repeats the rule for the Coach; change one, change both (parity test).
+- `lib/calorie-bank.js` + `components/CalorieBank.jsx`: the week (Mon–Sun) as one account (`S.nutrition.bank`, off
+  by default): what a day leaves is there for another, what goes over is spread over the days left (15 % of a day
+  at most, never under `FLOOR`). It never moves `dayTargets`. Only full days count, today only takes. Whatever
+  changes the calories goes through `saveGoals` or `acceptExpenditure`, which keep the targets of the days gone
+  by in `S.nutrition.bankHeld`. Not available under 18 or with a BMI below 18.5, nor shown in quiet mode.
 - `lib/nutrition-math.js`: targets (`macroKg`: protein and fat per kg of adjusted weight when
   `S.nutrition.perKgOf === 'adjusted'`). Never a deficit under 18 or with a BMI below 18.5.
 - Carbs are **without fibre** everywhere. Food-only changes reach Drive at most once an hour
