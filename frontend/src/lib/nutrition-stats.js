@@ -11,6 +11,7 @@ import { shiftDay } from './food-log.js'
 import { addDays } from './microcycle.js'
 import { currentTdee, latestKg, macroKg, targets } from './nutrition-math.js'
 import { weightTrend } from './expenditure.js'
+import { breakOn } from './diet-break.js'
 import { isOn } from './modules.js'
 import { mondayOf, todayISO } from './format.js'
 
@@ -73,11 +74,15 @@ export function nutritionDigest(S, today = todayISO()) {
   const a = average(S, shiftDay(today, -WINDOW), shiftDay(today, -1), 7)
   if (!a) return null
   const year = Number(today.slice(0, 4)), T = targets(S, year), spent = currentTdee(S, year)
+  // Days eaten at maintenance on purpose: without them the average reads as straying from the target.
+  let rest = 0
+  if (T?.goal === 'lose' && T.tdee) for (let i = 1; i <= WINDOW; i++) if (breakOn(S, shiftDay(today, -i), today)) rest++
   return {
     goal: T?.goal || S.nutrition?.goal || null,
     window_days: a.days, days_logged: a.logged,
     kcal: a.k, protein_g: a.p, carbs_g: a.c, fat_g: a.f, ...(a.perKg ? { protein_g_per_kg: a.perKg } : {}),
     target: T ? { kcal: T.k, protein_g: T.p } : null,
+    ...(rest ? { planned_diet_break_days: rest } : {}),
     expenditure: spent ? { kcal: spent, source: S.nutrition?.learned ? 'learned from diary and weigh-ins' : 'formula' } : null,
   }
 }

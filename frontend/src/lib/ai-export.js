@@ -561,7 +561,7 @@ export function exportPrompt({ lang = 'en', unit = 'kg', report = 'html', nutrit
     '- effort_by_microcycle and exercise_sessions are the sets already counted per microcycle and per exercise and session: use them for charts, and the sets table for detail.',
     '- week is the Monday of the calendar week. A (week, group) pair missing from week_groups means zero.',
     '- context.findings were computed by the app itself: treat them as facts and explain them, do not contradict them.',
-    ...(nutrition ? ['- context.nutrition is the average day of the food diary over its window, full days only (days_logged of window_days); nutrition_weeks has it per week. Read it with the body-weight trend; a diary with gaps proves little. Carbohydrates exclude fibre. Never advise a more aggressive deficit; no guilt, no moral words about food.'] : []),
+    ...(nutrition ? ['- context.nutrition is the average day of the food diary over its window, full days only (days_logged of window_days); nutrition_weeks has it per week. Read it with the body-weight trend; a diary with gaps proves little. Carbohydrates exclude fibre. planned_diet_break_days, when present, were eaten at maintenance on purpose: target is that of the other days. Never advise a more aggressive deficit; no guilt, no moral words about food.'] : []),
     '',
     '## What to analyse, in this order',
     '0. DATA QUALITY: period, sessions, weeks without training, share of rated sets. Say plainly which conclusions the data cannot support.',

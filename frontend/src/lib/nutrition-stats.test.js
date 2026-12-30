@@ -75,4 +75,10 @@ describe('what an assistant reads', () => {
     expect(file).toMatch(/## nutrition_weeks[\s\S]*2026-12-14,7,2500,150,250,80/)
     expect(buildPrompt(d) + file).not.toMatch(/Secret stew/)
   })
+  it('says how many of the days were a diet break, or the average would read as straying', () => {
+    const cut = breaks => { const s = S(); s.nutrition = { ...s.nutrition, goal: 'lose', breaks }; return nutritionDigest(s, TODAY) }
+    expect(cut([{ from: ago(10), to: ago(4) }]).planned_diet_break_days).toBe(7)
+    expect(cut([{ from: ago(30), to: ago(27) }]).planned_diet_break_days).toBe(2)
+    expect('planned_diet_break_days' in cut([])).toBe(false)
+  })
 })

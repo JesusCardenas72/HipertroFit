@@ -8,7 +8,8 @@
 //  - the scale moves a kilo with water: the trend is a line through every weigh-in, with typos left
 //    out, and a sudden lasting jump (salt, creatine, carbs back) is told apart from the slope;
 //  - a new goal or a deload moves water too: the week after changing the goal is not used, and
-//    nothing is proposed during a deload;
+//    nothing is proposed during a deload. The weeks measured start once a diet break and its water
+//    are over: with one in the middle, the line through the weights was off by some 300 kcal;
 //  - a noisy fortnight proves little: the result is weighed against what was believed before, by
 //    how precise it is, and moves 200 kcal at most each time.
 // Nothing here is applied on its own: `proposal` is shown and the user says yes or no.
@@ -18,6 +19,7 @@ import { shiftDay } from './food-log.js'
 import { KCAL_PER_KG, currentTdee, profileOf, targets } from './nutrition-math.js'
 import { averageActivity, tracked } from './activity.js'
 import { mesoState } from './mesocycle.js'
+import { breaksOf, settledFrom, unsettled } from './diet-break.js'
 import { todayISO } from './format.js'
 
 export const MIN_DAYS = 14
@@ -89,18 +91,22 @@ export function weightTrend(points) {
  * The expenditure the last weeks show, up to yesterday (today is still being eaten):
  * { ok: true, k, raw, days, logged, eaten, perWeek, weighins, jump } or { ok: false, why, logged }.
  * why: 'profile' — no figure to start from · 'days' — not enough days logged · 'weight' — too few
- * weigh-ins, or none near both ends · 'odd' — so far from possible that the diary must be short.
+ * weigh-ins, or none near both ends · 'break' — on a diet break or just after one · 'odd' — so far from possible that the diary must be short.
  */
 export function measured(S, today = todayISO()) {
   const now = currentTdee(S, Number(today.slice(0, 4)), null, today)
   if (!now) return { ok: false, why: 'profile', logged: 0 }
+  const breaks = breaksOf(S, today)
   const kcal = new Map()
   const from = shiftDay(today, -MAX_DAYS)
   for (const e of S.foodLog || []) if (e.d >= from && e.d < today) kcal.set(e.d, (kcal.get(e.d) || 0) + (e.k || 0))
   const full = d => (kcal.get(d) || 0) >= Math.max(800, now / 2)
   // The first week of a new goal is mostly water and glycogen.
-  const since = S.nutrition?.since ? shiftDay(S.nutrition.since, 7) : ''
+  const goalSince = S.nutrition?.since ? shiftDay(S.nutrition.since, 7) : '', rested = settledFrom(breaks, today)
+  const since = rested > goalSince ? rested : goalSince
   const logged = [...kcal.keys()].filter(d => full(d) && d >= since).length
+
+  if (unsettled(breaks, today)) return { ok: false, why: 'break', logged }
 
   let win = null
   for (let len = MAX_DAYS; len >= MIN_DAYS && !win; len--) {

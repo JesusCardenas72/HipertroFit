@@ -54,6 +54,7 @@ const SAY = {
 const WHY = {
   days: 'It takes {0} full days.', weight: 'Log your weight a few times a week.', profile: 'Fill in your targets.',
   waist: 'Log your waist in Measurements.', label: 'Too few foods state it.',
+  break: 'A diet break moves water: the pace is read again a week after it.',
 }
 const STATE = { in: 'Within the reference', low: 'Below the reference', high: 'Above the reference', info: 'No reference', none: 'Not enough data' }
 
@@ -62,6 +63,7 @@ function noteOf(m, goal) {
   if (m.id === 'near') return t('{0} of {1} days within 10 %', m.n, m.of)
   if (m.id === 'meals') return t('Meals with {0} g of protein or more.', m.per)
   if (m.id === 'weekend') return m.state === 'high' ? t('It adds {0} kcal a day to your week’s average.', fmtNum(m.daily)) : null
+  if (m.id === 'pace' && m.state === 'info') return t('Slower on average, with a diet break in between.')
   const say = Array.isArray(SAY[m.id]) ? SAY[m.id] : SAY[m.id]?.[goal]
   const s = m.state === 'low' ? say?.[0] : m.state === 'high' ? say?.[1] : null
   return s ? t(s) : m.id === 'coverage' ? t('{0} of {1} days logged in full', m.n, m.of) : null
@@ -79,7 +81,7 @@ const WORDS = {
   pace: { lose: 'Your weight is going down at a good pace.', keep: 'Your weight holds steady.', gain: 'Your weight is going up at a good pace.' },
   protein: 'You are getting enough protein.', meals: 'Your protein is well spread over the day.', fibre: 'You are getting enough fibre.',
 }
-const FEW = { days: 'It takes a week of diary.', weight: WHY.weight, profile: WHY.profile, label: WHY.label }
+const FEW = { days: 'It takes a week of diary.', weight: WHY.weight, profile: WHY.profile, label: WHY.label, break: WHY.break }
 /** A measure in a sentence, or null for one that only a figure tells. */
 export function wordsOf(m) {
   if (m.state === 'none') return t(FEW[m.why] || 'Not enough data')

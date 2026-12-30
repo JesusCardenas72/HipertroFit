@@ -151,6 +151,10 @@ Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exerci
 - `lib/food-quiet.js`: the mode without figures (`S.nutrition.quiet`). Records keep their values; every
   screen that prints kcal, macro grams, % or g/kg must check `quiet(S)` / `useQuiet()` and say it in words
   or not at all. No proposals of expenditure, and assistants get no averages, while it is on.
+- `lib/diet-break.js` + `components/DietBreak.jsx`: days at maintenance inside a deficit, on dates
+  (`S.nutrition.breaks`) or with every deload (`breakDeload`; its days are read from the microcycles, never
+  copied). `S.nutrition.goal` stays `lose`: ask `dayTargets(S, iso)` for a day's target, not `targets(S)`.
+  Weigh-ins of a break and the week after are `unsettled`: neither pace nor expenditure is read from them.
 - `lib/nutrition-math.js`: targets (`macroKg`: protein and fat per kg of adjusted weight when
   `S.nutrition.perKgOf === 'adjusted'`). Never a deficit under 18 or with a BMI below 18.5.
 - Carbs are **without fibre** everywhere. Food-only changes reach Drive at most once an hour

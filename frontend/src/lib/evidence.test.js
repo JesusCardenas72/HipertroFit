@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import es from '../locales/es.js'
 import { GUIDE, KINDS, LEVELS, REFS, TOPICS, refUrl } from './evidence.js'
 
-const files = import.meta.glob(['../components/{Evidence,NutritionMetrics,FoodParts,StalledCard}.jsx', '../views/Nutrition.jsx', '../sheets-food.jsx', './nutrition-tips.js'], { query: '?raw', import: 'default', eager: true })
+const files = import.meta.glob(['../components/{Evidence,NutritionMetrics,FoodParts,StalledCard,DietBreak}.jsx', '../views/Nutrition.jsx', '../sheets-food.jsx', './nutrition-tips.js'], { query: '?raw', import: 'default', eager: true })
 
 it('every topic has its texts, a level and real sources', () => {
   for (const [id, x] of Object.entries(TOPICS)) {

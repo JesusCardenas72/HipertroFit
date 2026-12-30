@@ -16,7 +16,7 @@ Fecha: 30-12-2026. Acompaña a [PLAN_NUTRICION.md](PLAN_NUTRICION.md), que descr
    no usa rachas ni reproches y se puede apagar.
 
 **Hecho en esta entrega:** 13 medidas a elegir, una lectura conjunta de peso, cintura y fuerza, el peso
-ajustado, 24 temas con 52 fuentes enlazadas y un consejo como máximo en el diario. Lo que falta está
+ajustado, 24 temas con 53 fuentes enlazadas y un consejo como máximo en el diario. Lo que falta está
 en el apartado 6.
 
 ## 2. Las apps y sus críticas
@@ -92,7 +92,7 @@ una valoración propia hecha al leer los resúmenes, no una escala formal como G
 | A qué ritmo ganar peso | Basta un superávit pequeño: la mayor parte de lo que sobra se convierte en grasa. | Limitada | [Helms 2023](https://doi.org/10.1186/s40798-023-00651-y), [Garthe 2013](https://doi.org/10.1080/17461391.2011.643923), [Iraki 2019](https://doi.org/10.3390/sports7070154) |
 | Báscula, cinta y fuerza a la vez | La báscula sola no distingue músculo de grasa; las tres juntas dan una pista mejor. | Moderada | [Barakat 2020](https://doi.org/10.1519/SSC.0000000000000584), [Longland 2016](https://doi.org/10.3945/ajcn.115.119339), [Helms 2023](https://doi.org/10.1186/s40798-023-00651-y) |
 | Comida y estancamientos | El déficit frena más el músculo que la fuerza, así que la comida no siempre tiene la culpa. | Moderada | [Murphy 2022](https://doi.org/10.1111/sms.14075), [Nedeltcheva 2010](https://doi.org/10.7326/0003-4819-153-7-201010050-00006), [Nunes 2022](https://doi.org/10.1002/jcsm.12922) |
-| Descargas y descansos de dieta | Una semana en mantenimiento no acelera nada, pero hace la dieta más llevadera. | Moderada | [Peos 2021](https://doi.org/10.1249/MSS.0000000000002636), [Siedler 2023](https://doi.org/10.5114/jhk/159960), [Byrne 2018](https://doi.org/10.1038/ijo.2017.206), [Aragon 2026](https://doi.org/10.1080/15502783.2026.2740266) |
+| Descargas y descansos de dieta | Una semana en mantenimiento no acelera nada, pero hace la dieta más llevadera. | Moderada | [Peos 2021](https://doi.org/10.1249/MSS.0000000000002636), [Poon 2025](https://doi.org/10.1093/nutrit/nuad168), [Siedler 2023](https://doi.org/10.5114/jhk/159960), [Byrne 2018](https://doi.org/10.1038/ijo.2017.206), [Aragon 2026](https://doi.org/10.1080/15502783.2026.2740266) |
 | Fines de semana | Dos días sueltos pueden deshacer casi todo el déficit de la semana. | Limitada | [Racette 2008](https://doi.org/10.1038/oby.2008.320), [Turicchi 2020](https://doi.org/10.1371/journal.pone.0232152) |
 | Cuánto acierta un diario | Todos los diarios se quedan cortos. Apuntar siempre igual importa más que ser exacto. | Sólida | [Burrows 2019](https://doi.org/10.3389/fendo.2019.00850), [Capling 2017](https://doi.org/10.3390/nu9121313), [Evenepoel 2020](https://doi.org/10.2196/18237), [Harvey 2019](https://doi.org/10.1002/oby.22382) |
 | Cómo leer la báscula | Mira la tendencia de varias semanas, no la cifra de hoy. | Moderada | [Turicchi 2020](https://doi.org/10.1371/journal.pone.0232152), [Zheng 2015](https://doi.org/10.1002/oby.20946) |
@@ -191,12 +191,33 @@ comidas, cómo va la proteína y la tendencia del peso, todo en palabras.
 **Límite:** no se ha buscado ningún ensayo que pruebe que ocultar las cifras ayude. Es una precaución
 razonable, no un tratamiento.
 
+### Los descansos de dieta
+
+Una o dos semanas comiendo para mantener el peso, en mitad de un déficit. Solo existen con la meta *Perder grasa*.
+
+- **Con cada descarga** o **en las fechas que elijas**. Los de descarga siguen al microciclo: si se alarga, se
+  adelanta o se sale antes, el descanso también. Nunca duran más de 14 días.
+- **El objetivo** de esos días es lo que gastas: misma proteína y grasa, y el resto en hidratos.
+- **La sugerencia** sale en el diario con una descarga en marcha o marcada y 3 semanas de déficit, o sin descarga
+  a las 8. Se puede dejar para otro día y no vuelve en 4 semanas. Nada cambia sin aceptarla.
+- **La báscula** se mueve por el agua: durante el descanso y la semana siguiente no se juzga el ritmo ni se ajusta
+  el gasto. Después, el gasto se mide solo con semanas limpias. En una simulación, medir con un descanso en medio
+  lo desviaba unas 340 kcal.
+- El análisis con IA y el MCP reciben cuántos días fueron de descanso. El Coach, no.
+
+**Lo que dice la evidencia:** no aceleran la pérdida de grasa. En el ensayo de Peos hubo menos hambre, y en el
+metaanálisis de Poon el gasto en reposo bajó algo menos, sobre todo con sobrepeso.
+
+**Límite:** las 3 y las 8 semanas, los 14 días y la semana de espera son decisiones propias. Los 3 a 1 se inspiran en
+el esquema de Peos; ningún ensayo leído compara cada cuánto conviene descansar.
+
 ## 5. Lista de revisión para los tres especialistas
 
 **Programación**
 - Lógica pura y con pruebas: `lib/nutrition-metrics.js`, `lib/nutrition-tips.js`, `lib/evidence.js`.
 - Sin dependencias nuevas ni llamadas a la red; las fuentes solo se abren al tocarlas.
-- Datos nuevos en `S.nutrition`: `metrics`, `tips`, `tipsOff`, `perKgOf`. Las medias que leen el Coach
+- Datos nuevos en `S.nutrition`: `metrics`, `tips`, `tipsOff`, `perKgOf`, `breaks`, `breakDeload`, `breakStop`,
+  `breakAsked`. Las medias que leen el Coach
   y el MCP no cambian.
 - Una prueba exige que todo texto tenga traducción al español y todo tema, fuente con enlace. Los demás
   idiomas caen al inglés.
@@ -204,6 +225,7 @@ razonable, no un tratamiento.
 **Entrenador**
 - ¿Son razonables el rango de ganancia (0,1–0,5 %) y las frases de la lectura de 8 semanas?
 - ¿Bastan 3 ejercicios para hablar de «fuerza»?
+- ¿Conviene sugerir el descanso de dieta en la descarga desde 3 semanas de déficit, y sin descarga desde 8?
 
 **Nutricionista deportivo**
 - ¿Es correcto pedir solo 1,6 g/kg en déficit, cuando a personas magras se les aconseja desde 1,9?
@@ -221,7 +243,7 @@ Esfuerzo: S (una sesión corta), M (una sesión larga), L (varias).
 | 1 | ~~Copiar **un** alimento de otro día y guardar añadidos rápidos como favoritos~~ **Hecho** | Queja concreta en MacrosFirst y Lifesum; ahorra toques a diario | S |
 | 2 | ~~Modo sin cifras: solo comidas, proteína y tendencia~~ **Hecho** (apartado 4) | Para quien contar no le sienta bien | M |
 | 3 | ~~Mover el historial a IndexedDB~~ **Hecho** | El diario crece en torno a 1 MB al año y el navegador limita a unos 5 MB | L |
-| 4 | Planificador de descargas y descansos de dieta | Ya existe el mesociclo; une comida y entrenamiento | M |
+| 4 | ~~Planificador de descargas y descansos de dieta~~ **Hecho** (apartado 4) | Ya existe el mesociclo; une comida y entrenamiento | M |
 | 5 | Importar el CSV de MyFitnessPal | Facilita cambiarse de app | M |
 | 6 | Health Connect: pasos y peso automáticos | Hoy se escriben a mano | M |
 | 7 | % de grasa opcional y aviso de energía disponible baja (REDs) | Mejora proteína y seguridad; exige un dato que casi nadie mide bien | M |
@@ -291,6 +313,7 @@ malos, ni un cronómetro de ayuno, que a igualdad de calorías no aporta ventaja
 - O'Driscoll et al. (2020). [How well do activity monitors estimate energy expenditure?](https://doi.org/10.1136/bjsports-2018-099643). *Br J Sports Med*, metaanálisis.
 - Parr et al. (2014). [Alcohol ingestion impairs post-exercise muscle protein synthesis](https://doi.org/10.1371/journal.pone.0088384). *PLoS One*, ensayo.
 - Peos et al. (2021). [Continuous versus intermittent dieting in resistance-trained adults: the ICECAP trial](https://doi.org/10.1249/MSS.0000000000002636). *Med Sci Sports Exerc*, ensayo.
+- Poon et al. (2025). [Effects of intermittent dieting with break periods on body composition and metabolic adaptation](https://doi.org/10.1093/nutrit/nuad168). *Nutr Rev*, metaanálisis.
 - Racette et al. (2008). [Influence of weekend lifestyle patterns on body weight](https://doi.org/10.1038/oby.2008.320). *Obesity*, ensayo.
 - Refalo, Trexler, Helms (2025). [Dietary protein and fat-free mass in energy restricted, resistance-trained individuals](https://doi.org/10.1519/SSC.0000000000000888). *Strength Cond J*, metaanálisis.
 - Reynolds et al. (2019). [Carbohydrate quality and human health](https://doi.org/10.1016/S0140-6736(18)31809-9). *Lancet*, metaanálisis.

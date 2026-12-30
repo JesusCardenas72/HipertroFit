@@ -17,6 +17,8 @@ import { productOnline, searchOnline } from './lib/off.js'
 import { findByCode, isStoreCode, sameCode, validCode } from './lib/barcode.js'
 import { canScanWeb, scanNative, scanWeb } from './lib/scanner.js'
 import { canReadLabel, photographLabel } from './lib/label-camera.js'
+import { BREAK_KEYS } from './lib/diet-break.js'
+import { breakSays, openBreaks } from './components/DietBreak.jsx'
 import { changeGroup, mealRows, removeGroup, replaceEntry } from './lib/food-parts.js'
 import { dishWeight, itemOf, itemsOf, logMeal, recipeFood, recipeFoods, removeRecipe, savedMeals, saveRecipe } from './lib/recipes.js'
 import { SPLITS, dayTargets, waterGoal } from './lib/food-day.js'
@@ -832,10 +834,13 @@ const WHY = {
   days: 'It will be adjusted with your own data: {0} complete days so far, it takes {1} with few gaps.',
   weight: 'It will be adjusted with your own data once you weigh in at least once a week.',
   odd: 'Your diary and your weight do not match: some food is probably not being logged.',
+  break: 'It is not adjusted with your own data during a diet break nor the week after: water moves the scale.',
 }
 // What a day of that type gets in the user's week, or null if the week has none.
 function weekExample(S, type) {
   const today = todayISO()
+  // An ordinary week: a diet break running now would mix its days in.
+  S = { ...S, nutrition: { ...S.nutrition, breaks: null, breakDeload: null } }
   for (let i = 0; i < 7; i++) {
     const T = dayTargets(S, shiftDay(mondayOf(today), i), today)
     if (T?.type === type) return T
@@ -873,6 +878,10 @@ function GoalSheet({ close }) {
     const was = S.nutrition || {}
     if (['burn', 'effort', 'activity', 'sex', 'birthYear', 'heightCm'].some(k => was[k] !== out[k])) delete out.learned
     if (S.nutrition && (was.goal || 'keep') !== out.goal) out.since = todayISO()
+    // The breaks have their own sheet, opened over this one, and save on their own.
+    for (const k of BREAK_KEYS) if (was[k] != null) out[k] = was[k]; else delete out[k]
+    // Those still to come were for the diet that is being left.
+    if (out.goal !== 'lose' && out.breaks) out.breaks = out.breaks.filter(b => b.from <= todayISO())
     update(s => { s.nutrition = out })
     close()
   }
@@ -905,6 +914,8 @@ function GoalSheet({ close }) {
     <h4 className="sec">{t('Goal')} <Why topic={n.goal === 'lose' ? 'loss' : n.goal === 'gain' ? 'gain' : 'phase'} /></h4>
     <Segmented value={n.goal} onChange={goal => set({ goal, rate: null, proteinPerKg: null })} options={[
       { value: 'lose', label: t('Lose fat') }, { value: 'keep', label: t('Maintain') }, { value: 'gain', label: t('Gain muscle') }]} />
+    {n.goal === 'lose' && S.nutrition?.goal === 'lose' && <div className="sect-b" style={{ marginTop: 10 }}><div className="lrow tap" {...tappable(openBreaks)}>
+      <span className="lrow-m"><span className="lrow-t">{t('Diet breaks')}</span><span className="lrow-s">{breakSays(S)}</span></span><Icon name="chevronRight" className="lrow-c" /></div></div>}
     {hush ? <div className="small muted" style={{ margin: '8px 2px' }}>{t('The app keeps working out your targets inside. Here you only pick the direction.')}</div> : <>
     {n.goal !== 'keep' && <div className="food-sl"><div className="row between small"><span>{t('Pace')}</span>
       <b>{t('{0} % of body weight a week', fmt2(n.rate || def.rate))}</b></div>

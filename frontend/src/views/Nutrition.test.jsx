@@ -538,3 +538,60 @@ it('a quick add is starred by its name, found again, and dropped without logging
   expect(S().foodPrefs).toEqual({})
   expect(today1()).toHaveLength(2)
 })
+
+/* ---------- diet breaks ---------- */
+const dieting = (n = {}, more = {}) => act(async () => useStore.setState({ S: { ...S(),
+  nutrition: { sex: 'male', birthYear: 1990, heightCm: 178, activity: 'low', goal: 'lose', tipsOff: true, askedAt: todayISO(), ...n },
+  foodLog: Array.from({ length: 60 }, (_, i) => ({ id: 'f' + i, d: past(60 - i), t: 1, m: 'lunch', src: 'q', n: 'Meal', k: 1900, p: 170, c: 180, f: 60 })), ...more } }))
+const kcalLeft = () => Number(document.querySelector('.food-ringw b').textContent.replace(/\D/g, ''))
+
+it('a diet break is suggested, planned, seen on its days and ended', async () => {
+  await dieting()
+  const deficit = kcalLeft()
+  expect(box.querySelector('[data-testid=diet-break-hint]').textContent).toMatch(/8 weeks in a deficit/)
+  await click(byText(/^Plan it$/))
+  expect(document.querySelector('[data-testid=break-sheet]').textContent).toMatch(/about [\d.,]+ kcal a day instead of/)
+  await click(byText(/^2 weeks$/))
+  await click(byText(/^Plan the break$/))
+  expect(S().nutrition.breaks).toEqual([{ from: todayISO(), to: shiftDay(todayISO(), 13) }])
+  expect(kcalLeft()).toBeGreaterThan(deficit + 300)
+  expect(box.querySelector('[data-testid=diet-break]').textContent).toMatch(/Until/)
+  expect(box.querySelector('[data-testid=diet-break-hint]')).toBe(null)
+  await click(byText(/^End it today$/))
+  expect(S().nutrition.breaks).toEqual([])
+  expect(kcalLeft()).toBe(deficit)
+})
+
+it('put off, the suggestion goes; accepted on a deload, it comes with every one', async () => {
+  await dieting({}, { meso: { deloads: [0] } })
+  await click(byText(/^Yes, with my deloads$/))
+  expect(S().nutrition.breakDeload).toBe(todayISO())
+  expect(box.querySelector('[data-testid=diet-break]')).not.toBe(null)
+  await dieting()
+  await click(byText(/^Not now$/))
+  expect(S().nutrition.breakAsked).toBe(todayISO())
+  expect(box.querySelector('[data-testid=diet-break-hint]')).toBe(null)
+})
+
+it('the targets sheet does not write over a break planned from it, and another goal drops those to come', async () => {
+  await dieting()
+  await click(byText(/^Nutrition targets$/))
+  await click(byText(/^Diet breaks/))
+  await click(byText(/^With every deload$/))
+  await click(byText(/^Plan the break$/))
+  await click(byText(/^Done$/))
+  await act(async () => { await new Promise(r => setTimeout(r, 400)) })
+  await click(byText(/^Save$/))
+  expect(S().nutrition).toMatchObject({ breakDeload: todayISO(), breaks: [{ from: todayISO() }] })
+  await dieting({ breaks: [{ from: shiftDay(todayISO(), 9), to: shiftDay(todayISO(), 15) }] })
+  await click(byText(/^Nutrition targets$/))
+  await click(byText(/^Maintain$/))
+  await click(byText(/^Save$/))
+  expect(S().nutrition.breaks).toEqual([])
+})
+
+it('without figures a break shows none', async () => {
+  await dieting({ quiet: true, breaks: [{ from: todayISO(), to: shiftDay(todayISO(), 6) }] })
+  await click(byText(/^Manage$/))
+  expect(box.textContent + document.querySelector('[data-testid=break-sheet]').textContent).not.toMatch(/kcal|\d ?g\b/)
+})

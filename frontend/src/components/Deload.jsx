@@ -7,6 +7,7 @@ import { deloadActiveSession, undeloadActiveSession } from '../lib/session-start
 import { notifyNow } from '../lib/mobile.js'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
+import { BreakWithDeload } from './DietBreak.jsx'
 
 // Everything the app shows about a deload, in one place, so a deload reads the same on every
 // screen: one colour (--deload, never an accent the user can pick), one icon and the word
@@ -44,6 +45,7 @@ export function DeloadStatus({ manage = true, style }) {
     <div className="small">
       {t('Microcycle #{0}: same sessions with less weight, reps and sets. They do not count toward progression.', meso.number)}
     </div>
+    <BreakWithDeload S={S} />
     {manage && <div className="deload-actions">
       <button type="button" className="deload-link" onClick={deloadControlSheet}>{t('Manage deload')}</button>
       <button type="button" className="deload-exit" onClick={exitDeloadFlow}><Icon name="xmark" />{t('Exit deload')}</button>

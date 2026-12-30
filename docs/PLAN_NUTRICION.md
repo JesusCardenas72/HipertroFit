@@ -256,6 +256,10 @@ rápidos favoritos (`foodPrefs['q:nombre']`, con sus totales).
 copias, el diario sigue entero. nginx acepta 5 MB en `/api/` (antes, 1 MB).
 *Hecho cuando:* cuatro años de diario se guardan, se editan y se recuperan al reabrir.
 
+**Fase 4f - Descansos de dieta.** Días a mantenimiento dentro de un déficit, con cada descarga o en fechas
+elegidas (`lib/diet-break.js`).
+*Hecho cuando:* el objetivo del día sigue al microciclo de descarga y la báscula de esos días no cambia el gasto.
+
 **Fase 5 - Opcional.** Texto, voz o foto con IA; lectura de etiquetas; Health Connect; ayuno; menús y
 lista de la compra; importar el CSV de MyFitnessPal.
 

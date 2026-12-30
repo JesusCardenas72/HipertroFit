@@ -17,6 +17,7 @@ import { weightTrend } from './expenditure.js'
 import { measuresOf } from './measures.js'
 import { isDeloadWorkout } from './mesocycle.js'
 import { bestSetOf } from './onerm.js'
+import { breaksOf, unsettled } from './diet-break.js'
 import { todayISO } from './format.js'
 
 export const METRICS = ['pace', 'balance', 'near', 'protein', 'meals', 'fat', 'carbs', 'fibre', 'satfat', 'salt', 'weekend', 'coverage', 'waist']
@@ -43,15 +44,16 @@ const median = l => { const s = [...l].sort((a, b) => a - b), h = s.length >> 1;
 const dayNo = iso => Math.round(Date.parse(iso + 'T12:00:00Z') / 86400000)
 const yearOf = iso => Number(iso.slice(0, 4))
 
-/** The weigh-ins from `from` on, in kg, as the points weightTrend takes. */
-function weighIns(S, from, today) {
+/** The weigh-ins from `from` on, in kg, as the points weightTrend takes; those of a diet break, with
+ *  its water, left out. */
+function weighIns(S, from, today, breaks = []) {
   const lb = S.unit === 'lb' ? 0.45359237 : 1
-  return (S.bodyweight || []).filter(b => b.w > 0 && b.d >= from && b.d <= today)
+  return (S.bodyweight || []).filter(b => b.w > 0 && b.d >= from && b.d <= today && !unsettled(breaks, b.d))
     .map(b => ({ x: dayNo(b.d), y: b.w * lb })).sort((a, b) => a.x - b.x)
 }
 /** The weight trend in % of body weight a week with its margin, { v, m }, or null with too little to go on. */
-function paceOf(S, from, today, span) {
-  const pts = weighIns(S, from, today)
+function paceOf(S, from, today, span, breaks = []) {
+  const pts = weighIns(S, from, today, breaks)
   if (pts.length < 4 || pts[pts.length - 1].x - pts[0].x < span) return null
   const tr = weightTrend(pts), kg = median(pts.map(p => p.y))
   return tr && { v: tr.slope * 700 / kg, m: Z * tr.se * 700 / kg }
@@ -107,10 +109,16 @@ const COMPUTE = {
   pace(cx) {
     // The first week of a new goal is mostly water.
     const since = cx.S.nutrition?.since ? shiftDay(cx.S.nutrition.since, 7) : ''
-    const p = paceOf(cx.S, since > cx.from ? since : cx.from, cx.today, 14)
+    const breaks = breaksOf(cx.S, cx.today)
+    // A diet break moves water: not read from one end of it.
+    if (unsettled(breaks, cx.today)) return none('pace', 'break')
+    const from = since > cx.from ? since : cx.from
+    const p = paceOf(cx.S, from, cx.today, 14, breaks)
     if (!p) return none('pace', 'weight')
-    const [lo, hi] = PACE[cx.goal]
-    return { id: 'pace', v: r2(p.v), margin: r2(p.m), lo, hi, state: judge(p.v, lo, hi, p.m) }
+    const [lo, hi] = PACE[cx.goal], state = judge(p.v, lo, hi, p.m)
+    // With a break in between, going slower is what was planned.
+    const rested = state === 'high' && cx.goal === 'lose' && breaks.some(b => b.to >= from && b.from <= cx.today)
+    return { id: 'pace', v: r2(p.v), margin: r2(p.m), lo, hi, state: rested ? 'info' : state }
   },
   balance(cx) {
     const spent = currentTdee(cx.S, cx.year, null, cx.today)
@@ -193,7 +201,7 @@ const NO_DIARY = ['pace', 'coverage', 'waist']
 /**
  * The measures `ids`: [{ id, v, state, lo?, hi?, … }]. state: 'in' the reference range, 'low' or
  * 'high' out of it, 'info' a figure with no reference, 'none' nothing to say, with `why`: 'days',
- * 'weight', 'profile', 'waist' (what is missing) or 'label' (too few foods state it). `goal` is the
+ * 'weight', 'profile', 'waist' (what is missing), 'break' (on a diet break, or just after) or 'label' (too few foods state it). `goal` is the
  * one the targets are worked out for.
  */
 export function metricsOf(S, today = todayISO(), ids = chosenMetrics(S)) {

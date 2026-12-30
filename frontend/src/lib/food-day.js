@@ -8,7 +8,8 @@ import { mondayOf } from './program.js'
 import { mesoState } from './mesocycle.js'
 import { todayISO } from './format.js'
 import { tracked } from './activity.js'
-import { FLOOR, sexOf, targets } from './nutrition-math.js'
+import { FLOOR, GOAL_DEFAULTS, sexOf, targets } from './nutrition-math.js'
+import { atMaintenance, breakOn } from './diet-break.js'
 
 /** Training minus rest day, as a share of the daily energy. */
 export const SPLITS = [0, 0.1, 0.2]
@@ -22,10 +23,19 @@ export function weekTypes(S, iso, today = todayISO()) {
   return sequenceDays(S, 7, mondayOf(iso), today).map(x => ({ iso: x.iso, train: trains(S, x) || (x.iso === today && !!S.active) }))
 }
 
+/** What a day of a diet break asks for: maintenance, the protein of the deficit, and the rest in
+ *  carbohydrate. null when there is no deficit, or no expenditure to go back to. */
+export function breakTargets(S, iso, today = todayISO()) {
+  const year = Number(today.slice(0, 4)), T = targets(S, year, iso, today)
+  if (T?.goal !== 'lose' || !T.tdee) return null
+  const B = targets(atMaintenance(S, GOAL_DEFAULTS.lose.protein), year, iso, today)
+  return B.k > T.k ? { ...B, goal: T.goal } : T
+}
+
 /** The targets of day `iso`, as targets() gives them, plus `type`: 'train', 'rest' or null (every
  *  day alike). */
 export function dayTargets(S, iso, today = todayISO()) {
-  const T = targets(S, Number(today.slice(0, 4)), iso, today)
+  const T = (breakOn(S, iso, today) && breakTargets(S, iso, today)) || targets(S, Number(today.slice(0, 4)), iso, today)
   const share = S.nutrition?.split
   // A tracked day already has its own figure: moving carbs on top would count the training twice.
   if (!T || tracked(S) || !(share > 0) || !(T.c > 0)) return T && { ...T, type: null }

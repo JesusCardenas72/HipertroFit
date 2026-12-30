@@ -15,6 +15,7 @@ import { mealRows } from '../lib/food-parts.js'
 import { DishRow, GroupRow } from '../components/FoodParts.jsx'
 import { Why, openEvidence, openGuide } from '../components/Evidence.jsx'
 import { MetricsLine, wordsOf } from '../components/NutritionMetrics.jsx'
+import { BreakBand, BreakHint, useBreakHint } from '../components/DietBreak.jsx'
 import { closeTip, tipOf } from '../lib/nutrition-tips.js'
 import { TOPICS } from '../lib/evidence.js'
 import { mealHasProtein, proteinState, quiet } from '../lib/food-quiet.js'
@@ -104,7 +105,7 @@ function Adjust({ S, p }) {
 // One tip at most, from what the data says today; closed, it rests for weeks (lib/nutrition-tips.js).
 function Tip({ S }) {
   const update = useStore(s => s.update)
-  const tip = useMemo(() => tipOf(S), [S.foodLog, S.bodyweight, S.nutrition, S.meso, S.program, S.steps])
+  const tip = useMemo(() => tipOf(S), [S.foodLog, S.bodyweight, S.nutrition, S.steps])
   if (!tip) return null
   // Without figures, a summary that has some is left for whoever opens it.
   const short = t(TOPICS[tip.topic].short), hush = quiet(S)
@@ -240,6 +241,7 @@ export default function Nutrition() {
   const last = list.length ? null : lastDayWith(S, d)
   const hush = quiet(S)
   const p = useMemo(() => (quiet(S) ? null : proposal(S)), [S.foodLog, S.bodyweight, S.nutrition, S.meso, S.workouts, S.steps])
+  const rest = useBreakHint(S)
   const copyAll = () => {
     let n = 0
     update(s => { n = copyDay(s, last, d) })
@@ -263,8 +265,9 @@ export default function Nutrition() {
     </div>
     <MealBar meals={meals} hush={hush} />
     {hush ? <QuietSummary S={S} T={T} sum={sum} today={d === today} /> : <Summary T={T} list={list} sum={sum} />}
-    {/* One thing at a time: with a change to decide on, the tip waits. */}
-    {d === today && (p ? <Adjust S={S} p={p} /> : <Tip S={S} />)}
+    <BreakBand S={S} d={d} />
+    {/* One thing at a time: with something to decide on, the tip waits. */}
+    {d === today && (p ? <Adjust S={S} p={p} /> : rest ? <BreakHint h={rest} /> : <Tip S={S} />)}
     <Movement S={S} d={d} />
     <div className="food-add">
       <ActionBtn cls="add" icon="plus" label={t('Add food')} onClick={() => openFoodPicker({ d, meal: mealNow(S) })} />

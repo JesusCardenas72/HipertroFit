@@ -7,7 +7,6 @@
 import { shiftDay } from './food-log.js'
 import { targets } from './nutrition-math.js'
 import { metricsOf } from './nutrition-metrics.js'
-import { mesoState } from './mesocycle.js'
 import { todayISO } from './format.js'
 
 const REST = 56          // days before a habit is mentioned again
@@ -25,7 +24,6 @@ export function tipOf(S, today = todayISO()) {
   const days = new Set((S.foodLog || []).map(e => e.d)).size
   if (days > 0 && days <= FEW && once('logging')) return { id: 'logging', topic: 'logging', lead: 'Your first days of diary' }
   if (n.since && shiftDay(n.since, 7) > today && rested('goal')) return { id: 'goal', topic: 'weighing', lead: 'New goal: the first week is mostly water' }
-  if (goal === 'lose' && mesoState(S).deload && rested('deload')) return { id: 'deload', topic: 'breaks', lead: 'Deload week' }
 
   const by = Object.fromEntries(metricsOf(S, today, ['pace', 'protein', 'meals', 'fibre', 'weekend']).map(m => [m.id, m.state]))
   if (goal === 'lose' && by.pace === 'low' && rested('fastLoss')) return { id: 'fastLoss', topic: 'loss', lead: 'You are losing weight quickly' }
