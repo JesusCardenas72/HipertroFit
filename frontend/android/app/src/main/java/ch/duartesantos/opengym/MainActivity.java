@@ -46,6 +46,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GoogleDrivePlugin.class);
         // BarcodeScanner reads product barcodes for the food diary with Play services' own screen.
         registerPlugin(BarcodeScannerPlugin.class);
+        // NutritionLabel photographs a nutrition table and hands back its words.
+        registerPlugin(NutritionLabelPlugin.class);
 
         // Phone upright, tablet free to turn (landscape or portrait, honouring the system
         // auto-rotate switch). Decided here rather than with a static screenOrientation in the

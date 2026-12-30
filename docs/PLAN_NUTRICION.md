@@ -171,6 +171,7 @@ water:     { 'YYYY-MM-DD': ml }
 | `lib/food-parts.js`, `components/FoodParts.jsx` | Receta o comida guardada ya registrada: se despliega y se edita solo en ese día |
 | `lib/off.js` | OFF v3: límite de peticiones, unidades, validación |
 | `lib/barcode.js`, `lib/scanner.js` | Validar EAN/UPC y saber qué alimento es; leer con la cámara |
+| `lib/label-camera.js`, `lib/nutrition-label.js` | Fotografiar la tabla nutricional y sacar de ella los valores por 100 g |
 | `views/Nutrition.jsx`, `sheets-food.jsx` | Pantalla del día; buscar, cantidad, alimento propio, receta |
 | `scripts/build-food-pack.mjs` | Genera los catálogos desde OFF y USDA |
 
@@ -184,6 +185,12 @@ Todos los `lib/` llevan su test. El módulo se activa o desactiva con `lib/modul
 - **Web en Chrome/Android:** `BarcodeDetector` del navegador, si está disponible.
 - **Qué alimento es:** primero los tuyos (corregir un producto crea uno propio con su código, que
   prevalece), luego el catálogo y por último OFF. Si no está, se crea con la etiqueta.
+- **Etiqueta con la cámara (Android):** si el producto no está, se fotografía su tabla nutricional
+  (`NutritionLabelPlugin.java`). La foto la hace la app de cámara del teléfono, el texto lo lee Google
+  Play services en el propio móvil (sin conexión y sin permiso de cámara) y la foto se borra. Los
+  valores rellenan el formulario de alimento propio; se guardan solo cuando el usuario los da por
+  buenos. La app avisa de lo que no ha podido leer, de cifras que no cuadran y de etiquetas que solo
+  dan la ración. En la web y en iPhone se teclean.
 - **Códigos de tienda** (EAN-13 que empieza por 2, lo pesado en mostrador): llevan el peso o el
   precio, así que cada paquete tiene otro. La app lo avisa.
 - **iPhone:** Safari no lo ofrece; se teclea el código. Se puede añadir después `zxing-wasm`.

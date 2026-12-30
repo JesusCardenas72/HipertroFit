@@ -21,11 +21,12 @@
             </intent-filter>
         </activity>
 
-        <!-- Play services fetches the barcode scanner screen (BarcodeScannerPlugin.java) when the
-             app is installed, rather than on the first scan. -->
+        <!-- Play services fetches the barcode scanner screen (BarcodeScannerPlugin.java) and the
+             text reader for nutrition labels (NutritionLabelPlugin.java) when the app is installed,
+             rather than on first use. -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="barcode_ui" />
+            android:value="barcode_ui,ocr" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

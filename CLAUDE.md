@@ -112,6 +112,10 @@ Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exerci
 - Barcodes: `lib/scanner.js` reads them (Android: `BarcodeScannerPlugin.java` over Play services;
   browsers with `BarcodeDetector`; elsewhere the number is typed), `lib/barcode.js` decides which
   food it is — own foods, then the catalogue, then Open Food Facts.
+- A product nobody has: `lib/label-camera.js` photographs its nutrition table (Android only:
+  `NutritionLabelPlugin.java`, the phone's camera app + Play services' text reader, on the device) and
+  `lib/nutrition-label.js` turns the words and their positions into values per 100 g. They only fill in
+  `OwnFoodSheet`; the user checks and saves.
 - `lib/recipes.js` (`S.recipes`): recipes (one dish) and saved meals (`kind: 'meal'`, logged food by
   food). `lib/food-day.js`: training/rest day targets — only carbs move, the Mon–Sun week keeps its
   mean — and `S.water`. `lib/expenditure.js` learns the real expenditure from diary + weigh-ins and

@@ -7,6 +7,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.reject(new Error('offline'))), setRemoteAuth: vi.fn() }))
 
+// No camera, as in a browser, unless a test puts one.
+const camera = vi.hoisted(() => ({ can: false, photo: null }))
+vi.mock('../lib/label-camera.js', () => ({ canReadLabel: async () => camera.can, photographLabel: async () => camera.photo }))
+
 import Nutrition from './Nutrition.jsx'
 import TabBar from '../components/TabBar.jsx'
 import Modals from '../components/Modals.jsx'
@@ -92,6 +96,34 @@ it('switched off, the bar goes back to the exercise library', async () => {
   await act(async () => useStore.getState().update(s => { s.modules = { nutrition: false } }))
   expect(tabs()).toMatch(/Exercises/)
   expect(tabs()).not.toMatch(/Nutrition/)
+})
+
+it('an unknown barcode is filled in from a photo of its label, to be checked and saved', async () => {
+  camera.can = true
+  camera.photo = { label: { values: { k: 468, p: 6.9, c: 68, f: 18, su: 25, sf: 8.2 }, per: '100', serv: 30, doubt: false } }
+  const f = l => document.querySelector(`.sheet input[aria-label="${l}"]`)
+  try {
+    await click(byText(/^Scan a barcode$/))
+    type(document.querySelector('.scan-in input'), '4006381333931')
+    await act(async () => {
+      document.querySelector('.scan-in').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+      await new Promise(r => setTimeout(r, 30))
+    })
+    await click(byText(/^Photograph the label$/))
+    await act(async () => { await new Promise(r => setTimeout(r, 10)) })
+    expect([f('Calories').value, f('Saturates').value, f('Sugars').value, f('One serving (optional)').value]).toEqual(['468', '8.2', '25', '30'])
+    expect(document.querySelector('.food-shot').textContent).toMatch(/check it against the label.*Not read: Salt\./)
+    expect(S().myFoods || []).toEqual([])   // nothing is saved until the user says so
+
+    // A photo that fails leaves what was there.
+    camera.photo = { problem: 'unread' }
+    await click(byText(/^Take another photo$/))
+    expect(f('Calories').value).toBe('468')
+    type(f('Salt'), '0.7')
+    type(document.querySelector('.sheet input[placeholder="Name"]'), 'Galletas')
+    await click(buttons().filter(b => b.textContent === 'Save').pop())
+    expect(S().myFoods[0]).toMatchObject({ n: 'Galletas', ean: '4006381333931', k: 468, p: 6.9, c: 68, f: 18, su: 25, sf: 8.2, sa: 0.7, por: { serv: 30 } })
+  } finally { camera.can = false }
 })
 
 it('an unknown barcode is created from the label and recognised the next time, offline', async () => {

@@ -74,6 +74,8 @@ dependencies {
     implementation "com.google.android.gms:play-services-auth:21.3.0"
     // Product barcodes (BarcodeScannerPlugin): the scanner screen lives in Play services.
     implementation "com.google.android.gms:play-services-code-scanner:16.1.0"
+    // Nutrition tables (NutritionLabelPlugin): the text reader lives in Play services too.
+    implementation "com.google.android.gms:play-services-mlkit-text-recognition:19.0.1"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

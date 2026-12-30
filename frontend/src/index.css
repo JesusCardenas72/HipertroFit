@@ -2733,6 +2733,7 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .scan-in{display:flex;gap:8px}
 .scan-in .field{flex:1;min-width:0}
 .scan-in .btn{flex:none;width:auto}
+.food-shot{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
 .food-acts{display:flex;flex-direction:column;gap:8px}
 .food-sum{display:flex;align-items:center;gap:18px}
 .food-ringw{position:relative;flex:none;width:calc(112px * var(--fs));aspect-ratio:1}

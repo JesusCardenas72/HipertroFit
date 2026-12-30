@@ -15,6 +15,7 @@ import { loadGenerics, loadProducts, productByCode, searchGenerics, searchProduc
 import { productOnline, searchOnline } from './lib/off.js'
 import { findByCode, isStoreCode, sameCode, validCode } from './lib/barcode.js'
 import { canScanWeb, scanNative, scanWeb } from './lib/scanner.js'
+import { canReadLabel, photographLabel } from './lib/label-camera.js'
 import { changeGroup, mealRows, removeGroup, replaceEntry } from './lib/food-parts.js'
 import { dishWeight, itemOf, itemsOf, logMeal, recipeFood, recipeFoods, removeRecipe, savedMeals, saveRecipe } from './lib/recipes.js'
 import { SPLITS, dayTargets, waterGoal } from './lib/food-day.js'
@@ -269,13 +270,69 @@ function FigureSheet(props) {
 }
 
 /* ============================ the user's own foods ============================ */
+const PHOTO_PROBLEM = {
+  downloading: 'Google is still downloading the text reader to this phone. Try again in a minute, or type the values.',
+  unread: 'No nutrition table could be read in the photo. Try again closer, straight on and without glare.',
+  failed: 'The photo could not be read. Type the values instead.',
+}
+// What every European label carries; fibre is optional, so not finding it is no news.
+const ON_LABEL = [['k', 'Calories'], ['f', 'Fat'], ['sf', 'Saturates'], ['c', 'Carbs'], ['su', 'Sugars'], ['p', 'Protein'], ['sa', 'Salt']]
+
+/** Whether the camera can read a nutrition table here (the Android app). */
+function useLabelCamera() {
+  const [can, setCan] = useState(false)
+  useEffect(() => {
+    let on = true
+    canReadLabel().then(ok => on && setCan(ok))
+    return () => { on = false }
+  }, [])
+  return can
+}
+
+/** What came out of the photo, and what is left to do by hand. */
+function PhotoNote({ shot }) {
+  if (shot.busy) return <div className="muted small" role="status">{t('Reading the label…')}</div>
+  if (shot.problem) return <div className="muted small" role="status">{t(PHOTO_PROBLEM[shot.problem])}</div>
+  const { values, per, serv, doubt } = shot.label
+  const missing = ON_LABEL.filter(([k]) => values[k] == null).map(([, name]) => t(name))
+  return <div className="muted small" role="status">
+    <b>{t('Read from the photo: check it against the label before saving.')}</b>
+    {doubt && <div>{t('The numbers do not add up, so one of them is probably misread.')}</div>}
+    {missing.length > 0 && <div>{t('Not read: {0}.', missing.join(', '))}</div>}
+    {per === 'serving' && <div>{t('The label only gave a serving of {0} g; these are worked out for 100 g.', fmtNum(serv))}</div>}
+    {!per && <div>{t('It was not clear whether the values are per 100 g. Make sure they are.')}</div>}
+  </div>
+}
+
 // `seed` fills in a new one: a product whose values are wrong, or one only its name is known of.
-function OwnFoodSheet({ food, seed, note, onSaved, close }) {
+// `shoot` opens the camera straight away.
+function OwnFoodSheet({ food, seed, note, shoot, onSaved, close }) {
   const update = useStore(s => s.update)
   const hush = useQuiet()
   const [f, setF] = useState(() => ({ ...(food || seed) }))
   const set = (k, v) => setF(o => ({ ...o, [k]: v }))
   const [serv, setServ] = useState((food || seed)?.por?.serv ?? null)
+  const camera = useLabelCamera()
+  const [shot, setShot] = useState(null)   // { busy } | { problem } | { label }
+  const alive = useRef(true), shooting = useRef(false)
+  const photograph = async () => {
+    if (shooting.current) return
+    shooting.current = true
+    setShot({ busy: true })
+    const r = await photographLabel()
+    shooting.current = false
+    if (!alive.current) return
+    setShot(r)
+    if (!r?.label) return
+    // Only what was read: what is already there stays.
+    setF(o => ({ ...o, ...r.label.values }))
+    if (r.label.serv) setServ(r.label.serv)
+  }
+  useEffect(() => {
+    alive.current = true
+    if (shoot) photograph()
+    return () => { alive.current = false }
+  }, [])
   const save = () => {
     if (!f.n?.trim()) { toast(t('Give it a name')); return }
     const v = { k: f.k ?? Math.round(kcalOf(f)), p: f.p || 0, c: f.c || 0, f: f.f || 0 }
@@ -302,6 +359,10 @@ function OwnFoodSheet({ food, seed, note, onSaved, close }) {
     <div style={{ height: 8 }} />
     <TextField value={f.b || ''} maxLength={40} placeholder={t('Brand (optional)')} onChange={e => set('b', e.target.value)} />
     <h4 className="sec">{t('Per 100 g or ml, as on the label')}</h4>
+    {(camera || shoot) && <div className="food-shot">
+      <Button variant="tinted" icon="camera" disabled={!!shot?.busy} onClick={photograph}>{shot?.label ? t('Take another photo') : t('Photograph the label')}</Button>
+      {shot && <PhotoNote shot={shot} />}
+    </div>}
     {hush && <div className="muted small" style={{ margin: '0 2px 8px' }}>{t('Copied once, for the app to work with. You will not see them in the diary.')}</div>}
     <div className="sect-b">
       {row('k', t('Calories'), 'kcal')}{row('f', t('Fat'))}{row('sf', t('Saturates'))}{row('c', t('Carbs'))}{row('su', t('Sugars'))}
@@ -659,6 +720,7 @@ function ScanSheet({ d, meal, onItem, first, problem: trouble, close }) {
   const [problem, setProblem] = useState(trouble || null)
   const [typed, setTyped] = useState('')
   const [state, setState] = useState(null)   // { code, busy } | { code, missing, name, b } | { code, error }
+  const labels = useLabelCamera()
   const video = useRef(null)
   const alive = useRef(true)
   const turn = useRef(0)
@@ -688,9 +750,10 @@ function ScanSheet({ d, meal, onItem, first, problem: trouble, close }) {
     look(code)
   }
   const again = () => { setState(null); setTyped(''); close(); openScanner({ d, meal, onItem }) }
-  const create = () => {
+  const create = shoot => {
     close()
     openOwnFood({
+      shoot,
       seed: { ean: state.code, n: state.name, b: state.b },
       note: isStoreCode(state.code) ? t('The shop prints this code with the weight or price of each packet, so the next one will not be recognised. Look for it by name.') : null,
       onSaved: f => openAmount({ food: f, d, meal, onItem })
@@ -710,7 +773,8 @@ function ScanSheet({ d, meal, onItem, first, problem: trouble, close }) {
             {!validCode(state.code) && ' ' + t('The number does not look right: check the digits.')}
           </div></div>
         <div className="food-acts">
-          <Button variant="primary" icon="plus" onClick={create}>{t('Create it from the label')}</Button>
+          {labels && <Button variant="primary" icon="camera" onClick={() => create(true)}>{t('Photograph the label')}</Button>}
+          <Button variant={labels ? 'tinted' : 'primary'} icon="plus" onClick={() => create(false)}>{labels ? t('Type the values') : t('Create it from the label')}</Button>
           {state.error && <Button icon="reset" onClick={() => look(state.code)}>{t('Try again')}</Button>}
           <Button variant="ghost" icon="barcode" onClick={again}>{t('Another code')}</Button>
         </div>
