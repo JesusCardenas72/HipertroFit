@@ -30,6 +30,7 @@ const type = (el, v) => act(() => {
 })
 const S = () => useStore.getState().S
 const goals = async part => { await click(byText(/^Nutrition targets$/)); if (part) await click(byText(part)) }
+const settings = async part => { await click(byText(/^Nutrition settings$/)); if (part) await click(byText(part)) }
 const saveTop = () => click(buttons().filter(b => b.textContent === 'Save').pop())
 const view = v => act(async () => useStore.getState().update(s => { s.nutrition = { ...(s.nutrition || {}), layout: v } }))
 
@@ -463,13 +464,18 @@ it('without figures: a meal is added by its size, and keeps its values until ano
   expect(today1()[0].k).toBeLessThan(e.k / 2)
 })
 
-it('without figures: switched on from the targets or the guide, and off again with everything as it was', async () => {
+it('without figures: switched on from the settings or the guide, and off again with everything as it was', async () => {
   await month({ metrics: ['salt'], rate: 0.5, goal: 'lose' })
   const before = S().nutrition
-  await goals()
+  await settings()
   await click(document.querySelector('.sheet [aria-label="Mode without figures"]'))
   expect(document.querySelector('.sheet').textContent).not.toMatch(FIGURES)
-  for (const part of [/^Goal/, /^About you/, /^Activity/, /^Meals/]) {
+  await click(byText(/^Meals/))
+  expect([...document.querySelectorAll('.sheet')].pop().textContent).not.toMatch(FIGURES)
+  await act(async () => useUI.setState({ sheets: [] }))
+  await goals()
+  expect(document.querySelector('.sheet').textContent).not.toMatch(FIGURES)
+  for (const part of [/^Goal/, /^About you/, /^Activity/]) {
     await click(byText(part))
     expect([...document.querySelectorAll('.sheet')].pop().textContent, String(part)).not.toMatch(FIGURES)
     await act(async () => useUI.setState(s => ({ sheets: s.sheets.slice(0, 1) })))
@@ -627,11 +633,10 @@ it('without figures a break shows none', async () => {
 })
 
 /* ---------- the three views ---------- */
-it('the view is picked in the targets, and nothing else changes', async () => {
+it('the view is picked in the settings, and nothing else changes', async () => {
   await month({ goal: 'lose' })
   const before = S().nutrition
-  await goals(/^Nutrition view/)
-  await click(byText(/^C · All on one screen/))
+  await settings(/^C · All on one screen/)
   expect(S().nutrition).toEqual({ ...before, layout: 'c' })
   // A part saved later keeps it.
   await click(byText(/^Water/))
@@ -660,8 +665,7 @@ it('four sections: the diary, the own foods, how it goes and the targets', async
   await tab('Trends')
   expect(box.querySelector('[data-testid=food-trends] [data-metric=protein]')).not.toBe(null)
   await tab('Targets')
-  await click(byText(/^Water/))
-  expect(document.querySelector('.sheet input[aria-label="Drink a day"]')).not.toBe(null)
+  expect(box.querySelector('[data-testid=goal-index]')).not.toBe(null)
 })
 
 it('one screen: a line per meal, one unfolded, and the rest behind its shortcuts', async () => {
@@ -679,11 +683,30 @@ it('one screen: a line per meal, one unfolded, and the rest behind its shortcuts
   expect(document.querySelector('.food-pick')).not.toBe(null)
   await act(async () => useUI.setState({ sheets: [] }))
   const tile = n => click([...box.querySelectorAll('.food-tile')].find(b => b.textContent.startsWith(n)))
-  for (const [n, id] of [['Your foods', 'food-shelf'], ['Trends', 'food-trends'], ['Targets', 'goal-index'], ['Guide', 'nutrition-guide']]) {
+  for (const [n, id] of [['Your foods', 'food-shelf'], ['Trends', 'food-trends'], ['Targets', 'goal-index']]) {
     await tile(n)
     expect(document.querySelector(`.sheet [data-testid=${id}]`), n).not.toBe(null)
     await act(async () => useUI.setState({ sheets: [] }))
   }
+})
+
+it('what the three views share looks the same in all of them', async () => {
+  await month({})
+  const seen = []
+  for (const v of ['a', 'b', 'c']) {
+    await view(v)
+    const head = [...box.querySelectorAll('.food-hdr button')].slice(-2)
+    expect(head.map(b => b.getAttribute('aria-label')), v).toEqual(['Nutrition guide', 'Nutrition settings'])
+    await click(head[0])
+    expect(document.querySelector('.sheet [data-testid=nutrition-guide]'), v).not.toBe(null)
+    await act(async () => useUI.setState({ sheets: [] }))
+    await click(head[1])
+    const rows = [...document.querySelectorAll('.sheet [data-testid=nutrition-settings] .lrow-t')].map(x => x.textContent)
+    await act(async () => useUI.setState({ sheets: [] }))
+    seen.push([box.querySelector('.food-hdr h1').textContent, box.querySelector('.food-day').innerHTML, ...rows])
+  }
+  expect(seen[1]).toEqual(seen[0])
+  expect(seen[2]).toEqual(seen[0])
 })
 
 it('without figures none of the three views shows any', async () => {

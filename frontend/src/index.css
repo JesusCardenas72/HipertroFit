@@ -2821,7 +2821,6 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .food-hdr{align-items:center;flex-wrap:nowrap;margin-bottom:14px}
 .food-hdr .iconbtn{flex:none}
 .food-hdr h1{line-height:1.2}
-.food-hdr .sub{margin-top:0;overflow:visible}
 .food-pickday{position:relative;display:inline-flex;min-width:0;max-width:100%}
 .food-pickday>button{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:4px 0;color:inherit;font:inherit;text-align:left}
 .food-pickday>button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2904,6 +2903,8 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .food-tile{display:flex;align-items:center;gap:10px;min-height:60px;padding:10px 12px;text-align:left}
 .food-tile>.icn{flex:none;font-size:calc(22px * var(--fs))}
 .food-tile .grow{flex:1;min-width:0}
+/* an odd one out takes the whole row */
+.food-tile:last-child:nth-child(odd){grid-column:1/-1}
 .food-tile b,.food-tile .small{display:block}
 .food-tile b{font-weight:600}
 /* always at hand above the tab bar */

@@ -17,8 +17,7 @@ import { loadStarterPlan, confirmSheet, importFromApp, importFromHevy, equipment
 import Icon from '../components/Icon.jsx'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.jsx'
 import { PlatesSettings } from '../components/Plates.jsx'
-import { QuietRow } from '../components/Evidence.jsx'
-import { LayoutRow } from '../sheets-goals.jsx'
+import { openNutritionSettings } from '../sheets-nutrition.jsx'
 import { restSound, exerciseEndSound, progressSound, playProgressSound, customSoundProblem, MAX_SOUND_BYTES, MAX_SOUND_SECONDS } from '../lib/custom-sound.js'
 import { playClips, stopClips } from '../lib/sound.js'
 import { REST_EX_PRESETS, restExLabel, settingChoice } from '../lib/rest-between.js'
@@ -323,10 +322,9 @@ export default function Settings() {
       <Row icon="fork" iconTint="var(--orange)" title={t('Nutrition')} subtitle={t('Food diary with calorie and macro targets. Takes the place of Exercises in the bar; that opens from Plan.')}>
         <Switch checked={isOn(S, 'nutrition')} onChange={v => update(s => { s.modules = { ...(s.modules || {}), nutrition: v } })} />
       </Row>
-      {/* The same diary with no calories in it (lib/food-quiet.js). */}
-      {isOn(S, 'nutrition') && <QuietRow icon="heart" iconTint="var(--orange)" />}
-      {/* Which of its three views it has (sheets-goals.jsx). */}
-      {isOn(S, 'nutrition') && <LayoutRow icon="list" iconTint="var(--orange)" />}
+      {/* The sheet its gear opens in any of its three views (sheets-nutrition.jsx). */}
+      {isOn(S, 'nutrition') && <Row icon="gear" iconTint="var(--orange)" title={t('Nutrition settings')} subtitle={t('View, targets, meals, water, mode without figures and guide')}
+        accessory="chevron" onClick={openNutritionSettings} />}
       {/* On the phone the Coach runs here, with no server: a model on this device (Ollama in
           Termux), on the home network, or a provider with your own key (views/CoachSetup.jsx). */}
       {MOBILE && isOn(S, 'coach') && <Row icon="wrench" iconTint="var(--green)" title={t('Set up the Coach on this phone')}

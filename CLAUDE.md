@@ -101,11 +101,15 @@ Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exerci
 (`setNutritionTab` in `lib/screen-nav.js`) and the library opens from Plan. Plan and phases:
 `docs/PLAN_NUTRICION.md`.
 
-- Three views of the same pieces, picked in Settings or in the targets (`S.nutrition.layout`, `layoutOf`
+- Three views of the same pieces, picked in the Nutrition settings (`S.nutrition.layout`, `layoutOf`
   in `lib/nutrition-goals.js`; `a` by default): `a` the day as a list, `b` four sections (diary, foods,
   trends, targets), `c` the day on one screen with shortcuts. `views/Nutrition.jsx` only arranges them: the
   day's pieces are in `components/FoodDay.jsx`, the user's own foods in `FoodShelf.jsx`, the averages in
   `FoodTrends.jsx`. A new piece goes in one of those files and has to be reachable from all three.
+- What the three share looks the same in all of them: `NutritionHead` (title, then guide and settings, always
+  last and in that order) and `DayRow`. The gear opens `sheets-nutrition.jsx`, the one place for the module's
+  settings (view, way to the targets, meals, water, mode without figures, guide and tips); the app's Settings
+  opens that same sheet. Never put a setting or the guide in just one view.
 - Targets (`sheets-goals.jsx`): an index and a short sheet per part. Each sheet sends only what it changed
   to `saveGoals` (`lib/nutrition-goals.js`), which decides what follows (forget the learned expenditure,
   date a new goal, drop breaks to come); never write `S.nutrition` whole from a sheet.

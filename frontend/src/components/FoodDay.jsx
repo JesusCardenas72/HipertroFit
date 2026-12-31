@@ -27,9 +27,8 @@ import { noteText, openGoalPart, openGoals } from '../sheets-goals.jsx'
 // The pieces of one day of the diary. views/Nutrition.jsx puts them together in its three views.
 
 /* ============================ which day ============================ */
-export const dayName = d => { const today = todayISO(); return d === today ? t('Today') : d === shiftDay(today, -1) ? t('Yesterday') : fmtDate(d) }
 const inWords = (d, o) => new Date(d + 'T12:00:00').toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', ...o })
-const longDate = (d, weekday = 'long') => { const s = inWords(d, { weekday }); return s[0].toUpperCase() + s.slice(1) }
+const longDate = d => { const s = inWords(d, { weekday: 'long' }); return s[0].toUpperCase() + s.slice(1) }
 
 /** The date in words; a tap opens the calendar. */
 function DayPick({ d, setD, children }) {
@@ -43,17 +42,15 @@ function DayPick({ d, setD, children }) {
 const Prev = ({ d, setD }) => <button className="iconbtn" aria-label={t('Previous day')} onClick={() => setD(shiftDay(d, -1))}><Icon name="chevronLeft" /></button>
 const Next = ({ d, setD }) => <button className="iconbtn" aria-label={t('Next day')} onClick={() => setD(shiftDay(d, 1))}><Icon name="chevronRight" /></button>
 
-/** The day as the screen's title. */
-export const DayHead = ({ d, setD, children }) => <div className="hdr food-hdr" data-owns-swipe>
-  <div className="hdr-title"><h1>{dayName(d)}</h1><div className="sub"><DayPick d={d} setD={setD}>{longDate(d, children ? 'short' : 'long')}</DayPick></div></div>
-  <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><Prev d={d} setD={setD} /><Next d={d} setD={setD} />{children}</div>
-</div>
-/** The day as a row under another title. */
-export const DayRow = ({ d, setD }) => <div className="food-day" data-owns-swipe>
-  <Prev d={d} setD={setD} />
-  <DayPick d={d} setD={setD}><b>{d >= shiftDay(todayISO(), -1) && d <= todayISO() ? `${dayName(d)}, ${inWords(d)}` : longDate(d)}</b></DayPick>
-  <Next d={d} setD={setD} />
-</div>
+/** Which day it is, under the title: the same row in the three views. */
+export function DayRow({ d, setD }) {
+  const today = todayISO(), near = d === today ? 'Today' : d === shiftDay(today, -1) && 'Yesterday'
+  return <div className="food-day" data-owns-swipe>
+    <Prev d={d} setD={setD} />
+    <DayPick d={d} setD={setD}><b>{near ? `${t(near)}, ${inWords(d)}` : longDate(d)}</b></DayPick>
+    <Next d={d} setD={setD} />
+  </div>
+}
 
 /* ============================ how the day stands ============================ */
 const R = 46, LEN = 2 * Math.PI * R, GAP = 3

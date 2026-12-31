@@ -164,7 +164,7 @@ export const TOPICS = {
     body: [
       'About a fifth comes from food, so what is left to drink is some 2 and 1.6 l. Heat and training raise it.',
     ],
-    app: 'Only what you drink is counted. You can change the figure or hide it in the targets.' },
+    app: 'Only what you drink is counted. You can change the figure or hide it in the Nutrition settings.' },
   weighing: { level: 'moderate', refs: ['turicchi20', 'zheng15'],
     title: 'Reading the scale',
     short: 'Look at the trend of several weeks, not at today’s figure.',
@@ -239,7 +239,7 @@ export const TOPICS = {
     body: [
       'To gain muscle it also works, with a nuance: in 17 trained people who ate within 8 hours for 8 weeks, lean mass grew alike, with less fat gained, but the squat improved 4 kg less and they reported less energy.',
     ],
-    app: 'Delete or rename the meals in the targets to fit your timetable.' },
+    app: 'Delete or rename the meals in the Nutrition settings to fit your timetable.' },
   creatine: { level: 'strong', refs: ['kreider17', 'burke23', 'iraki19'],
     title: 'Creatine and supplements',
     short: 'Creatine is the best supported supplement, and even so its effect is small.',

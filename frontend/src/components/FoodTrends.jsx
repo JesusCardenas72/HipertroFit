@@ -1,7 +1,6 @@
 import { Row, Section } from './ui.jsx'
 import NutritionMetrics from './NutritionMetrics.jsx'
 import NutritionTrend from './NutritionTrend.jsx'
-import { openGuide } from './Evidence.jsx'
 import { useNotice } from './FoodDay.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -17,7 +16,6 @@ export default function FoodTrends() {
       : <p className="muted small">{t('With a few days of diary, your averages and measures show up here.')}</p>}
     <Section>
       <Row icon="scale" title={t('Weight and body measurements')} subtitle={t('In Progress')} accessory="chevron" onClick={() => { useUI.getState().closeAll(); nav('/stats') }} />
-      <Row icon="lightbulb" title={t('Nutrition guide')} subtitle={t('What the research says, in plain words')} accessory="chevron" onClick={openGuide} />
     </Section>
   </div>
 }

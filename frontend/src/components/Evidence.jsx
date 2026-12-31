@@ -18,6 +18,16 @@ export function QuietRow(props) {
     <Switch checked={on} aria-label={t('Mode without figures')} onChange={v => update(s => setQuiet(s, v))} /></Row>
 }
 
+/** The switch of the diary's tips (lib/nutrition-tips.js). */
+export function TipsRow(props) {
+  const off = useStore(s => !!s.S.nutrition?.tipsOff), update = useStore(s => s.update)
+  return <Row title={t('Tips in the diary')} subtitle={t('One at a time. Once closed, it does not come back for at least 8 weeks.')} {...props}>
+    <Switch checked={!off} aria-label={t('Tips in the diary')} onChange={v => update(s => {
+      const { tipsOff: _, ...n } = s.nutrition || {}
+      s.nutrition = v ? n : { ...n, tipsOff: true }
+    })} /></Row>
+}
+
 function TopicSheet({ id }) {
   const x = TOPICS[id], [level, means] = LEVELS[x.level]
   return <div className="ev" data-testid="evidence">
@@ -43,22 +53,13 @@ export const Why = ({ topic }) => <button type="button" className="helpbtn ev-wh
   onClick={e => { e.stopPropagation(); openEvidence(topic) }}><Icon name="info" /></button>
 
 function GuideSheet() {
-  const off = useStore(s => !!s.S.nutrition?.tipsOff)
-  const update = useStore(s => s.update)
   return <div data-testid="nutrition-guide">
     <h3>{t('Nutrition guide')}</h3>
     <p className="muted" style={{ margin: '0 0 14px' }}>{t('What the research says, in plain words, and how the app uses it.')}</p>
     {GUIDE.map(([name, ids]) => <Section key={name} title={t(name)}>
       {ids.map(id => <Row key={id} title={t(TOPICS[id].title)} subtitle={t(TOPICS[id].short)} accessory="chevron" onClick={() => openEvidence(id)} />)}
     </Section>)}
-    <Section>
-      <Row title={t('Tips in the diary')} subtitle={t('One at a time. Once closed, it does not come back for at least 8 weeks.')}>
-        <Switch checked={!off} aria-label={t('Tips in the diary')} onChange={v => update(s => {
-          const { tipsOff: _, ...n } = s.nutrition || {}
-          s.nutrition = v ? n : { ...n, tipsOff: true }
-        })} />
-      </Row>
-    </Section>
+    <Section><TipsRow /></Section>
     <p className="small dim">{t('General information for healthy adults, not medical advice. With an illness, medication, pregnancy or an eating disorder, follow your health professional. Sources checked in December 2026.')}</p>
   </div>
 }

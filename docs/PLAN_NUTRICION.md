@@ -177,6 +177,7 @@ water:     { 'YYYY-MM-DD': ml }
 | `components/FoodDay.jsx`, `FoodShelf.jsx`, `FoodTrends.jsx` | Piezas del día; alimentos propios; evolución |
 | `sheets-food.jsx` | Buscar, cantidad, alimento propio, receta |
 | `sheets-goals.jsx`, `lib/nutrition-goals.js` | Objetivos por partes, cómo se guardan y qué vista se usa |
+| `sheets-nutrition.jsx` | Los ajustes del módulo, los mismos desde las tres vistas y desde Ajustes |
 | `scripts/build-food-pack.mjs` | Genera los catálogos desde OFF y USDA |
 
 Todos los `lib/` llevan su test. El módulo se activa o desactiva con `lib/modules.js`.
@@ -264,8 +265,9 @@ copias, el diario sigue entero. nginx acepta 5 MB en `/api/` (antes, 1 MB).
 elegidas (`lib/diet-break.js`).
 *Hecho cuando:* el objetivo del día sigue al microciclo de descarga y la báscula de esos días no cambia el gasto.
 
-**Fase 4g - Tres vistas.** A, el día en lista; B, cuatro apartados; C, todo en una pantalla. Se elige en Ajustes o
-en Objetivos (`S.nutrition.layout`). Los objetivos se editan por partes y el anillo de calorías separa las del plan
+**Fase 4g - Tres vistas.** A, el día en lista; B, cuatro apartados; C, todo en una pantalla. Se elige en los
+ajustes de Nutrición (`S.nutrition.layout`). Lo común es igual en las tres: la cabecera, con la guía y los ajustes en
+el mismo sitio, la fila del día y una sola hoja de ajustes (`sheets-nutrition.jsx`), que también se abre desde Ajustes. Los objetivos se editan por partes y el anillo de calorías separa las del plan
 de las que suman los pasos y las pesas.
 *Hecho cuando:* desde cualquiera de las tres se llega a todo, y cambiar de vista no toca ningún otro dato.
 

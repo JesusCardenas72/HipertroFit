@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import Icon from './components/Icon.jsx'
 import NumField from './components/NumField.jsx'
-import { Button, Row, Section, Segmented, SelectSheet, Slider, TextField } from './components/ui.jsx'
-import { QuietRow, Why } from './components/Evidence.jsx'
+import { Button, Row, Section, Segmented, Slider, TextField } from './components/ui.jsx'
+import { Why } from './components/Evidence.jsx'
 import { bankSays, openBank } from './components/CalorieBank.jsx'
 import { breakSays, openBreaks } from './components/DietBreak.jsx'
 import { bwSheet } from './sheets.jsx'
@@ -15,16 +15,17 @@ import { tracked } from './lib/activity.js'
 import { canBank } from './lib/calorie-bank.js'
 import { MIN_DAYS, measured } from './lib/expenditure.js'
 import { SPLITS, dayTargets, waterGoal } from './lib/food-day.js'
-import { MEAL_NAME, mealName, mealsOf, shiftDay } from './lib/food-log.js'
+import { MEAL_NAME, mealsOf, shiftDay } from './lib/food-log.js'
 import { quiet } from './lib/food-quiet.js'
-import { LAYOUTS, goalBase, layoutOf, saveGoals, setLayout, withPatch } from './lib/nutrition-goals.js'
+import { goalBase, saveGoals, withPatch } from './lib/nutrition-goals.js'
 import {
   ACTIVITY, BMI_ADJUST, DEFAULT_FAT, FAT_RANGE, GOAL_DEFAULTS, PROTEIN_RANGE, bmiOf, latestKg, macroKg, profileOf, targets
 } from './lib/nutrition-math.js'
 import { mondayOf } from './lib/program.js'
 
 // The daily targets: an index that says how each thing stands (GoalIndex, a sheet or a section of
-// its own) and a short sheet per thing. A sheet keeps only what is changed in it and saves that
+// its own) and a short sheet per thing; those of the meals and the water open from the module's
+// settings (sheets-nutrition.jsx). A sheet keeps only what is changed in it and saves that
 // (lib/nutrition-goals.js).
 
 const open = render => useUI.getState().openSheet(render)
@@ -51,19 +52,6 @@ const WHY = {
   weight: 'It will be adjusted with your own data once you weigh in at least once a week.',
   odd: 'Your diary and your weight do not match: some food is probably not being logged.',
   break: 'It is not adjusted with your own data during a diet break nor the week after: water moves the scale.',
-}
-
-/* ============================ the three views ============================ */
-const LOOK = {
-  a: ['A · The day as a list', 'Your day first, with the meals one under another. The rest, behind its icons.'],
-  b: ['B · Four sections', 'Diary, foods, trends and targets, each in its own tab at the top.'],
-  c: ['C · All on one screen', 'The meals folded into one card and shortcuts below, hardly any scrolling.'],
-}
-/** Which view of Nutrition is used: in its targets and in Settings. */
-export function LayoutRow(props) {
-  const v = useStore(s => layoutOf(s.S)), update = useStore(s => s.update)
-  return <Row title={t('Nutrition view')} subtitle={t(LOOK[v][0])} accessory="chevron" {...props} onClick={() => open(close => <SelectSheet title={t('Nutrition view')} value={v} close={close}
-    onChange={x => update(s => setLayout(s, x))} options={LAYOUTS.map(x => ({ value: x, label: t(LOOK[x][0]), subtitle: t(LOOK[x][1]) }))} />)} />
 }
 
 /* ============================ what comes out ============================ */
@@ -247,7 +235,6 @@ export function GoalIndex() {
   const S = useStore(s => s.S), update = useStore(s => s.update)
   const n = goalBase(S), hush = quiet(S), kg = latestKg(S), on = tracked(S), def = GOAL_DEFAULTS[n.goal], T = targets(S)
   const row = (id, title, subtitle, icon, onClick = () => openGoalPart(id)) => <Row key={id} icon={icon} title={title} subtitle={subtitle} accessory="chevron" onClick={onClick} />
-  const water = waterGoal(S)
   return <div data-testid="goal-index">
     <Result S={S} details />
     {!hush && n.learned && <Button size="sm" variant="ghost" icon="reset" onClick={() => update(s => saveGoals(s, { learned: null }))}>{t('Back to the formula')}</Button>}
@@ -264,15 +251,6 @@ export function GoalIndex() {
       {row('activity', t('Activity'), on ? t('Your steps and training, added each day') : t(ACT[n.activity]?.[0] || ACT.low[0]) + ' · ' + t('a fixed level'), 'figureRun')}
       {!hush && !on && row('split', t('Training and rest days'), t(SPLIT_NAME[Math.max(0, SPLITS.indexOf(n.split || 0))]), 'dumbbell')}
     </Section>
-    <Section title={t('Your diary')}>
-      <LayoutRow icon="list" />
-      {row('meals', t('Meals'), mealsOf(S).map(m => mealName(m, t)).join(', '), 'clock')}
-      {row('water', t('Water'), water > 0 ? t('{0} ml a day', fmtNum(water)) : t('Hidden'), 'drop')}
-      <QuietRow icon="eyeSlash" />
-    </Section>
-    <p className="small dim food-credit">
-      {t('Everyday foods: USDA FoodData Central. Products:')} <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">© Open Food Facts contributors</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">ODbL</a>)
-    </p>
   </div>
 }
 export const openGoals = () => open(() => <><h3>{t('Nutrition targets')}</h3><GoalIndex /></>)
