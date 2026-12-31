@@ -22,6 +22,7 @@ import { EXIDX } from './exercises.js'
 import { isWarmupRow } from './workout-model.js'
 import { normalizeRepRange } from './rep-range.js'
 import { ladderOf, snapLoad, stepOf, minLoadOf } from './load-scale.js'
+import { entryIn } from './exercise-links.js'
 
 export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'time']
 
@@ -162,7 +163,7 @@ export function sessionsFor(S, exId, fallback) {
     // the baseline for the next regular prescription. The routine flag is copied onto the
     // active session, then onto this completed workout, so later routine edits do not rewrite it.
     if (w.excludeFromProgression === true) return
-    const entry = w.entries.find(e => e.id === exId)
+    const entry = entryIn(w, exId)
     if (entry && entry.sets.some(s => s.done && !isWarmupRow(s))) out.push({ d: w.d, ...readSession(entry, fallback) })
   })
   return out

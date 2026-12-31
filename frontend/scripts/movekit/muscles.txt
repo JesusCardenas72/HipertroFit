@@ -1,0 +1,38 @@
+# Muscles and pattern of the MoveKit exercises a name rule (muscle-families.mjs) reads wrongly or not
+# at all. <slug> | <primaries> | <secondaries> | <pattern, or nothing when it fills no routine slot>
+barbell-box-squats | quadriceps gluteal | adductors hamstring lower-back | squat
+bodyweight-box-squat | quadriceps gluteal | adductors hamstring | squat
+dumbbell-row-unilateral | upper-back lats | biceps rear-delts | horizontal_pull
+banded-ankle-inversion | tibialis | calves |
+banded-ankle-dorsiflexion-mobilization | calves | |
+ankle-eversion | calves | |
+cable-straight-bar-reverse-curl | biceps forearm | | elbow_flexion
+dumbbell-high-pull | trapezius deltoids | biceps upper-back |
+leg-curl-machine-hip-thrust | gluteal | hamstring | hip_extension
+dumbbell-windmill | obliques | deltoids gluteal hamstring |
+snatch-grip-deadlift | gluteal hamstring lower-back | quadriceps adductors trapezius forearm | hinge
+snatch-grip-high-pull | gluteal hamstring quadriceps trapezius | lower-back deltoids calves |
+split-jerk | deltoids | triceps quadriceps gluteal trapezius | vertical_push
+devil-press | deltoids chest gluteal | triceps quadriceps hamstring |
+front-raise-and-pullover | chest deltoids | lats triceps |
+single-arm-reverse-pec-deck | rear-delts | trapezius upper-back | rear_delt
+suspension-split-fly | rear-delts | trapezius upper-back | rear_delt
+suspension-t-fly | rear-delts | trapezius upper-back | rear_delt
+suspension-w-fly | rear-delts | trapezius upper-back | rear_delt
+prone-w-hold | rear-delts | trapezius upper-back | rear_delt
+single-leg-back-extension | gluteal hamstring | lower-back | hinge
+single-leg-long-lever-hamstring-bridge | hamstring gluteal | | hip_extension
+suspension-hip-press | gluteal hamstring | lower-back | hip_extension
+suspension-assisted-hip-hinge | hamstring gluteal | lower-back | hinge
+suspension-assisted-single-leg-hinge | hamstring gluteal | lower-back | hinge
+single-leg-step-down | quadriceps gluteal | adductors hamstring | lunge
+step-down-to-balance | quadriceps gluteal | adductors hamstring | lunge
+suspension-squat-row | quadriceps gluteal upper-back | lats biceps hamstring |
+sled-pull | upper-back quadriceps | biceps gluteal hamstring forearm |
+sled-push | quadriceps gluteal | hamstring calves |
+parallel-bar-support-hold | triceps | chest deltoids |
+l-sit-hold-parallel-bars | abs hip-flexors | triceps quadriceps |
+open-book-rotation | obliques | upper-back |
+open-book-rotations | obliques | upper-back |
+quadruped-thoracic-rotation | obliques | upper-back |
+push-up-position-hand-taps | chest deltoids | triceps abs |

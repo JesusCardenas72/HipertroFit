@@ -12,6 +12,8 @@
 // the caller (a saved config only writes the flag when it differs from the dataset, so
 // `cfg.bodyweight` on its own cannot be trusted). See isBw in history.js.
 
+import { entryIn, ofGroup, sameEx, setOfGroup } from './exercise-links.js'
+
 export const GLOBAL_FIELDS = ['bodyweight', 'reps', 'repsMin', 'repsMax', 'restSec', 'side', 'weight', 'intensifier', 'prog', 'inc', 'adj']
 
 // English label per field, for the "this changes it everywhere" dialog. Plain strings, so this
@@ -102,10 +104,10 @@ export function changedGlobals(cfg, globals, mode) {
 // value they had; fields it did show are replaced wholesale, so clearing one propagates.
 // Returns a new object — the store update is the caller's job.
 export function applyGlobals(store, exId, cfg, mode) {
-  const previous = (store || {})[exId] || {}
+  const previous = ofGroup(store, exId) || {}
   const touched = globalFieldsFor(cfg, mode)
   const kept = Object.fromEntries(Object.entries(previous).filter(([field]) => !touched.includes(field)))
-  return { ...(store || {}), [exId]: { ...kept, ...pickGlobals(cfg, mode) } }
+  return setOfGroup({ ...(store || {}) }, exId, { ...kept, ...pickGlobals(cfg, mode) })
 }
 
 // Where an exercise being added to `routineId` was already set up, as { routine, cfg }, or null.
@@ -113,10 +115,10 @@ export function applyGlobals(store, exId, cfg, mode) {
 // the plan wins. `cfg` is the whole planned config — local fields included — minus the fields
 // that only mean something in the routine it came from (its superset link).
 export function previousRoutineConfig(routines, exId, routineId) {
-  const withEx = (routines || []).filter(r => (r.ex || []).some(e => e.id === exId))
+  const withEx = (routines || []).filter(r => (r.ex || []).some(e => sameEx(e.id, exId)))
   const routine = withEx.find(r => r.id !== routineId) || withEx[0]
   if (!routine) return null
   // The superset and the generated-routine slot belong to that routine, not to the exercise.
-  const { id, sg, slot, ...cfg } = routine.ex.find(e => e.id === exId)
+  const { id, sg, slot, ...cfg } = entryIn({ entries: routine.ex }, exId)
   return { routine, cfg }
 }

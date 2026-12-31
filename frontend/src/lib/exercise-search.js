@@ -6,7 +6,8 @@
 // favourites and equipment profile are applied by the caller before this.
 
 export const ALL_DB = 'all'   // every database at once
-export const APP_DB = 'app'   // the app's own catalogue, custom exercises included
+export const APP_DB = 'app'   // the main database (MoveKit), with the user's own exercises
+export const OLD_DB = 'exercisedb'   // what only the catalogue the app had before has
 
 const countBy = (list, k) => {
   const c = {}

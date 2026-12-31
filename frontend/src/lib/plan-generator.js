@@ -30,6 +30,7 @@ import { restartMeso } from './mesocycle.js'
 import { addFolder } from './folders.js'
 import { uid, todayISO } from './format.js'
 import { SPLITS, daysOf, hasVariants, layoutOf } from './split-templates.js'
+import { exKey, ofGroup, sameEx } from './exercise-links.js'
 
 // `slots` per day, starting sets per slot role, the RIR to train at, and A/B variants by default.
 export const LEVELS = {
@@ -84,7 +85,7 @@ const EQ_SCORE = {
 /** How well `ex` suits a slot of `role` (higher first). Pure; only orders exercises within a group. */
 export function slotScore(ex, role, prefer) {
   let s = 0
-  const i = (STAPLES[patternOf(ex)] || []).indexOf(ex.id)
+  const i = (STAPLES[patternOf(ex)] || []).findIndex(id => sameEx(id, ex.id))
   if (i >= 0) s += 12 - i
   const cls = classifyExercise(ex)
   if (prefer && cls === prefer) s += 3
@@ -132,9 +133,9 @@ export function candidatesFor(S, slot, profile, setCounts = workSetCounts(S)) {
 export function autoPick(groups, profile, inDay = new Set(), usedElsewhere = new Set()) {
   const order = [groups.favorites.filter(ex => ownsEquipment(profile, ex) !== false), groups.owned, groups.favorites, groups.rest]
   for (const list of order) {
-    const free = list.filter(ex => !inDay.has(ex.id))
+    const free = list.filter(ex => !inDay.has(exKey(ex.id)))
     if (!free.length) continue
-    return (free.find(ex => !usedElsewhere.has(ex.id)) || free[0]).id
+    return (free.find(ex => !usedElsewhere.has(exKey(ex.id))) || free[0]).id
   }
   return null
 }
@@ -168,7 +169,7 @@ export function buildDraft(S, { split, level, variants, profile = null, picks = 
     const slots = defs.map(({ id: key, sg, ...sl }) => {
       const picked = picks[key] && EXIDX[picks[key]] ? picks[key] : null
       const id = picked || autoPick(candidatesFor(S, sl, profile, setCounts), profile, inDay, used)
-      if (id) { inDay.add(id); used.add(id) }
+      if (id) { inDay.add(exKey(id)); used.add(exKey(id)) }
       const pinned = sets[key] != null
       return { key, ...sl, ...(sg ? { sg } : {}), id, picked: !!picked, pinned, sets: pinned ? sets[key] : lvl.sets[sl.role] }
     })
@@ -246,7 +247,7 @@ export function slotConfig(S, sl) {
   const ex = EXIDX[sl.id]
   const mode = modeOf({ id: ex.id })
   // Values the exercise was already given elsewhere (S.exDefaults) win, as when adding by hand.
-  const cfg = seedConfig({ ...routineExerciseConfig(S, ex), restSec: REST_SEC[sl.role] }, S.exDefaults?.[ex.id], mode)
+  const cfg = seedConfig({ ...routineExerciseConfig(S, ex), restSec: REST_SEC[sl.role] }, ofGroup(S.exDefaults, ex.id), mode)
   return { id: ex.id, ...cfg, sets: sl.sets, slot: { pattern: sl.pattern, role: sl.role } }
 }
 

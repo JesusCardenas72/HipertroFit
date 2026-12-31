@@ -11,6 +11,7 @@ import { isWarmupRow } from './workout-model.js'
 import { normalizeRepRange } from './rep-range.js'
 import { nextPrescription, policyFor, sessionsFor, stallCount, judgeDouble, DELOAD_AFTER } from './progression.js'
 import { adjustForFeel } from './overload-check.js'
+import { exKey } from './exercise-links.js'
 
 const round1 = v => Math.round(v * 10) / 10
 
@@ -25,10 +26,10 @@ export function doubleProgressExercises(S) {
   ;(S.routines || []).forEach(routine => {
     if (routine.excludeFromProgression === true) return
     ;(routine.ex || []).forEach(cfg => {
-      if (!cfg || seen.has(cfg.id)) return
+      if (!cfg || seen.has(exKey(cfg.id))) return
       const mode = modeOf(cfg)
       if (mode !== 'reps' || policyFor(cfg, routine, mode) !== 'double') return
-      seen.add(cfg.id)
+      seen.add(exKey(cfg.id))
       out.push({ cfg, routine })
     })
   })

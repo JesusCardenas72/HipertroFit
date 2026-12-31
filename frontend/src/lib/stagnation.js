@@ -14,6 +14,7 @@ import { cycleHistory } from './cycle-history.js'
 import { bestSetOf } from './onerm.js'
 import { isDeloadWorkout } from './mesocycle.js'
 import { isWarmupRow } from './workout-model.js'
+import { exKey } from './exercise-links.js'
 
 /** Loading microcycles without beating the earlier best before an exercise counts as stalled. */
 export const STALL_MICROS = 3
@@ -41,7 +42,7 @@ function bestWork(entry) {
  */
 export function bestsByMicro(S) {
   const micros = cycleHistory(S).slice().reverse().filter(c => !c.deload)
-  const out = {}
+  const out = {}, latest = {}   // one curve per exercise, under the id it was last logged with
   micros.forEach((c, micro) => {
     const per = {}
     for (const w of c.workouts || []) {
@@ -51,7 +52,8 @@ export function bestsByMicro(S) {
         const work = bestWork(e)
         if (work == null) continue
         const loaded = (e.sets || []).some(s => s.done && !isWarmupRow(s) && Number(s.w) > 0)
-        const p = per[e.id] || (per[e.id] = { micro, e1rm: null, work: null, loaded: false })
+        const id = latest[exKey(e.id)] = e.id, key = exKey(id)
+        const p = per[key] || (per[key] = { micro, e1rm: null, work: null, loaded: false })
         if (est && (p.e1rm == null || est.est > p.e1rm)) p.e1rm = est.est
         if (p.work == null || work > p.work) p.work = work
         if (loaded) p.loaded = true
@@ -59,7 +61,7 @@ export function bestsByMicro(S) {
     }
     for (const id in per) (out[id] = out[id] || []).push(per[id])
   })
-  return { byEx: out, count: micros.length }
+  return { byEx: Object.fromEntries(Object.entries(out).map(([key, pts]) => [latest[key], pts])), count: micros.length }
 }
 
 /**

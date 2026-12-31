@@ -20,6 +20,7 @@ import { isWarmupRow } from './workout-model.js'
 import { EXIDX } from './exercises.js'
 import { nutritionDigest, nutritionShared } from './nutrition-stats.js'
 import { todayISO } from './format.js'
+import { exKey } from './exercise-links.js'
 
 const DAY = 86400000
 const round1 = v => Math.round(v * 10) / 10
@@ -78,9 +79,9 @@ function bodyweightOf(S, today) {
 }
 
 function strengthOf(S, windowed, nameOf, since) {
-  const count = {}
+  const count = {}, latest = {}   // one row per exercise, whichever database each session came from
   for (const w of windowed) for (const e of w.entries || []) {
-    if ((e.sets || []).some(s => s.done && !isWarmupRow(s))) count[e.id] = (count[e.id] || 0) + 1
+    if ((e.sets || []).some(s => s.done && !isWarmupRow(s))) { const k = exKey(e.id); count[k] = (count[k] || 0) + 1; latest[k] = e.id }
   }
   return Object.keys(count)
     .sort((a, b) => count[b] - count[a] || a.localeCompare(b))
@@ -90,7 +91,7 @@ function strengthOf(S, windowed, nameOf, since) {
       const first = pts[0], last = pts[pts.length - 1]
       const best = Math.max(...pts.map(p => p.y))
       return {
-        exercise: nameOf(id, null),
+        exercise: nameOf(latest[id], null),
         sessions: pts.length,
         e1rm_first: first.y, e1rm_last: last.y, e1rm_best: best,
         change_pct: round1((last.y - first.y) / first.y * 100),

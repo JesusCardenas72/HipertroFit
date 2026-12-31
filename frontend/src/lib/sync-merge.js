@@ -21,7 +21,7 @@ const KEY_FIELD = { bodyweight: 'd' }
 // (program, meso, reminder, planGen…) is one setting and is taken whole from one side, so a
 // program's sequence never ends up glued to another program's start date.
 const MAP_KEYS = new Set([
-  'exWeights', 'exDefaults', 'exNames', 'exMuscles', 'exPatterns', 'week', 'dayPlan', 'volumePriority',
+  'exWeights', 'exDefaults', 'exNames', 'exMuscles', 'exPatterns', 'exLinks', 'week', 'dayPlan', 'volumePriority',
   'foodPrefs', 'water', 'steps',
 ])
 

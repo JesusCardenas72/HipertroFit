@@ -1,5 +1,6 @@
 import { modeOf } from './history.js'
 import { isWarmupRow } from './workout-model.js'
+import { sameEx } from './exercise-links.js'
 
 /**
  * The one-line recap the running workout prints under an exercise's name: its record set and
@@ -35,7 +36,7 @@ export function exerciseRecap(S, exId, cfg = null, n = 3) {
     if (current != null && (w.id === current || w.session === current)) continue
     let top = null
     ;(w.entries || []).forEach(e => {
-      if (e.id !== exId) return
+      if (!sameEx(e.id, exId)) return
       ;(e.sets || []).forEach(s => {
         if (!s || !s.done || isWarmupRow(s)) return
         if (!top || better(s, top)) top = s

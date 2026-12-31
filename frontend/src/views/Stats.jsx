@@ -4,6 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { EXIDX, matchExercise, exOr } from '../lib/exercises.js'
 import { lastBW, streakWeeks, setLabel, modeOf, effortOf, metricModeForEntry, metricRowsForEntry, bestWeightForEntry } from '../lib/history.js'
 import { fmtNum, fmtDate, fmtVol, todayISO } from '../lib/format.js'
+import { entryIn, oneOfEach, sameEx } from '../lib/exercise-links.js'
 import { t, exerciseNameFor, getLang } from '../lib/i18n.js'
 import { bwSheet, goalSheet, calendarSheet, workoutDetailSheet, WorkoutRow, bwDeltaColor } from '../sheets.jsx'
 import { DeloadStatus, DeloadTitleTag } from '../components/Deload.jsx'
@@ -389,7 +390,7 @@ export default function Stats() {
   }
   const currentOf = id => {
     for (let i = workouts.length - 1; i >= 0; i--) {
-      const en = workouts[i].entries.find(e => e.id === id)
+      const en = entryIn(workouts[i], id)
       if (!en) continue
       const mode = metricModeForEntry(en) || modeOf({ id })
       const rows = metricRowsForEntry(en, mode)
@@ -404,15 +405,16 @@ export default function Stats() {
     }
     return { mx: 0, unit: S.unit }
   }
-  const exHist = [...new Set(workouts.flatMap(w => w.entries.map(e => e.id)))].filter(id => EXIDX[id] || nameOf(id) !== id)
+  // One entry per exercise, under the id it was last logged with.
+  const exHist = oneOfEach(workouts.flatMap(w => w.entries.map(e => e.id)).reverse()).filter(id => EXIDX[id] || nameOf(id) !== id)
   const exCurrent = Object.fromEntries(exHist.map(id => [id, currentOf(id)]))
   exHist.sort((a, b) => exCurrent[b].mx - exCurrent[a].mx || nameOf(a).localeCompare(nameOf(b)))
-  const curEx = exId && exHist.includes(exId) ? exId : exHist[0] || null
+  const curEx = (exId && exHist.find(id => sameEx(id, exId))) || exHist[0] || null
   // A completed reps work row is authoritative for strength metrics, even when the parent
   // target also contains timed/cardio work. Entries without reps rows use their selected mode.
   const curMode = curEx ? (() => {
     for (let i = workouts.length - 1; i >= 0; i--) {
-      const en = workouts[i].entries.find(e => e.id === curEx)
+      const en = entryIn(workouts[i], curEx)
       if (en) {
         const mode = metricModeForEntry(en)
         if (mode) return mode
@@ -428,7 +430,7 @@ export default function Stats() {
   // the rep count, so plot that. Add a weighted set later and it switches back to weight on
   // its own, which is also the honest reading: that is when load became the thing improving.
   const repsOnly = curEx && curMode === 'reps' && !workouts.some(w => {
-    const en = w.entries.find(e => e.id === curEx)
+    const en = entryIn(w, curEx)
     return en && bestWeightForEntry(en) > 0
   })
   const bestRepsOf = en => Math.max(0, ...metricRowsForEntry(en, 'reps').map(s => Number(s.r) || 0))
@@ -437,7 +439,7 @@ export default function Stats() {
   let exPts = [], exList = [], exBest = 0
   if (curEx) {
     workouts.forEach(w => {
-      const en = w.entries.find(e => e.id === curEx)
+      const en = entryIn(w, curEx)
       if (en) {
         const loggedMode = metricModeForEntry(en)
         if (loggedMode !== curMode) return

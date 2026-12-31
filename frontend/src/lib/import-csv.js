@@ -22,6 +22,8 @@ import { EXDB, EXIDX } from './exercises.js'
 import { uid } from './format.js'
 import { isWarmupRow } from './workout-model.js'
 import { HEVY_TITLE_MAP } from './hevy-id-map.js'
+import { MOVEKIT_NEW, MOVEKIT_SHARED } from './movekit-data.js'
+import { setOfGroup, weightOf } from './exercise-links.js'
 
 /* ----------------------------------------------------------------- CSV ---- */
 
@@ -145,6 +147,12 @@ function buildIndex() {
     if (!INDEX.exact.has(k)) INDEX.exact.set(k, e.id)
     INDEX.all.push({ id: e.id, set: new Set(w), n: w.length })
   })
+  // MoveKit's names and aliases, only when they match whole: guessing stays with the old names,
+  // which is what the matching was tuned on.
+  ;[...Object.entries(MOVEKIT_SHARED).map(([id, x]) => ({ ...x, id })), ...MOVEKIT_NEW].forEach(e => [e.n, ...e.al].forEach(n => {
+    const k = keyOf(n)
+    if (k && !INDEX.exact.has(k)) INDEX.exact.set(k, e.id)
+  }))
   return INDEX
 }
 
@@ -588,7 +596,7 @@ export function mergeImport(S, parsed) {
   // seed the weight suggestions from the newest imported set of each lift
   fresh.forEach(w => w.entries.forEach(e => {
     const mx = Math.max(0, ...e.sets.map(s => s.w || 0), e.topW || 0)
-    if (mx > 0) { const cur = S.exWeights[e.id]; if (!cur || w.d >= cur.d) S.exWeights[e.id] = { w: mx, d: w.d } }
+    if (mx > 0) { const cur = weightOf(S, e.id); if (!cur || w.d >= cur.d) setOfGroup(S.exWeights, e.id, { w: mx, d: w.d }) }
   }))
   return { added: fresh.length, skipped: parsed.workouts.length - fresh.length }
 }

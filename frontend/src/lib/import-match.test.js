@@ -128,7 +128,10 @@ describe('Hevy CSV uses the generated title map', () => {
     expect(matchHevyTitle('Lat Pulldown - Close Grip (Cable)')).toBe('2616')
     expect(matchHevyTitle('Reverse Lunge (Dumbbell)')).toBe('0381')
     // Word-bag alone still misses these — the title map is what makes CSV work.
-    expect(matchExercise('Bulgarian Split Squat (Dumbbell)')).toBeNull()
+    expect(matchHevyTitle('Chest Supported Incline Row (Dumbbell)')).toBe('0327')
+    expect(matchExercise('Chest Supported Incline Row (Dumbbell)')).toBeNull()
+    // MoveKit's names, matched whole, close some of them on their own.
+    expect(matchExercise('Bulgarian Split Squat (Dumbbell)')).toBe('0410')
   })
 
   it('imports a Hevy CSV onto catalogue ids, not customs', () => {

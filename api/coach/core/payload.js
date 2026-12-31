@@ -14,6 +14,7 @@ import { glyphStr } from './glyphs.js';
 import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines } from './library.js';
 import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, nutritionOf, healthOf, rotationOf } from './context.js';
 import { shareOf } from './categories.js';
+import { oneHistory } from './exercise-links.js';
 import { asksForBodyweight, cleanHits } from './routine-library.js';
 
 export const CONTRACT = 1;
@@ -618,6 +619,8 @@ export const ADAPT_RECENT = 3;
 
 export function build(S, opts = {}) {
   if (typeof opts.handle !== 'string' || !opts.handle) throw new Error('payload.build: opts.handle is required');
+  // The same lift logged under two databases' ids is one history from here on.
+  S = oneHistory(S, (opts.today?.entries || []).map(e => e?.id));
   const coach = S.coach || {};
   const profile = opts.intake || coach.profile || null;
   // The one clock the payload reads, so a test can pin it.

@@ -3,6 +3,7 @@ import { isWarmupRow } from './workout-model.js'
 import { FORMULAS, DEFAULT_FORMULA, REP_CAP, best1RM } from './onerm.js'
 import { restSecFor, restSecAfterSet } from './supersetFlow.js'
 import { restBetweenExercisesSec, exerciseRestChoice } from './rest-between.js'
+import { sameEx } from './exercise-links.js'
 
 /**
  * The "Session" view of a running workout: every exercise in one column, with a rail of
@@ -48,7 +49,7 @@ export function exerciseRecords(S, exId) {
   let maxWeight = null, maxReps = null
   ;(S?.workouts || []).forEach(w => {
     ;(w.entries || []).forEach(e => {
-      if (e.id !== exId) return
+      if (!sameEx(e.id, exId)) return
       ;(e.sets || []).forEach(s => {
         if (!s.done || isWarmupRow(s)) return
         const weight = Number(s.w) || 0

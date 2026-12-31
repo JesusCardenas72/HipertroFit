@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { EXIDX, BODYPARTS, allExercises, normalizeStr, muscleTagsOf, catalogueRow, imgSrc, gifSrc } from './lib/exercises.js'
+import { exKey, ofGroup, sameEx, setOfGroup } from './lib/exercise-links.js'
 import { ALL_EQUIPMENT } from './lib/equipment.js'
 import { uid } from './lib/format.js'
 import { cleanupSg } from './lib/history.js'
@@ -298,11 +299,9 @@ function MusclePickers({ value, onChange }) {
 function MuscleEditForm({ ex, close }) {
   const original = catalogueRow(ex.id) || ex
   const [muscles, setMuscles] = useState(() => initialMuscles(ex))
-  const edited = !!(S().exMuscles || {})[ex.id]
+  const edited = !!ofGroup(S().exMuscles, ex.id)
   const write = value => update(s => {
-    s.exMuscles = { ...(s.exMuscles || {}) }
-    if (value) s.exMuscles[ex.id] = value
-    else delete s.exMuscles[ex.id]
+    s.exMuscles = setOfGroup({ ...(s.exMuscles || {}) }, ex.id, value || undefined)
   })
   const save = () => {
     if (!muscles.primary.length) { toast(t('Pick at least one primary muscle group')); return }
@@ -341,12 +340,10 @@ function RenameExForm({ ex, close }) {
   const [n, setN] = useState(() => exerciseNameOverrideFor(ex))
   const save = () => {
     const name = n.trim()
-    const dup = allExercises(S()).find(e => e.id !== ex.id && exerciseNameFor(e).toLowerCase() === name.toLowerCase())
+    const dup = allExercises(S()).find(e => !sameEx(e.id, ex.id) && exerciseNameFor(e).toLowerCase() === name.toLowerCase())
     if (name && dup) { toast(t('“{0}” already exists', exerciseNameFor(dup))); return }
     update(s => {
-      s.exNames = { ...(s.exNames || {}) }
-      if (name) s.exNames[ex.id] = name
-      else delete s.exNames[ex.id]
+      s.exNames = setOfGroup({ ...(s.exNames || {}) }, ex.id, name || undefined)
     })
     close()
     toast(name ? t('Saved') : t('Original name restored'))
@@ -379,6 +376,9 @@ export function deleteCustomEx(ex, afterDelete) {
         s.customEx = (s.customEx || []).filter(x => x.id !== ex.id)
         s.routines.forEach(r => { r.ex = r.ex.filter(e => e.id !== ex.id); cleanupSg(r.ex) })
         delete s.exWeights[ex.id]
+        // Its sessions stay in the history of the exercise it was the same as.
+        const key = exKey(ex.id)
+        if (key !== ex.id) s.exLinks = { ...(s.exLinks || {}), [ex.id]: key }
       })
       toast(t('Exercise deleted'))
       afterDelete && afterDelete()

@@ -20,6 +20,7 @@ const workRowsForMode = (entry = {}, mode = 'reps') => {
 // for the hook — and it re-exports this very `t` from core, so nothing changes here except what
 // gets dragged along behind it.
 import { t } from './i18n-core.js'
+import { entryIn, exKey, ofGroup, perId, sameEx, weightOf } from './exercise-links.js'
 
 // How an exercise is logged (issue #16). This used to be derived from the body part alone,
 // which meant a plank or a farmer's carry could only be timed by filing it under cardio.
@@ -216,7 +217,7 @@ export function unpairSuperset(items, idx) {
 export function lastEntryFor(S, exId) {
   const workouts = wholeWorkouts(S)
   for (let i = workouts.length - 1; i >= 0; i--) {
-    const en = workouts[i].entries.find(e => e.id === exId)
+    const en = entryIn(workouts[i], exId)
     if (!en) continue
     // Work sets only. Every caller asks the same question — "what did you actually lift last
     // time" — to seed the next session's rows, to size a freestyle config, and to print "Last
@@ -250,7 +251,7 @@ export const NOTE_MAX = 500
 export function pinnedNoteFor(S, exId) {
   const workouts = S?.workouts || []
   for (let i = workouts.length - 1; i >= 0; i--) {
-    const en = (workouts[i].entries || []).find(e => e.id === exId)
+    const en = entryIn(workouts[i], exId)
     const note = (en?.note || '').trim()
     if (note && en.notePin) return { note, d: workouts[i].d }
   }
@@ -258,7 +259,7 @@ export function pinnedNoteFor(S, exId) {
 }
 
 /** The standing note for an exercise — the one that is true every session. */
-export const exNoteFor = (S, exId) => ((S?.exNotes || {})[exId] || '').trim() || null
+export const exNoteFor = (S, exId) => (ofGroup(S?.exNotes, exId) || '').trim() || null
 
 // A freestyle exercise starts with the last target the user actually trained, rather than the
 // generic config sheet defaults used when there is no history. The set rows themselves are still
@@ -277,7 +278,7 @@ export function freestyleConfig(S, cfg) {
 export function bestWeightFor(S, exId) {
   let best = 0
   S.workouts.forEach(w => w.entries.forEach(e => {
-    if (e.id === exId) best = Math.max(best, bestWeightForEntry(e))
+    if (sameEx(e.id, exId)) best = Math.max(best, bestWeightForEntry(e))
   }))
   return best
 }
@@ -382,7 +383,7 @@ export function sessionSetCount(S, cfg, { useTarget = false } = {}) {
   const workouts = wholeWorkouts(S)
   for (let i = workouts.length - 1; i >= 0; i--) {
     if (workouts[i].excludeFromProgression === true) continue
-    const en = (workouts[i].entries || []).find(e => e.id === cfg.id)
+    const en = entryIn(workouts[i], cfg.id)
     const rows = en ? en.sets.filter(s => !isWarmupRow(s)) : []
     if (!rows.some(s => s.done)) continue
     if (rows.some(s => s.type === 'restpause')) return planned
@@ -423,7 +424,7 @@ function buildWorkSets(S, cfg, options = {}) {
     }
     return sets
   }
-  const conf = S.exWeights[cfg.id]
+  const conf = weightOf(S, cfg.id)
   for (let i = 0; i < n; i++) {
     const prev = prevAt(i)
     const usable = prev && prev.r > 0 ? prev : null
@@ -669,16 +670,17 @@ export function workSetsDone(w) {
 /**
  * Completed work sets per exercise id across the whole workout history: `{ [id]: n }`.
  * Warm-ups and sets left unchecked do not count, so this is what the user actually did — the
- * plan generator uses it to offer the exercises they train most first.
+ * plan generator uses it to offer the exercises they train most first. Every id of an exercise that
+ * is in several databases answers with the sets of all of them (lib/exercise-links.js).
  */
 export function workSetCounts(S) {
   const counts = {}
   for (const w of (S && S.workouts) || []) for (const e of w.entries || []) {
     if (!e.id) continue
     const n = (e.sets || []).filter(s => s.done === true && !isWarmupRow(s)).length
-    if (n) counts[e.id] = (counts[e.id] || 0) + n
+    if (n) counts[exKey(e.id)] = (counts[exKey(e.id)] || 0) + n
   }
-  return counts
+  return perId(counts)
 }
 
 const METRIC_MODES = ['reps', 'time', 'cardio']

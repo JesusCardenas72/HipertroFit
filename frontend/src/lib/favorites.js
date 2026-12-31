@@ -6,13 +6,18 @@
 // untouched, and it can be put back from the same star. Pickers and the Library list favourites
 // first, and a generated routine's slots offer them before anything else, most completed work
 // sets first (lib/plan-generator.js candidatesFor).
+//
+// An exercise that is in several databases is one favourite: using any of its ids stars them all,
+// and so does taking it out (lib/exercise-links.js).
+import { exKey, idsOf, oneOfEach, perId, sameEx } from './exercise-links.js'
 
 /** Use count per exercise id, from routines and the log, before any hand removal. */
 export function usageMap(S) {
   const u = {}
-  ;((S && S.routines) || []).forEach(r => (r.ex || []).forEach(e => { u[e.id] = (u[e.id] || 0) + 1 }))
-  ;((S && S.workouts) || []).forEach(w => (w.entries || []).forEach(e => { u[e.id] = (u[e.id] || 0) + 1 }))
-  return u
+  const add = e => { const k = exKey(e.id); u[k] = (u[k] || 0) + 1 }
+  ;((S && S.routines) || []).forEach(r => (r.ex || []).forEach(add))
+  ;((S && S.workouts) || []).forEach(w => (w.entries || []).forEach(add))
+  return perId(u)
 }
 
 // Every store update clones S, so one computation per state object is enough. The arrays and
@@ -27,7 +32,7 @@ function cached(S) {
   if (hit && same(hit.key, key)) return hit
   const usage = usageMap(S)
   const map = { ...usage }
-  for (const id of Array.isArray(S.favOff) ? S.favOff : []) delete map[id]
+  for (const id of Array.isArray(S.favOff) ? S.favOff : []) for (const x of idsOf(id)) delete map[x]
   const out = { key, usage, map }
   memo.set(S, out)
   return out
@@ -35,6 +40,9 @@ function cached(S) {
 
 /** Favourites as id → use count. */
 export const favoriteMap = S => S ? cached(S).map : {}
+
+/** How many exercises are favourites. */
+export const favoriteCount = S => oneOfEach(Object.keys(favoriteMap(S))).length
 
 /** Whether exercise `id` is a favourite. */
 export const isFavorite = (S, id) => !!favoriteMap(S)[id]
@@ -45,8 +53,8 @@ export const canFavorite = (S, id) => !!(S && cached(S).usage[id])
 /** Take `id` out of the favourites or put it back (call inside store.update). Returns whether it is one now. */
 export function toggleFavorite(s, id) {
   const list = Array.isArray(s.favOff) ? s.favOff : []
-  const back = list.includes(id)
-  s.favOff = back ? list.filter(x => x !== id) : [...list, id]
+  const back = list.some(x => sameEx(x, id))
+  s.favOff = back ? list.filter(x => !sameEx(x, id)) : [...list, id]
   memo.delete(s)
   return back
 }

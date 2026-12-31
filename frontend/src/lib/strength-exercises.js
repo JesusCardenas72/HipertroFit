@@ -12,6 +12,7 @@ import { musclesOf } from './muscles.js'
 import { EXIDX } from './exercises.js'
 import { isWarmupRow } from './workout-model.js'
 import { exerciseNameFor } from './i18n-core.js'
+import { entryIn, exKey, oneOfEach } from './exercise-links.js'
 
 const round1 = value => Math.round(value * 10) / 10
 
@@ -29,7 +30,7 @@ function lastWorkSetAt(S, id) {
   for (const workout of S?.workouts || []) {
     const ts = workout.start || new Date(workout.d).getTime()
     if (!Number.isFinite(ts) || ts <= latest) continue
-    const entry = (workout.entries || []).find(e => e.id === id)
+    const entry = entryIn(workout, id)
     if (!entry) continue
     if ((entry.sets || []).some(s => s.done === true && !isWarmupRow(s))) latest = ts
   }
@@ -71,9 +72,14 @@ function resolvedExerciseName(entry) {
   return entry && typeof entry === 'object' && entry.n ? entry.n : null
 }
 
-function firstEntryWithId(S, id) {
-  for (const workout of S?.workouts || []) {
-    const entry = (workout.entries || []).find(e => e.id === id)
+// One id per exercise, the latest it was logged with: a twin from another database is the same
+// lift, with one estimate and one row (lib/exercise-links.js).
+const loggedIds = workouts => oneOfEach(workouts.flatMap(w => (w.entries || []).map(e => e.id)).reverse())
+
+function latestEntryWithId(S, id) {
+  const list = S?.workouts || []
+  for (let i = list.length - 1; i >= 0; i--) {
+    const entry = (list[i].entries || []).find(e => e.id === id)
     if (entry) return entry
   }
   return null
@@ -88,12 +94,12 @@ function firstEntryWithId(S, id) {
  */
 export function strengthExerciseRows(S, now) {
   const workouts = S?.workouts || []
-  const ids = [...new Set(workouts.flatMap(w => (w.entries || []).map(e => e.id)))]
+  const ids = loggedIds(workouts)
   const rows = []
   for (const id of ids) {
     const best = best1RM(S, id)
     if (!best) continue
-    const entry = firstEntryWithId(S, id)
+    const entry = latestEntryWithId(S, id)
     const lastAt = lastWorkSetAt(S, id)
     const decay = lastAt == null ? STRENGTH_FLOOR : strengthFromAge(Number(now) - lastAt)
     rows.push({

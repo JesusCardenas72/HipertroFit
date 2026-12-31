@@ -44,7 +44,25 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Exercise data & media
+## Exercise data: MoveKit, the main database
+
+*Exercise data by MoveKit (https://movekit.com), licensed under CC BY 4.0.*
+
+The main exercise database is [**movekit-dev/exercise-database**](https://github.com/movekit-dev/exercise-database).
+Its data is under [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/); it is **not** covered by
+the AGPL. `frontend/scripts/build-movekit.mjs` turns it into `frontend/src/lib/movekit-data.js`,
+`frontend/src/exercise-names/movekit/es.js` and part of `api/coach/core/library-data.js`.
+
+**Changes made:** muscles, targets, equipment and movement patterns are in this app's own vocabulary and
+partly corrected by hand; an exercise the previous catalogue also has keeps its id there, which
+exercise is which being this project's own table (`frontend/scripts/movekit/`); the Spanish names
+MoveKit lacks are this project's.
+
+**Its posters and preview videos are not under that licence** and are neither included nor loaded.
+Exercises that are only in MoveKit show a RepDB picture where there is one (see below), or the muscle
+they train, and a link to their page on movekit.com.
+
+## Exercise data & media: ExerciseDB
 
 openGym obtains both through
 [**hasaneyldrm/exercises-dataset**](https://github.com/hasaneyldrm/exercises-dataset), which

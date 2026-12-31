@@ -31,6 +31,7 @@ import { mondayOf, todayISO } from './format.js'
 import { nutritionShared, weeklyNutrition } from './nutrition-stats.js'
 import { buildDigest } from './ai-digest.js'
 import { LANGS } from './i18n-core.js'
+import { exKey } from './exercise-links.js'
 
 /** Look-back choices, in weeks; 0 is the whole history. */
 export const EXPORT_RANGES = [12, 26, 52, 0]
@@ -117,6 +118,7 @@ function scanSets(S, nameOf = defaultName) {
   for (const w of ((S && S.workouts) || []).slice().sort(byDate)) {
     const sessionBest = {}
     for (const e of w.entries || []) {
+      const key = exKey(e.id)   // the same exercise from another database is the same lift
       const cfg = cfgOf(e)
       const target = e.target || {}
       const per = isPerSide(cfg)
@@ -124,10 +126,10 @@ function scanSets(S, nameOf = defaultName) {
       for (const s of workSets(e)) {
         n++
         const est = setE1rm(s, cfg, target)
-        if (est != null) sessionBest[e.id] = Math.max(sessionBest[e.id] || 0, est)
+        if (est != null) sessionBest[key] = Math.max(sessionBest[key] || 0, est)
         const mode = modeForSet(s, target)
         const rir = rirOf(s)
-        const prev = best[e.id]
+        const prev = best[key]
         rows.push({
           _w: w,
           date: w.d,
@@ -349,12 +351,12 @@ export function exerciseRows(S, range, nameOf = defaultName) {
     for (const e of w.entries || []) {
       const sets = workSets(e)
       if (!sets.length) continue
-      let x = seen.get(e.id)
+      let x = seen.get(exKey(e.id))
       if (!x) {
         const name = nameOf(e.id, e)
         const cfg = cfgOf(e)
         const credit = setCredit(e)
-        seen.set(e.id, x = {
+        seen.set(exKey(e.id), x = {
           exercise: name,
           class: classifyExercise(exerciseOf(e, name)),
           mode: modeForSet(sets[0], e.target || {}),

@@ -16,6 +16,7 @@ import { isDeloadWorkout } from './mesocycle.js'
 import { measuresOf, MEASURES } from './measures.js'
 import { mesoNutrition } from './nutrition-stats.js'
 import { todayISO } from './format.js'
+import { oneOfEach, sameEx } from './exercise-links.js'
 
 const round1 = v => (v == null ? null : Math.round(v * 10) / 10)
 
@@ -55,7 +56,7 @@ function bestE1(ws, id) {
   for (const w of ws) {
     if (isDeloadWorkout(w)) continue
     for (const e of w.entries || []) {
-      if (e.id !== id) continue
+      if (!sameEx(e.id, id)) continue
       const b = bestSetOf(e)
       if (b && (best == null || b.est > best)) best = b.est
     }
@@ -95,7 +96,7 @@ export function mesoReport(S, meso, today = todayISO()) {
 
   // Strength: every exercise trained in the first and the last microcycle that has an estimate.
   const first = micros[0].workouts || [], last = micros[micros.length - 1].workouts || []
-  const ids = [...new Set(first.flatMap(w => (w.entries || []).map(e => e.id)))]
+  const ids = oneOfEach(first.flatMap(w => (w.entries || []).map(e => e.id)))
   const strength = micros.length < 2 ? [] : ids.map(id => {
     const from = bestE1(first, id), to = bestE1(last, id)
     return from && to ? { id, from: round1(from), to: round1(to), pct: round1((to / from - 1) * 100) } : null

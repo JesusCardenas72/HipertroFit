@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { EXDB, BODYPARTS, allExercises, equipmentOf, matchExercise } from '../lib/exercises.js'
+import { BODYPARTS, isMovekit, allExercises, equipmentOf, matchExercise } from '../lib/exercises.js'
 import { activeProfile, exAvailable, ADJUSTABLE, adjustableFor } from '../lib/equipment.js'
 import { topOf } from '../lib/load-scale.js'
 import { muscleLabel, MUSCLE_NAME } from '../lib/muscles.js'
 import { trainsMuscle, muscleGroupCounts } from '../lib/muscle-groups.js'
 import { glyphOfMuscle } from '../lib/glyphs.js'
 import { bestWeightFor, workSetCounts } from '../lib/history.js'
-import { favoriteMap, favoritesFirst } from '../lib/favorites.js'
+import { oneOfEach } from '../lib/exercise-links.js'
+import { favoriteMap, favoriteCount, favoritesFirst } from '../lib/favorites.js'
 import { fmtNum } from '../lib/format.js'
 import { isOn } from '../lib/modules.js'
 import { t, exerciseNameFor } from '../lib/i18n.js'
@@ -32,12 +33,13 @@ export default function Library() {
   const bpStrip = useRef(null), eqStrip = useRef(null)
   const profile = activeProfile(S)
   const favs = favoriteMap(S)
-  const favCount = Object.keys(favs).length
+  const favCount = favoriteCount(S)
   const trainedCounts = workSetCounts(S)
-  const trainedCount = Object.keys(trainedCounts).length
+  const trainedCount = oneOfEach(Object.keys(trainedCounts)).length
   // Scope, body part and equipment filter independently of each other.
   const inScope = e => scope === 'fav' ? !!favs[e.id] : scope === 'nofav' ? !favs[e.id] : scope === 'trained' ? !!trainedCounts[e.id] : true
-  const base = favoritesFirst(S, allExercises(S).filter(e => inScope(e) && (!bp || e.bp === bp) && matchExercise(e, q)))
+  const every = allExercises(S)
+  const base = favoritesFirst(S, every.filter(e => inScope(e) && (!bp || e.bp === bp) && matchExercise(e, q)))
   const profiled = (profile && !showAll) ? base.filter(e => exAvailable(S, e)) : base
   // Browsing by muscle group: the grid of group cards shows until the user searches, filters or picks one.
   const browsing = !mu && !bp && !scope && !q.trim()
@@ -65,7 +67,7 @@ export default function Library() {
     <div className="hdr">
       {/* With Nutrition in the bar this screen opens from Plan, so it needs the way back. */}
       {isOn(S, 'nutrition') && <button className="iconbtn" data-back="/plan" onClick={() => nav('/plan')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>}
-      <div className="grow"><h1>{t('Exercises')}</h1><div className="sub">{t('{0} exercises with animations', EXDB.length)}</div></div></div>
+      <div className="grow"><h1>{t('Exercises')}</h1><div className="sub">{t('{0} exercises, {1} from MoveKit', fmtNum(every.length), fmtNum(every.filter(isMovekit).length))}</div></div></div>
     <div className="search" style={{ marginBottom: 10 }}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
       <input className="input" placeholder={t('Search…')} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} /></div>
     {profile && <div className="small dim row" style={{ margin: '-4px 2px 10px', gap: 6, alignItems: 'center' }}>

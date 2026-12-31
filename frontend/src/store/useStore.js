@@ -3,6 +3,7 @@ import { stampSets } from '../lib/file-workout.js'
 import { api, setRemoteAuth } from '../lib/api.js'
 import { localTZ } from '../lib/format.js'
 import { registerCustom, registerMuscleEdits, registerPatternEdits } from '../lib/exercises.js'
+import { registerExerciseLinks } from '../lib/exercise-links.js'
 import { DEFAULT_SECONDARY, setSecondaryWeight } from '../lib/muscles.js'
 import { setVolumeSplit, setVolumeMethod } from '../lib/volume.js'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
@@ -80,6 +81,9 @@ export const DEF = {
   // routine that uses it. Sets and the working weight stay with the routine. See
   // lib/exercise-defaults.js.
   exDefaults: {},
+  // Which exercise another one is, as the user said it: { id: the other's id, or '' = none }. They
+  // share one history (lib/exercise-links.js).
+  exLinks: {},
   // Naming: how a translated catalogue name is shown ('bilingual' = "press de banca (bench
   // press)", 'local' = translation only), plus per-exercise manual names keyed by exercise id.
   // Both are read by lib/i18n-core.js's exerciseNameFor — see lib/exercise-name.js.
@@ -352,6 +356,7 @@ export const useStore = create((set, get) => {
       json[k] = j
     }
     if (S.customEx !== customRegistered) { registerCustom(S.customEx); customRegistered = S.customEx }
+    registerExerciseLinks(S.exLinks)
     registerMuscleEdits(S.exMuscles)
     registerPatternEdits(S.exPatterns)
     setSecondaryWeight(S.secondaryVolume)
@@ -460,7 +465,7 @@ export const useStore = create((set, get) => {
   }
 
   return {
-    S: (() => { const s = loaded.S; registerCustom(s.customEx); registerMuscleEdits(s.exMuscles); registerPatternEdits(s.exPatterns); setSecondaryWeight(s.secondaryVolume); setVolumeSplit(s.volumeSplit); setVolumeMethod(s.volumeMethod, s.volumePriority); return s })(),
+    S: (() => { const s = loaded.S; registerCustom(s.customEx); registerExerciseLinks(s.exLinks); registerMuscleEdits(s.exMuscles); registerPatternEdits(s.exPatterns); setSecondaryWeight(s.secondaryVolume); setVolumeSplit(s.volumeSplit); setVolumeMethod(s.volumeMethod, s.volumePriority); return s })(),
     user: (() => { try { return JSON.parse(localStorage.getItem('gym_user')) || null } catch { return null } })(),
     ready: false,
     needsMobileOnboarding: false,   // mobile build only — set true by boot() on a genuine first launch

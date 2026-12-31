@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { EXIDX, BODYPARTS, isCardio, isBodyweightEq, allExercises, matchExercise, exOr, muscleTagsOf, catalogueRow } from './lib/exercises.js'
+import { EXIDX, BODYPARTS, isCardio, isBodyweightEq, allExercises, matchExercise, exOr, muscleTagsOf, catalogueRow, isMovekit } from './lib/exercises.js'
+import { exKey, idsOf, isRepeat, linkExercise, ofGroup, sameEx, setOfGroup, weightOf } from './lib/exercise-links.js'
+import { SOURCE_LINKS } from './lib/exercise-source-links.js'
 import { activeProfile, exAvailable, ALL_EQUIPMENT, ADJUSTABLE, newProfile, adjustableOf, adjustableFor } from './lib/equipment.js'
 import { fmtDate, fmtNum, fmtVol, fmtDur, durPart, todayISO, isoOf, uid, exCount, DAYN, MONTHS_LONG } from './lib/format.js'
 import { cyclePosition, cycleEndOf, opensNextCycle } from './lib/microcycle.js'
@@ -16,7 +18,7 @@ import { mesoState, setDeloadPct, isDeloadWorkout, DELOAD_PCT, carriedBase, rirG
 import { DeloadBadge } from './components/Deload.jsx'
 import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, setsDone, setsDoneActive, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, modeOf, effortOf, EFFORT, stepEffort, capEffort, isBw, isPerSide, sideReps, applyIntensifierPlan, MAX_PLANNED_WARMUPS, NOTE_MAX } from './lib/history.js'
 import { seedTargets } from './lib/set-reference.js'
-import { t, instrFor, exerciseNameFor, getLang, INSTR_LANGS } from './lib/i18n.js'
+import { t, instrFor, exerciseNameFor, descFor, getLang, INSTR_LANGS } from './lib/i18n.js'
 import { nav } from './lib/nav.js'
 import { starterRoutines } from './lib/starter.js'
 import Media, { Thumb } from './components/Media.jsx'
@@ -38,11 +40,11 @@ import { ladderOf, snapLoad, topOf, withAdjustable } from './lib/load-scale.js'
 import { routineExerciseConfig, classifyExercise, CLASS_NAME, CLASS_REP_RANGE } from './lib/exercise-class.js'
 import { pictureFromUrl } from './lib/image-file.js'
 import { SUPPLEMENT_SOURCES, loadSource, normName, importedFrom, importedExercise } from './lib/supplement-catalogue.js'
-import { facetSearch, ALL_DB, APP_DB } from './lib/exercise-search.js'
+import { facetSearch, ALL_DB, APP_DB, OLD_DB } from './lib/exercise-search.js'
 import { previousRoutineConfig, seedConfig, changedGlobals, applyGlobals, isGlobalField, GLOBAL_LABEL } from './lib/exercise-defaults.js'
 import { MOBILE, shareExport } from './lib/mobile.js'
 import { isWarmupRow } from './lib/workout-model.js'
-import { isFavorite, canFavorite, toggleFavorite, favoritesFirst, favoriteMap } from './lib/favorites.js'
+import { isFavorite, canFavorite, toggleFavorite, favoritesFirst, favoriteMap, favoriteCount } from './lib/favorites.js'
 import { PATTERNS, patternOf } from './lib/movement-patterns.js'
 import { nextUnfinishedUnit, unitEntryIdx } from './lib/supersetFlow.js'
 import { swapActiveExercise } from './lib/active-exercise-swap.js'
@@ -241,7 +243,7 @@ export const goalSheet = () => ui().openSheet(close => <GoalSheet close={close} 
 function OneRM({ ex }) {
   const st = useStore(s => s.S)
   const best = best1RM(st, ex.id)
-  const [w, setW] = useState(best ? best.w : (st.exWeights[ex.id] || {}).w || 20)
+  const [w, setW] = useState(best ? best.w : weightOf(st, ex.id)?.w || 20)
   const [r, setR] = useState(best ? best.r : 5)
   const est = estimate1RM(w, r)
   return <>
@@ -283,7 +285,7 @@ function ExerciseDetail({ ex: shown, close }) {
       <span className="tag"><Icon name="dumbbell" />{t(ex.eq)}</span>
       {!isCardio(ex) && muscles.secondary.map(m => <span key={'s' + m} className="tag mus-s" title={t('Secondary')}>{t(muscleLabel(m))}</span>)}
     </div>
-    {ex.desc && <div className="exnote">{ex.desc}</div>}
+    {descFor(ex) && <div className="exnote">{descFor(ex)}</div>}
     {best > 0 && <div className="small row" style={{ marginBottom: 6, gap: 5 }}><Icon name="trophy" style={{ fontSize: 14, color: 'var(--yellow)' }} />{t('Best:')} <b className="accent">{fmtNum(best)} {st.unit}</b>{last ? ` · ${t('last')} ${fmtDate(last.d)}: ${last.sets.map(s => setLabel(ex.id, s, last.target)).join(', ')}` : ''}</div>}
     <Button variant="primary" icon="plus" style={{ margin: '10px 0 4px' }} onClick={() => addToRoutineSheet(ex)}>{t('Add to my plan')}</Button>
     {ex.custom ? <div className="row" style={{ gap: 8, marginTop: 8 }}>
@@ -296,8 +298,64 @@ function ExerciseDetail({ ex: shown, close }) {
     <Button icon="copy" style={{ marginTop: 8 }} onClick={() => { close(); copyExSheet(ex, copy => exerciseDetailSheet(copy)) }}>{t('Create a copy')}</Button>
     {!isCardio(ex) && <Button icon="gear" style={{ marginTop: 8 }} onClick={() => { close(); exDefaultsSheet(ex) }}>{t('Exercise settings')}</Button>}
     {!isCardio(ex) && <PatternRow ex={ex} />}
+    <SameExerciseRow ex={ex} />
     {!isCardio(ex) && <OneRM ex={ex} />}
     {instrFor(ex).length > 0 &&<><h4 className="sec">{t('How to')}{!INSTR_LANGS.includes(getLang()) && <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}> · {t('instructions in English')}</span>}</h4><ol className="steps-list">{instrFor(ex).map((s, i) => <li key={i}>{s}</li>)}</ol></>}
+    {isMovekit(ex) && <div className="small dim" style={{ marginTop: 14 }}>
+      <a href={'https://movekit.com/exercises/' + ex.slug} target="_blank" rel="noopener noreferrer">{t('See it on MoveKit')}</a> · Exercise data by MoveKit (movekit.com), CC BY 4.0
+    </div>}
+  </>
+}
+/* Which exercise this one is, when the same movement is in several databases (lib/exercise-links.js):
+   all of them share one history. The app's own table decides for the catalogue and for what was
+   imported; here the user says it for the ones they wrote, or undoes a link they disagree with. Only
+   S.exLinks changes, never a logged session. */
+function SameExerciseRow({ ex }) {
+  const st = useStore(s => s.S)
+  const twins = idsOf(ex.id).filter(id => id !== ex.id && EXIDX[id] && !isRepeat(id))
+  const linked = exKey(ex.id) !== ex.id && !isRepeat(ex.id)
+  const link = to => {
+    update(s => { linkExercise(s, ex.id, to.id) })
+    toast(t('“{0}” and “{1}” now share one history', exerciseNameFor(ex), exerciseNameFor(to)))
+  }
+  const choose = () => ui().openSheet(close => <SameExercisePicker ex={ex} st={st} onPick={to => { close(); link(to) }} />)
+  const unlink = () => confirmSheet({
+    title: t('Keep “{0}” apart?', exerciseNameFor(ex)),
+    message: t('Each exercise goes back to its own history. No session is lost, and you can link them again.'),
+    confirmText: t('Keep apart'),
+    onConfirm: () => { update(s => { linkExercise(s, ex.id, '') }) },
+  })
+  if (!twins.length && !ex.custom) return null
+  return <>
+    <h4 className="sec">{t('Same exercise')}</h4>
+    <div className="small muted" style={{ marginBottom: 8 }}>{twins.length
+      ? t('Shares its history — sets, reps, RIR, weight and days — with: {0}.', twins.map(id => exerciseNameFor(EXIDX[id])).join(', '))
+      : t('If this exercise is also in the catalogue, link them and both show one history.')}</div>
+    {linked ? <Button icon="xmark" onClick={unlink}>{t('Keep apart')}</Button>
+      : ex.custom && <Button icon="link" onClick={choose}>{t('It is the same as…')}</Button>}
+  </>
+}
+function SameExercisePicker({ ex, st, onPick }) {
+  const [q, setQ] = useState('')
+  const [shown, setShown] = useState(40)
+  const searchRef = useRef(null)
+  const onSearchFocus = useSheetKeyboard(searchRef)
+  // Without a search, the exercises of the same muscle: what it is, most of the time.
+  const list = allExercises(st).filter(e => !sameEx(e.id, ex.id) && (q.trim() ? matchExercise(e, q) : e.tg === ex.tg && (!ex.eq || ex.eq === 'custom' || e.eq === ex.eq)))
+  return <>
+    <h3>{t('It is the same as…')}</h3>
+    <div className="muted small" style={{ marginBottom: 10 }}>{exerciseNameFor(ex)}</div>
+    <div className="picker-search picker-head">
+      <div className="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
+        <input ref={searchRef} className="input" placeholder={t('Search…')} value={q} onFocus={onSearchFocus} onChange={e => { setQ(e.target.value); setShown(40) }} /></div>
+    </div>
+    <div className="list">
+      {list.slice(0, shown).map(e => <div key={e.id} className="item" {...tappable(() => onPick(e))}>
+        <Thumb ex={e} muscle /><div className="grow"><div className="tt capitalize">{exerciseNameFor(e)}</div><div className="ss capitalize">{t(muscleLabel(e.tg || e.bp))} · {t(e.eq)}</div></div>
+      </div>)}
+      {list.length === 0 && <div className="empty">{t('No match')}</div>}
+    </div>
+    {list.length > shown && <><div style={{ height: 8 }} /><Button onClick={() => setShown(s => s + 40)}>{t('Show more')}</Button></>}
   </>
 }
 /* The routine slot an exercise fills (lib/movement-patterns.js), changeable from its detail sheet.
@@ -314,9 +372,7 @@ function PatternRow({ ex }) {
       else delete row.pattern
       return
     }
-    s.exPatterns = { ...(s.exPatterns || {}) }
-    if (key === (original || '')) delete s.exPatterns[ex.id]
-    else s.exPatterns[ex.id] = key
+    s.exPatterns = setOfGroup({ ...(s.exPatterns || {}) }, ex.id, key === (original || '') ? undefined : key)
   })
   const mark = key => !ex.custom && key === (original || '') ? t('Original') : undefined
   return <SelectRow icon="figureStrength" title={t('Movement pattern')} value={patternOf(ex) || ''} onChange={set}
@@ -349,7 +405,7 @@ function AddToRoutine({ ex, opts, close }) {
       {st.routines.map(r => <div key={r.id} className="item" {...tappable(() => pick(r.id))}>
         <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
         <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-        {r.ex.some(e => e.id === ex.id) && <span className="tag">{t('already in')}</span>}<Icon name="plus" className="chev" />
+        {r.ex.some(e => sameEx(e.id, ex.id)) && <span className="tag">{t('already in')}</span>}<Icon name="plus" className="chev" />
       </div>)}
       <div className="item" {...tappable(() => pick('_new'))}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="sparkles" /></span>
         <div className="grow"><div className="tt">{t('New routine')}</div><div className="ss">{t('Create one and start with this exercise')}</div></div><Icon name="plus" className="chev" /></div>
@@ -397,7 +453,7 @@ function ExercisePicker({ onPick, close, ctx }) {
   const searchRef = useRef(null)
   const dbStrip = useRef(null), bpStrip = useRef(null), eqStrip = useRef(null)
   const onSearchFocus = useSheetKeyboard(searchRef)
-  const wanted = db === ALL_DB ? SUPPLEMENT_SOURCES.map(s => s.id) : db === APP_DB ? [] : [db]
+  const wanted = db === ALL_DB ? SUPPLEMENT_SOURCES.map(s => s.id) : db === APP_DB || db === OLD_DB ? [] : [db]
   // A source is read over the network the first time it is shown (a failed one is retried).
   useEffect(() => {
     wanted.filter(id => !Array.isArray(sources[id]) && sources[id] !== 'loading').forEach(id => {
@@ -406,6 +462,10 @@ function ExercisePicker({ onPick, close, ctx }) {
     })
   }, [db]) // eslint-disable-line react-hooks/exhaustive-deps
   const all = allExercises(st)
+  // The main database is MoveKit's, with your own exercises and the ones you already use. The rest
+  // of the old catalogue is a database of its own, like the ones read over the network.
+  const mine = new Set((st.customEx || []).map(x => x.id))
+  const dbOf = e => (isMovekit(e) || mine.has(e.id) || favs[e.id] ? APP_DB : OLD_DB)
   const profile = activeProfile(st)
   const owned = e => !profile || showAll || exAvailable(st, e)
   let appEx = all.filter(e =>
@@ -413,7 +473,7 @@ function ExercisePicker({ onPick, close, ctx }) {
     matchExercise(e, q) && owned(e))
   if (scope === 'in') appEx = [...appEx].sort((a, b) => (favs[b.id] - favs[a.id]) || exerciseNameFor(a).localeCompare(exerciseNameFor(b)))
   appEx = favoritesFirst(st, appEx)
-  const entries = appEx.map(e => ({ db: APP_DB, bp: e.bp, eq: e.eq, key: e.id, ex: e }))
+  const entries = appEx.map(e => ({ db: dbOf(e), bp: e.bp, eq: e.eq, key: e.id, ex: e }))
   // Another database's exercises are never favourites; one already imported shows as yours.
   const imported = new Set((st.customEx || []).map(x => x && x.src).filter(Boolean))
   const needle = normName(q)
@@ -426,26 +486,28 @@ function ExercisePicker({ onPick, close, ctx }) {
   })
   // The database's choice is kept; a muscle group or equipment it lacks is set aside, not cleared.
   const { list: f, bpOn, eqOn, bpOpts, eqOpts, dbCounts } = facetSearch(entries, { db, bp, eq }, BODYPARTS)
-  const total = (db === APP_DB || db === ALL_DB ? all.length : 0) +
+  const total = (db === ALL_DB ? all.length : all.filter(e => dbOf(e) === db).length) +
     wanted.reduce((a, id) => a + (Array.isArray(sources[id]) ? sources[id].length : 0), 0)
   const loading = SUPPLEMENT_SOURCES.filter(s => wanted.includes(s.id) && sources[s.id] === 'loading')
   const failed = SUPPLEMENT_SOURCES.filter(s => wanted.includes(s.id) && sources[s.id] === 'failed')
   const shownSources = SUPPLEMENT_SOURCES.filter(s => wanted.includes(s.id) && Array.isArray(sources[s.id]))
-  const favCount = Object.keys(favs).length
+  const favCount = favoriteCount(st)
   const pickScope = v => { setScope(s => s === v ? '' : v); setShown(50) }
   const pickDb = v => { setDb(v); setShown(50) }
   const star = { fontSize: 12, display: 'inline-block', marginRight: 4, verticalAlign: '-1px' }
   const count = id => {
-    const l = id === APP_DB || id === ALL_DB ? null : sources[id]
+    const built = id === APP_DB || id === OLD_DB || id === ALL_DB
+    const l = built ? null : sources[id]
     if (l === 'loading') return '…'
-    if (l === 'failed' || (id !== APP_DB && id !== ALL_DB && !l)) return ''
+    if (l === 'failed' || (!built && !l)) return ''
     if (id === ALL_DB && SUPPLEMENT_SOURCES.some(s => !Array.isArray(sources[s.id]))) return ''
     return String(dbCounts[id] || 0)
   }
   const dbChip = (id, name) => <button key={id} className={'chip nocap' + (db === id ? ' on' : '')} aria-pressed={db === id} onClick={() => pickDb(id)}>
     {name}{count(id) && <span className="dim" style={{ marginLeft: 5 }}>{count(id)}</span>}
   </button>
-  const sourceName = id => (SUPPLEMENT_SOURCES.find(s => s.id === id) || {}).name || id
+  const sourceName = id => id === OLD_DB ? 'ExerciseDB' : (SUPPLEMENT_SOURCES.find(s => s.id === id) || {}).name || id
+  const twinOf = c => EXIDX[SOURCE_LINKS[c.key]]
   const pickOther = async c => {
     if (busy) return
     const prev = importedFrom(S().customEx, c)
@@ -498,7 +560,8 @@ function ExercisePicker({ onPick, close, ctx }) {
     <div className="small dim" style={{ margin: '10px 2px 4px' }}>{t('Exercise database')}</div>
     <div className="chips" ref={dbStrip} style={{ marginBottom: 6 }}>
       {dbChip(ALL_DB, t('All databases'))}
-      {dbChip(APP_DB, 'HipertroFit')}
+      {dbChip(APP_DB, 'MoveKit')}
+      {dbChip(OLD_DB, 'ExerciseDB')}
       {SUPPLEMENT_SOURCES.map(s => dbChip(s.id, s.name))}
     </div>
     <div className="small dim" style={{ margin: '4px 2px 4px' }}>{t('Muscle group')}</div>
@@ -529,15 +592,17 @@ function ExercisePicker({ onPick, close, ctx }) {
         </div>
         : <div key={key} className="item" {...tappable(() => pickOther(c))}>
           <Thumb ex={{ id: c.key, n: c.n, img: c.imageUrl, tg: c.primaries[0], bp: c.bp }} muscle />
-          <div className="grow"><div className="tt capitalize">{c.n}</div><div className="ss capitalize">{[c.primaries[0] ? t(muscleLabel(c.primaries[0])) : c.bp && t(c.bp), c.eq && t(c.eq)].filter(Boolean).join(' · ')}</div></div>
+          <div className="grow"><div className="tt capitalize">{c.n}</div><div className="ss capitalize">{[c.primaries[0] ? t(muscleLabel(c.primaries[0])) : c.bp && t(c.bp), c.eq && t(c.eq)].filter(Boolean).join(' · ')}</div>
+            {twinOf(c) && <div className="ss">{t('Shares the history of “{0}”', exerciseNameFor(twinOf(c)))}</div>}</div>
           {db === ALL_DB && <span className="tag">{sourceName(c.source)}</span>}
           {busy === c.key ? <span className="small dim">{t('Loading…')}</span> : <Icon name="plus" className="chev" />}
         </div>)}
       {f.length === 0 && scope === 'in' && <div className="empty">{t('No favourites yet — exercises you add to a routine or a workout show up here.')}</div>}
-      {f.length === 0 && scope !== 'in' && !loading.length && <div className="empty">{t('No match')}</div>}
+      {f.length === 0 && scope !== 'in' && !loading.length && <div className="empty">{t('No match')}
+        {db !== ALL_DB && <div style={{ marginTop: 10 }}><Button size="sm" onClick={() => pickDb(ALL_DB)}>{t('Search every database')}</Button></div>}</div>}
     </div>
     {f.length > shown && <><div style={{ height: 8 }} /><Button onClick={() => setShown(s => s + 50)}>{t('Show more')}</Button></>}
-    {shownSources.length > 0 && <div className="small dim" style={{ marginTop: 10 }}>{shownSources.map(s => <div key={s.id}>{s.credit}</div>)}</div>}
+    <div className="small dim" style={{ marginTop: 10 }}>{(db === APP_DB || db === ALL_DB) && <div>Exercise data by MoveKit (movekit.com), CC BY 4.0</div>}{shownSources.map(s => <div key={s.id}>{s.credit}</div>)}</div>
   </>
 }
 // `ctx` tells the volume gaps above the list where the picker was opened from (lib/picker-gaps.js):
@@ -751,7 +816,7 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine, initial, def
   const cardio = isCardio(ex.id)
   // What this exercise was given the first time it was configured, anywhere. A new instance
   // starts from it (that is the point of a global field); one being edited already carries it.
-  const globals = st.exDefaults?.[ex.id]
+  const globals = ofGroup(st.exDefaults, ex.id)
   const base = existing || initial || defaultConfig(ex.id)
   const seed = existing ? base : seedConfig(base, globals, cardio ? 'cardio' : modeOf({ ...base, id: ex.id }))
   const [c, setC] = useState(() => {
@@ -904,7 +969,7 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine, initial, def
       {!cardio && muscleTagsOf(ex).secondary
         .map(m => <span key={'s' + m} className="tag mus-s">{t(muscleLabel(m))}</span>)}
     </div>
-    {ex.desc && <div className="exnote">{ex.desc}</div>}
+    {descFor(ex) && <div className="exnote">{descFor(ex)}</div>}
     {/* A colour with no key is a riddle: say once, up front, what the marked fields mean. */}
     <div className="small gfield-key" style={{ marginBottom: 14 }}>
       {defaults
@@ -1996,7 +2061,7 @@ function TopWeight({ entryIdx, close }) {
   const entry = A ? A.entries[entryIdx] : null
   const ex = entry && EXIDX[entry.id]
   const maxSet = entry ? Math.max(0, ...entry.sets.filter(s => s.done && !isWarmupRow(s)).map(s => s.w || 0)) : 0
-  const prevBest = entry ? Math.max((st.exWeights[entry.id] || {}).w || 0, bestWeightFor(st, entry.id)) : 0
+  const prevBest = entry ? Math.max(weightOf(st, entry.id)?.w || 0, bestWeightFor(st, entry.id)) : 0
   const [v, setV] = useState(entry ? (Math.max(maxSet, prevBest) || entry.target.weight || 0) : 0)
   useEffect(() => { if (!entry) close() }, [!entry])
 
@@ -2012,15 +2077,15 @@ function TopWeight({ entryIdx, close }) {
     if (!isFinite(n) || n < 0) { toast(t('Enter a valid weight')); return }
     update(s => {
       s.active.entries[entryIdx].topW = n
-      const cur = s.exWeights[entry.id]
-      s.exWeights[entry.id] = { w: Math.max(n, cur ? cur.w : 0), d: todayISO() }
+      const cur = weightOf(s, entry.id)
+      setOfGroup(s.exWeights, entry.id, { w: Math.max(n, cur ? cur.w : 0), d: todayISO() })
     })
     close()
     if (advance && unitDone) {
       if (workoutDone) workoutCompleteSheet()               // no unfinished unit → finish/continue prompt
       else update(s => { s.active.cur = unitEntryIdx(s.active.entries, nextUnit) })
     } else {
-      toast(t('Tracked — next time starts at {0}', fmtNum(S().exWeights[entry.id].w) + ' ' + st.unit))
+      toast(t('Tracked — next time starts at {0}', fmtNum(weightOf(S(), entry.id).w) + ' ' + st.unit))
       // Superset with partners still to do: land on the next member with sets left, wrapping.
       if (!unitDone && unit.length > 1) {
         const pos = unit.indexOf(entryIdx)
@@ -2066,7 +2131,7 @@ function ExerciseNote({ entryIdx, close }) {
   const ex = entry ? exOr(entry.id) : null
   const [note, setNote] = useState(entry?.note || '')
   const [pin, setPin] = useState(!!entry?.notePin)
-  const [standing, setStanding] = useState(entry ? (st.exNotes?.[entry.id] || '') : '')
+  const [standing, setStanding] = useState(entry ? (ofGroup(st.exNotes, entry.id) || '') : '')
   useEffect(() => { if (!entry) close() }, [!entry])
   if (!entry) return null
 
@@ -2080,8 +2145,7 @@ function ExerciseNote({ entryIdx, close }) {
         else { delete e.note; delete e.notePin }
       }
       s.exNotes = s.exNotes || {}
-      if (always) s.exNotes[entry.id] = always
-      else delete s.exNotes[entry.id]
+      setOfGroup(s.exNotes, entry.id, always || undefined)
     })
     close()
   }

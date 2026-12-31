@@ -1,8 +1,10 @@
 import { EXDB } from './exercises-data.js'
 import { exerciseMuscleMetadataFor } from './exercise-muscles.js'
 import { isPattern } from './movement-patterns.js'
-import { t, getVersion, exerciseNameSearchText } from './i18n-core.js'
+import { t, getVersion, exerciseNameSearchText, descFor } from './i18n-core.js'
 import { REPDB_MAIN_IMAGES, REPDB_IMAGE_BASE } from './exercise-images.js'
+import { MOVEKIT_NEW, MOVEKIT_SHARED } from './movekit-data.js'
+import { isRepeat, linkCustoms, ofGroup } from './exercise-links.js'
 
 export { EXDB }
 
@@ -10,7 +12,17 @@ export { EXDB }
 // the reviewed muscle metadata (lib/exercise-muscles.js) as a narrow overlay, so imports and
 // historical tests that rely on the upstream shape keep working while EXIDX and pickers see the
 // corrected model.
+//
+// MoveKit (lib/movekit-data.js) is the main database. An exercise both have keeps its old id, so
+// everything logged with it stays where it was, and takes MoveKit's name (`was` is the old one,
+// `al` the other names it goes by, `slug` its page there); the rest of MoveKit is added with ids
+// `mk<number>`.
+const movekitOf = {}
+for (const { ids, slug, n, al } of Object.values(MOVEKIT_SHARED)) for (const id of ids) movekitOf[id] = { slug, n, al }
+
 const catalogueExercise = ex => {
+  const shared = movekitOf[ex?.id]
+  if (shared) ex = { ...ex, ...shared, was: ex.n }
   // A RepDB main picture replaces the bundled one for the same built-in id (lib/exercise-images.js).
   const picture = REPDB_MAIN_IMAGES[ex?.id]
   if (picture) ex = { ...ex, img: REPDB_IMAGE_BASE + picture }
@@ -26,7 +38,19 @@ const catalogueExercise = ex => {
   return out
 }
 
-export const CATALOGUE = EXDB.map(catalogueExercise)
+const movekitExercise = ex => ({ sm: [], st: [], ...ex, ...(ex.img ? { img: REPDB_IMAGE_BASE + ex.img } : {}) })
+
+export const CATALOGUE = [...EXDB.map(catalogueExercise), ...MOVEKIT_NEW.map(movekitExercise)]
+
+/** Whether an exercise is in MoveKit, the main database (the other built-ins come from ExerciseDB). */
+export const isMovekit = ex => !!ex?.slug
+
+// What lists offer: MoveKit first, then what only the old catalogue has. A row that is another one
+// written twice is left out — it still resolves by id, and shares that one's history.
+const LISTED = (() => {
+  const rows = CATALOGUE.filter(ex => !isRepeat(ex.id))
+  return [...rows.filter(isMovekit), ...rows.filter(ex => !isMovekit(ex))]
+})()
 
 // The generated dataset already supplies secondary muscles for most exercises. Keep the
 // handful of conservative catalogue additions that are useful to the muscle map here so a
@@ -77,13 +101,13 @@ function rebuildEdits() {
   editedRow.clear()
   for (const ex of CATALOGUE) {
     let row = ex
-    const edit = muscleEdits[ex.id]
+    const edit = ofGroup(muscleEdits, ex.id)
     const primaries = Array.isArray(edit?.primaries) ? [...new Set(edit.primaries)] : []
     if (primaries.length) {
       const secondaries = [...new Set(Array.isArray(edit.secondaries) ? edit.secondaries : [])].filter(m => !primaries.includes(m))
       row = { ...row, primaries, secondaries, musclesEdited: true }
     }
-    const pattern = patternEdits[ex.id]
+    const pattern = ofGroup(patternEdits, ex.id)
     if (pattern === '' || isPattern(pattern)) {
       row = { ...row, patternEdited: true }
       if (pattern) row.pattern = pattern
@@ -128,10 +152,11 @@ export function registerCustom(list) {
     if (builtIn) EXIDX[id] = withEdits(builtIn)
   })
   customIds = (list || []).map(e => e.id)
+  linkCustoms(list)
   ;(list || []).forEach(e => { EXIDX[e.id] = e })
 }
 // Full searchable catalogue — customs first so your own exercises are easy to find.
-export const allExercises = st => [...(st.customEx || []), ...CATALOGUE.map(withEdits)]
+export const allExercises = st => [...(st.customEx || []), ...LISTED.map(withEdits)]
 
 function searchableText(value) {
   if (Array.isArray(value)) return value.map(searchableText).join(' ')
@@ -159,7 +184,7 @@ export function searchScore(exercise, query) {
   const needle = searchableText(query).toLowerCase().trim()
   if (!needle) return 1
   const source = exercise && typeof exercise === 'object' ? exercise : {}
-  const fields = [['n', 100], ['tg', 40], ['eq', 40], ['sm', 30], ['muscleGroups', 30], ['primaries', 30], ['secondaries', 30], ['desc', 10], ['cues', 10]]
+  const fields = [['n', 100], ['was', 90], ['al', 80], ['tg', 40], ['eq', 40], ['sm', 30], ['muscleGroups', 30], ['primaries', 30], ['secondaries', 30], ['desc', 10], ['cues', 10]]
   // Token-level matching: every query word must match somewhere (any order), so
   // "press bench" finds "Bench Press". The score sums each token's best hit.
   const tokens = needle.split(/[^a-z0-9]+/).filter(Boolean)
@@ -246,7 +271,7 @@ function corpusOf(e) {
     e?.eq || '', t(e?.eq || ''),
     e?.bp || '', t(e?.bp || ''),
     ...sm, ...sm.map(m => t(m)),
-    e?.desc || ''
+    descFor(e)
   ].join(' '))
   corpusCache.set(e, { v, s })
   return s

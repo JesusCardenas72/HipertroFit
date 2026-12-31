@@ -7,12 +7,12 @@ import { useSyncExternalStore } from 'react'
 import {
   LANGS, INSTR_LANGS, EXERCISE_NAME_LANGS, DATE_LOCALES,
   getLang, dateLocale, t, tn, instrFor, exerciseNameFor, exerciseNameSearchText,
-  exerciseNameOverrideFor, catalogueNameFor, getVersion, _setLangState, _setExerciseNameOptions
+  exerciseNameOverrideFor, catalogueNameFor, descFor, getVersion, _setLangState, _setExerciseNameOptions
 } from './i18n-core.js'
 
 export {
   LANGS, INSTR_LANGS, EXERCISE_NAME_LANGS, DATE_LOCALES,
-  getLang, dateLocale, t, tn, instrFor, exerciseNameFor, exerciseNameSearchText, exerciseNameOverrideFor, catalogueNameFor
+  getLang, dateLocale, t, tn, instrFor, exerciseNameFor, exerciseNameSearchText, exerciseNameOverrideFor, catalogueNameFor, descFor
 }
 export { NAME_STYLES, DEFAULT_NAME_STYLE } from './exercise-name.js'
 
@@ -21,6 +21,7 @@ export { NAME_STYLES, DEFAULT_NAME_STYLE } from './exercise-name.js'
 const localePacks = import.meta.glob('../locales/*.js')
 const instrPacks = import.meta.glob('../instr/*.js')
 const exerciseNamePacks = import.meta.glob('../exercise-names/*.js')
+const movekitPacks = import.meta.glob('../exercise-names/movekit/*.js')
 
 // React subscription bookkeeping — kept here, not in core, so core has zero React coupling.
 const subs = new Set()
@@ -38,7 +39,7 @@ export function setExerciseNameOptions(style, overrides) {
 export async function setLang(l) {
   if (!LANGS[l]) l = 'en'
   if (l === getLang() && getVersion() > 0) return
-  let dict = {}, instr = null, exerciseNames = null
+  let dict = {}, instr = null, exerciseNames = null, movekitNames = null
   try { dict = l === 'en' ? {} : (await localePacks['../locales/' + l + '.js']()).default } catch (e) { dict = {} }
   try { instr = l === 'en' || !INSTR_LANGS.includes(l) ? null : (await instrPacks['../instr/' + l + '.js']()).default } catch (e) { instr = null }
   try {
@@ -46,7 +47,8 @@ export async function setLang(l) {
       ? null
       : (await exerciseNamePacks['../exercise-names/' + l + '.js']()).default
   } catch (e) { exerciseNames = null }
-  _setLangState(l, dict, instr, exerciseNames)
+  try { movekitNames = (await movekitPacks['../exercise-names/movekit/' + l + '.js']?.())?.default || null } catch (e) { movekitNames = null }
+  _setLangState(l, dict, instr, exerciseNames, movekitNames)
   notify()
 }
 

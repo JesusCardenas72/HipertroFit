@@ -1,0 +1,1175 @@
+# The same exercise in the databases the picker imports from (lib/supplement-catalogue.js) and in
+# the app's own catalogue. One per line: <source>:<id in that source> | <catalogue id, or MoveKit
+# slug when only MoveKit has it> | <name in the source, for reading>.
+# Reviewed by hand: a wrong line mixes two histories, so when in doubt there is no line. Someone who
+# knows better links them from the exercise's own sheet (S.exLinks).
+exerciseapi:arnold-press | 2137 | Arnold press
+exerciseapi:assisted-pistol-squat | assisted-pistol-squat | Assisted pistol squat
+exerciseapi:back-extension | 0489 | Back extension
+exerciseapi:barbell-bench-press | 0025 | Barbell bench press
+exerciseapi:barbell-biceps-curl | 0031 | Barbell biceps curl
+exerciseapi:barbell-hip-thrust | 0058 | Barbell hip thrust
+exerciseapi:barbell-overhead-press | barbell-overhead-press | Barbell overhead press
+exerciseapi:barbell-row | 0027 | Bent-over barbell row
+exerciseapi:barbell-shrug | 0095 | Barbell shrug
+exerciseapi:barbell-squat | 0043 | Barbell squat
+exerciseapi:bench-dips | 0129 | Bench dips
+exerciseapi:bicycle-crunch | 0003 | Bicycle crunch
+exerciseapi:bird-dog | bird-dog | Bird dog
+exerciseapi:bodyweight-squat | bodyweight-squat | Bodyweight squat
+exerciseapi:bulgarian-split-squat | 0410 | Bulgarian split squat
+exerciseapi:burpees | 1160 | Burpees
+exerciseapi:butterflies | 0596 | Machine chest fly (pec deck)
+exerciseapi:cable-chest-press | cable-chest-press | Cable chest press
+exerciseapi:cable-crossover | 0188 | Cable crossover
+exerciseapi:cable-crunch | 0175 | Cable crunch
+exerciseapi:cable-curl | 0868 | Cable curl
+exerciseapi:cable-front-raise | 0162 | Cable front raise
+exerciseapi:cable-glute-kickback | cable-kickback | Cable glute kickback
+exerciseapi:cable-hip-abduction | cable-hip-abduction | Cable hip abduction
+exerciseapi:cable-lateral-raises | 0192 | Cable lateral raises
+exerciseapi:cable-overhead-triceps-extension | 0194 | Cable overhead triceps extension
+exerciseapi:cable-shoulder-press | 0219 | Cable shoulder press
+exerciseapi:cable-upright-row | 0246 | Cable upright row
+exerciseapi:cat-cow | cat-camel | Cat-cow
+exerciseapi:chin-tuck | seated-chin-tuck-neck-retraction | Chin tuck
+exerciseapi:close-grip-bench-press | 0030 | Close-grip bench press
+exerciseapi:cobra-stretch | abdominals-stretch-variation-one | Cobra stretch
+exerciseapi:concentration-curl | 0297 | Concentration curl
+exerciseapi:crunch | 0274 | Abdominal crunch
+exerciseapi:dead-bug | 0276 | Dead bug
+exerciseapi:dead-hang | dead-hang | Dead hang
+exerciseapi:deadlift | 0032 | Deadlift
+exerciseapi:decline-bench-press | 0033 | Decline barbell bench press
+exerciseapi:diamond-push-up | 0283 | Diamond push-up
+exerciseapi:dips-machine | 1451 | Dips machine
+exerciseapi:doorway-chest-stretch | doorway-chest-stretch | Doorway chest stretch
+exerciseapi:dragon-flag | bench-dragon-flag | Dragon flag
+exerciseapi:dumbbell-bench-press | 0289 | Dumbbell bench press
+exerciseapi:dumbbell-flyes | 0308 | Dumbbell flyes
+exerciseapi:dumbbell-hammer-biceps-curl | 0313 | Dumbbell hammer curl
+exerciseapi:dumbbell-lateral-raises | 0334 | Dumbbell lateral raises
+exerciseapi:dumbbell-lunges | 0336 | Dumbbell lunges
+exerciseapi:dumbbell-pullover | 0375 | Dumbbell pullover
+exerciseapi:dumbbell-row | 0293 | Bent-over dumbbell row
+exerciseapi:dumbbell-shrug | 0406 | Dumbbell shrug
+exerciseapi:dumbbell-wrist-curl-over-bench | 0369 | Dumbbell wrist curl over bench
+exerciseapi:face-pull | machine-face-pulls | Face pull
+exerciseapi:farmers-walk | 2133 | Farmer's walk
+exerciseapi:front-raise | 0310 | Front raise
+exerciseapi:front-squat | 0042 | Front squat
+exerciseapi:glute-bridge | 3013 | Glute bridge
+exerciseapi:goblet-squats | 1760 | Goblet squat
+exerciseapi:good-morning | 0044 | Good morning
+exerciseapi:hanging-leg-raise | 0472 | Hanging leg raise
+exerciseapi:hip-90-90 | 90-90-hip-switches | 90/90 hip switch
+exerciseapi:hip-abduction | 0597 | Hip abduction machine
+exerciseapi:hip-adduction | 0598 | Hip adduction machine
+exerciseapi:hollow-hold | hollow-body-hold | Hollow hold
+exerciseapi:hollow-rock | hollow-rocks | Hollow rock
+exerciseapi:incline-barbell-bench-press | 0047 | Incline barbell bench press
+exerciseapi:incline-chest-press-machine | 1299 | Incline chest press machine
+exerciseapi:incline-dumbbell-curl | 0315 | Incline dumbbell curl
+exerciseapi:incline-dumbbell-press | 0314 | Incline dumbbell press
+exerciseapi:inverted-row | 0499 | Inverted row
+exerciseapi:jump-rope | 2612 | Jump rope
+exerciseapi:jumping-jacks | jumping-jack | Jumping jacks
+exerciseapi:leg-press | 0739 | Leg press
+exerciseapi:low-cable-fly | 0179 | Low cable fly (low-to-high)
+exerciseapi:lying-leg-curls | 0586 | Lying leg curl
+exerciseapi:machine-hip-thrust | machine-hip-thrust | Machine hip thrust
+exerciseapi:mountain-climbers | 0630 | Mountain climbers
+exerciseapi:pallof-press | cable-pallof-press | Pallof press
+exerciseapi:plank | front-plank | Plank
+exerciseapi:preacher-curl | 0070 | Preacher curl
+exerciseapi:pull-ups | 0652 | Pull-ups
+exerciseapi:push-ups | 0662 | Push-ups
+exerciseapi:quadruped-thoracic-rotation | quadruped-thoracic-rotation | Quadruped thoracic rotation
+exerciseapi:reverse-fly | 0383 | Reverse fly
+exerciseapi:romanian-deadlift | 0085 | Romanian deadlift
+exerciseapi:russian-twist | 0687 | Russian twist
+exerciseapi:seated-cable-back-rows | 0861 | Seated cable row
+exerciseapi:seated-calf-raises | calf-raise-seated | Seated calf raise
+exerciseapi:seated-dumbbell-overhead-shoulder-press | 0405 | Seated dumbbell shoulder press
+exerciseapi:seated-leg-curl | 0599 | Seated leg curl
+exerciseapi:seated-leg-extensions | 0585 | Leg extension
+exerciseapi:seated-row-machine | 1350 | Seated row machine
+exerciseapi:side-plank | 0705 | Side plank
+exerciseapi:sissy-squat | 1489 | Sissy squat
+exerciseapi:sit-ups | 0735 | Sit-up
+exerciseapi:skull-crusher | 0061 | Lying triceps extension (skull crusher)
+exerciseapi:sled-hack-squat | 0743 | Sled hack squat (45°)
+exerciseapi:standing-barbell-reverse-wrist-curl | 0082 | Standing barbell reverse wrist curl
+exerciseapi:straight-arm-pulldown | 0238 | Straight-arm pulldown
+exerciseapi:sumo-deadlift | 0117 | Sumo deadlift
+exerciseapi:superman | supermans | Superman
+exerciseapi:triceps-kickback | 0333 | Triceps kickback
+exerciseapi:upright-row | 0120 | Barbell upright row
+exerciseapi:wall-handstand | wall-handstand-hold | Wall handstand
+exerciseapi:wrist-curl | 0401 | Wrist curl
+gymbells:Ab_Crunch_Machine | 1452 | Machine Crunch
+gymbells:Alternate_Hammer_Curl | alternating-hammer-curl | Dumbbell Hammer Curl, Alternating
+gymbells:Alternating_Renegade_Row | kettlebell-renegade-rows | Kettlebell Renegade Row
+gymbells:Archer_Push-Up | 3294 | Archer Push-Up
+gymbells:Arm_Circles | arm-circles-front-back | Arm Circles
+gymbells:Arnold_Dumbbell_Press | 2137 | Arnold Press
+gymbells:Band_Assisted_Pull-Up | 0970 | Band Assisted Pull-Up
+gymbells:Band_Clamshell | banded-clamshell | Band Clamshell
+gymbells:Band_Curl | band-curl | Band Curl
+gymbells:Band_Face_Pull | band-high-face-pull | Band Face Pull
+gymbells:Band_Front_Raise | 0978 | Band Front Raise
+gymbells:Band_Glute_Bridge | band-glute-bridge | Band Glute Bridge
+gymbells:Band_Good_Morning | band-good-morning | Band Good Morning
+gymbells:Band_Leg_Curl | band-leg-curl | Band Leg Curl
+gymbells:Band_Romanian_Deadlift | band-romanian-deadlift | Band Romanian Deadlift
+gymbells:Band_Squat | 1004 | Band Squat
+gymbells:Band_Straight-Arm_Pulldown | band-straight-arm-pulldown | Band Straight-Arm Pulldown
+gymbells:Band_Triceps_Kickback | band-tricep-kickbacks | Band Triceps Kickback
+gymbells:Barbell_Ab_Rollout_-_On_Knees | 0084 | Barbell Rollout
+gymbells:Barbell_Back_Squat_Low_Bar | 1435 | Barbell Back Squat, Low Bar
+gymbells:Barbell_Bench_Press_-_Medium_Grip | 0025 | Barbell Bench Press
+gymbells:Barbell_Bench_Press_Reverse_Grip | reverse-grip-barbell-bench-press | Barbell Bench Press, Reverse Grip
+gymbells:Barbell_Bulgarian_Split_Squat | 0099 | Barbell Bulgarian Split Squat
+gymbells:Barbell_Curl | 0031 | Barbell Curl
+gymbells:Barbell_Curl_Close_Grip | 0106 | Barbell Curl, Close Grip
+gymbells:Barbell_Curl_Wide_Grip | 0113 | Barbell Curl, Wide Grip
+gymbells:Barbell_Deadlift | 0032 | Barbell Deadlift
+gymbells:Barbell_Floor_Press | barbell-floor-press | Barbell Floor Press
+gymbells:Barbell_Front_Raise | 0041 | Barbell Front Raise
+gymbells:Barbell_Glute_Bridge | 1409 | Barbell Glute Bridge
+gymbells:Barbell_Hip_Thrust | 0058 | Barbell Hip Thrust
+gymbells:Barbell_Incline_Bench_Press_-_Medium_Grip | 0047 | Incline Barbell Bench Press
+gymbells:Barbell_Lateral_Lunge | 1410 | Barbell Lateral Lunge
+gymbells:Barbell_Lunge | 0054 | Barbell Lunge
+gymbells:Barbell_Pullover | 0073 | Barbell Pullover
+gymbells:Barbell_Rear_Delt_Row | 0076 | Barbell Rear Delt Row
+gymbells:Barbell_Reverse_Lunge | 0078 | Barbell Reverse Lunge
+gymbells:Barbell_Shoulder_Press | 0091 | Seated Barbell Shoulder Press
+gymbells:Barbell_Shrug | 0095 | Barbell Shrug
+gymbells:Barbell_Shrug_Behind_the_Back | barbell-behind-the-back-30-degree-shrug | Barbell Shrug, Behind the Back
+gymbells:Barbell_Skull_Crusher | 0061 | Barbell Skull Crusher
+gymbells:Barbell_Split_Squat | 2810 | Barbell Split Squat
+gymbells:Barbell_Squat | 0043 | Barbell Back Squat
+gymbells:Barbell_Step_Ups | 0114 | Barbell Step-Up
+gymbells:Barbell_Thruster | 3305 | Barbell Thruster
+gymbells:Barbell_Walking_Lunge | barbell-walking-lunge | Barbell Walking Lunge
+gymbells:Bayesian_Curl | bayesian-curl | Bayesian Curl
+gymbells:Bench_Dips | 0129 | Bench Dip
+gymbells:Bent_Over_Barbell_Row | 0027 | Bent-Over Barbell Row
+gymbells:Bent_Over_Two-Dumbbell_Row | 0293 | Bent-Over Dumbbell Row
+gymbells:Bird_Dog | bird-dog | Bird Dog
+gymbells:Bodyweight_Calf_Raise | 1373 | Bodyweight Calf Raise
+gymbells:Bodyweight_Good_Morning | good-mornings | Bodyweight Good Morning
+gymbells:Bodyweight_Lateral_Lunge | bodyweight-alternating-lateral-lunge | Bodyweight Lateral Lunge
+gymbells:Bodyweight_Reverse_Lunge | bodyweight-reverse-lunge | Bodyweight Reverse Lunge
+gymbells:Bodyweight_Squat | bodyweight-squat | Bodyweight Squat
+gymbells:Box_Squat | barbell-box-squats | Box Squat
+gymbells:Bradford_Press | 0105 | Bradford Press
+gymbells:Broad_Jump | broad-jump | Broad Jump
+gymbells:Burpee | 1160 | Burpee
+gymbells:Butt_Lift_Bridge | 3013 | Glute Bridge
+gymbells:Butterfly | 0596 | Machine Chest Fly
+gymbells:Cable_Calf_Raise | 1375 | Cable Calf Raise
+gymbells:Cable_Chest_Press | cable-chest-press | Cable Chest Press
+gymbells:Cable_Chest_Press_One-Arm | cable-standing-single-arm-chest-press | Cable Chest Press, One-Arm
+gymbells:Cable_Concentration_Curl | 1631 | Cable Concentration Curl
+gymbells:Cable_Crossover | 0188 | Cable Crossover
+gymbells:Cable_Crunch | 0175 | Cable Crunch
+gymbells:Cable_Curl_One-Arm | 0190 | Cable Curl, One-Arm
+gymbells:Cable_Drag_Curl | 1632 | Cable Drag Curl
+gymbells:Cable_Fly_High_to_Low | cable-high-to-low-fly | Cable Fly, High to Low
+gymbells:Cable_Fly_One-Arm | single-arm-cable-fly | Cable Fly, One-Arm
+gymbells:Cable_Front_Raise | 0162 | Cable Front Raise
+gymbells:Cable_Hammer_Curls_-_Rope_Attachment | 0165 | Cable Hammer Curl
+gymbells:Cable_Hip_Abduction | cable-hip-abduction | Cable Hip Abduction
+gymbells:Cable_Hip_Adduction | 0168 | Cable Hip Adduction
+gymbells:Cable_One_Arm_Tricep_Extension | 0231 | One-Arm Cable Triceps Extension
+gymbells:Cable_Overhead_Extension_One-Arm | single-arm-overhead-cable-extension | Cable Overhead Extension, One-Arm
+gymbells:Cable_Preacher_Curl | 0195 | Cable Preacher Curl
+gymbells:Cable_Rear_Delt_Fly | cable-crossover-rear-delt-fly | Cable Rear Delt Fly
+gymbells:Cable_Rear_Delt_Row | cable-single-arm-rear-delt-row | Cable Rear Delt Row
+gymbells:Cable_Reverse_Crunch | 0873 | Cable Reverse Crunch
+gymbells:Cable_Reverse_Curl | 0206 | Cable Reverse Curl
+gymbells:Cable_Shoulder_Press | 0219 | Cable Shoulder Press
+gymbells:Cable_Shrug | 0220 | Cable Shrug
+gymbells:Cable_Side_Bend | 0222 | Cable Side Bend
+gymbells:Cable_Triceps_Kickback | 0860 | Cable Triceps Kickback
+gymbells:Cable_Upright_Row | 0246 | Cable Upright Row
+gymbells:Cable_Upright_Row_Rope | cable-rope-upright-row | Cable Upright Row, Rope
+gymbells:Cable_Wrist_Curl | 0247 | Cable Wrist Curl
+gymbells:Calf_Press_On_The_Leg_Press_Machine | 1391 | Leg Press Calf Raise
+gymbells:Cat-Cow | cat-camel | Cat-Cow
+gymbells:Chin-Up | 1326 | Chin-Up
+gymbells:Clean_and_Press | 0028 | Clean and Press
+gymbells:Close-Grip_Barbell_Bench_Press | 0030 | Barbell Bench Press, Close Grip
+gymbells:Commando_Pull-Up | commando-pull-up | Commando Pull-Up
+gymbells:Concentration_Curls | 0297 | Concentration Curl
+gymbells:Cossack_Squat | cossack-squat | Cossack Squat
+gymbells:Cross-Body_Hammer_Curl | 0298 | Cross-Body Hammer Curl
+gymbells:Crunches | 0274 | Crunch
+gymbells:Curtsy_Lunge | bodyweight-alternating-curtsy-lunge | Curtsy Lunge
+gymbells:Dead_Bug | 0276 | Dead Bug
+gymbells:Dead_Hang | dead-hang | Dead Hang
+gymbells:Decline_Barbell_Bench_Press | 0033 | Decline Barbell Bench Press
+gymbells:Decline_Crunch | 0277 | Decline Crunch
+gymbells:Decline_Dumbbell_Bench_Press | 0301 | Decline Dumbbell Bench Press
+gymbells:Decline_Dumbbell_Fly | 0302 | Decline Dumbbell Fly
+gymbells:Deficit_Deadlift | deficit-deadlift | Deficit Deadlift
+gymbells:Devil_Press | devil-press | Devil Press
+gymbells:Dip_Machine | 1451 | Machine Dip
+gymbells:Dips_-_Chest_Version | 0814 | Chest Dip
+gymbells:Drag_Curl | 0038 | Drag Curl
+gymbells:Dumbbell_Around_the_World | 2143 | Dumbbell Around the World
+gymbells:Dumbbell_Bench_Press | 0289 | Dumbbell Bench Press
+gymbells:Dumbbell_Bench_Press_Neutral_Grip | 0352 | Dumbbell Bench Press, Neutral Grip
+gymbells:Dumbbell_Bench_Press_One-Arm | single-arm-dumbbell-bench-press | Dumbbell Bench Press, One-Arm
+gymbells:Dumbbell_Bicep_Curl | 0416 | Dumbbell Curl
+gymbells:Dumbbell_Bulgarian_Split_Squat | 0410 | Dumbbell Bulgarian Split Squat
+gymbells:Dumbbell_Burpee | 1201 | Dumbbell Burpee
+gymbells:Dumbbell_Calf_Raise_Single_Leg | 0409 | Dumbbell Calf Raise, Single Leg
+gymbells:Dumbbell_Clean | 0295 | Dumbbell Clean
+gymbells:Dumbbell_Cuban_Press | 0299 | Dumbbell Cuban Press
+gymbells:Dumbbell_Dead_Bug | dead-bug-weighted | Dumbbell Dead Bug
+gymbells:Dumbbell_Deadlift | 0300 | Dumbbell Deadlift
+gymbells:Dumbbell_Floor_Press | floor-press | Dumbbell Floor Press
+gymbells:Dumbbell_Flyes | 0308 | Dumbbell Fly
+gymbells:Dumbbell_Front_Squat | dumbbell-front-squat | Dumbbell Front Squat
+gymbells:Dumbbell_Goblet_Squat | 1760 | Dumbbell Goblet Squat
+gymbells:Dumbbell_High_Pull | dumbbell-high-pull | Dumbbell High Pull
+gymbells:Dumbbell_Incline_Row | 0327 | Incline Dumbbell Row
+gymbells:Dumbbell_Lateral_Lunge | dumbbell-lateral-lunge | Dumbbell Lateral Lunge
+gymbells:Dumbbell_Lunges | 0336 | Dumbbell Lunge
+gymbells:Dumbbell_Overhead_Extension_One-Arm | 0362 | Dumbbell Overhead Extension, One-Arm
+gymbells:Dumbbell_Preacher_Curl | 0372 | Dumbbell Preacher Curl
+gymbells:Dumbbell_Push_Press | 1700 | Dumbbell Push Press
+gymbells:Dumbbell_Rear_Lunge | 0381 | Dumbbell Reverse Lunge
+gymbells:Dumbbell_Reverse_Curl | 0429 | Dumbbell Reverse Curl
+gymbells:Dumbbell_Reverse_Wrist_Curl | 0385 | Dumbbell Reverse Wrist Curl
+gymbells:Dumbbell_Romanian_Deadlift | 1459 | Dumbbell Romanian Deadlift
+gymbells:Dumbbell_Russian_Twist | dumbbell-russian-twist | Dumbbell Russian Twist
+gymbells:Dumbbell_Shoulder_Press | 0426 | Dumbbell Shoulder Press
+gymbells:Dumbbell_Shrug | 0406 | Dumbbell Shrug
+gymbells:Dumbbell_Side_Bend | 0407 | Dumbbell Side Bend
+gymbells:Dumbbell_Single-Leg_Romanian_Deadlift | single-leg-dumbbell-romanian-deadlift | Dumbbell Single-Leg Romanian Deadlift
+gymbells:Dumbbell_Sit-Up | dumbbell-situp | Dumbbell Sit-Up
+gymbells:Dumbbell_Spider_Curl | 0374 | Dumbbell Spider Curl
+gymbells:Dumbbell_Squat | 0413 | Dumbbell Squat
+gymbells:Dumbbell_Step_Ups | 0431 | Dumbbell Step-Up
+gymbells:Dumbbell_Suitcase_Carry | dumbbell-suitcase-carry | Suitcase Carry
+gymbells:Dumbbell_Sumo_Squat | dumbbell-sumo-squat | Dumbbell Sumo Squat
+gymbells:Dumbbell_Swing | dumbbell-swing | Dumbbell Swing
+gymbells:Dumbbell_Thruster | dumbbell-thruster | Dumbbell Thruster
+gymbells:Dumbbell_Triceps_Kickback_Two-Arm | 0333 | Dumbbell Triceps Kickback, Two-Arm
+gymbells:Dumbbell_Walking_Lunge | dumbbell-walking-lunges | Dumbbell Walking Lunge
+gymbells:Dumbbell_Windmill | dumbbell-windmill | Dumbbell Windmill
+gymbells:Dumbbell_Wrist_Curl | 0401 | Dumbbell Wrist Curl
+gymbells:Dumbbell_Z_Press | z-press | Dumbbell Z Press
+gymbells:EZ-Bar_Curl | 0447 | EZ-Bar Curl
+gymbells:EZ-Bar_Preacher_Curl | 1627 | EZ-Bar Preacher Curl
+gymbells:EZ-Bar_Reverse_Preacher_Curl | 0452 | EZ-Bar Reverse Preacher Curl
+gymbells:EZ-Bar_Skullcrusher | 1748 | EZ-Bar Skull Crusher
+gymbells:EZ-Bar_Upright_Row | ez-bar-upright-row | EZ-Bar Upright Row
+gymbells:External_Rotation_with_Cable | 0235 | Cable External Rotation
+gymbells:Face_Pull | machine-face-pulls | Face Pull
+gymbells:Farmers_Walk | 2133 | Farmer's Walk
+gymbells:Flutter_Kicks | 0459 | Flutter Kicks
+gymbells:Forward_Lunge | 3470 | Forward Lunge
+gymbells:Frog_Pump | frog-pump | Frog Pump
+gymbells:Front_Barbell_Squat | 0042 | Barbell Front Squat
+gymbells:Front_Dumbbell_Raise | 0310 | Dumbbell Front Raise
+gymbells:Front_Squats_With_Two_Kettlebells | kettlebell-front-racked-squat | Double Kettlebell Front Squat
+gymbells:Glute_Bridge_March | 3561 | Glute Bridge March
+gymbells:Goblet_Squat | 0534 | Goblet Squat
+gymbells:Good_Morning | 0044 | Good Morning
+gymbells:Gorilla_Row | kettlebell-gorilla-row | Gorilla Row
+gymbells:Hack_Squat | 0743 | Hack Squat
+gymbells:Hammer_Curls | 0313 | Dumbbell Hammer Curl
+gymbells:Handstand_Push-Ups | 0471 | Handstand Push-Up
+gymbells:Hang_Clean | hang-clean | Hang Clean
+gymbells:Hang_Power_Clean | hang-power-clean | Hang Power Clean
+gymbells:Hang_Snatch | hang-snatch | Hang Snatch
+gymbells:Hanging_Knee_Raise | hanging-knee-raises | Hanging Knee Raise
+gymbells:Hanging_Leg_Raise | 0472 | Hanging Leg Raise
+gymbells:Hollow_Hold | hollow-body-hold | Hollow Hold
+gymbells:Hollow_Rock | hollow-rocks | Hollow Rock
+gymbells:Hyperextensions_Back_Extensions | 0573 | Back Extension
+gymbells:Incline_Barbell_Bench_Press_Close_Grip | 1719 | Incline Barbell Bench Press, Close Grip
+gymbells:Incline_Bench_Pull | 0049 | Incline Barbell Row
+gymbells:Incline_Cable_Press | 0169 | Incline Cable Press
+gymbells:Incline_Dumbbell_Curl | 0315 | Incline Dumbbell Curl
+gymbells:Incline_Dumbbell_Flyes | 0319 | Incline Dumbbell Fly
+gymbells:Incline_Dumbbell_Press | 0314 | Incline Dumbbell Press
+gymbells:Incline_Hammer_Curl | 0320 | Incline Hammer Curl
+gymbells:Incline_Push-Up | 0493 | Incline Push-Up
+gymbells:JM_Press | 0052 | JM Press
+gymbells:Jump_Squat | 0514 | Jump Squat
+gymbells:Jumping_Jack | jumping-jack | Jumping Jack
+gymbells:Kettlebell_Bent-Over_Row | 1345 | Kettlebell Bent-Over Row
+gymbells:Kettlebell_Bottoms-Up_Press | bottoms-up-kettlebell-press | Kettlebell Bottoms-Up Press
+gymbells:Kettlebell_Calf_Raise | kettlebell-calf-raise | Kettlebell Calf Raise
+gymbells:Kettlebell_Curl | kettlebell-curl | Kettlebell Curl
+gymbells:Kettlebell_Deadlift | kettlebell-deadlift | Kettlebell Deadlift
+gymbells:Kettlebell_Front_Raise | kettlebell-front-raise | Kettlebell Front Raise
+gymbells:Kettlebell_Halo | kettlebell-halo | Kettlebell Halo
+gymbells:Kettlebell_High_Pull | kettlebell-high-pull | Kettlebell High Pull
+gymbells:Kettlebell_Hip_Thrust | kettlebell-hip-thrust | Kettlebell Hip Thrust
+gymbells:Kettlebell_Pistol_Squat | 0544 | Kettlebell Pistol Squat
+gymbells:Kettlebell_Push_Press | kettlebell-push-press | Kettlebell Push Press
+gymbells:Kettlebell_Romanian_Deadlift | kettlebell-romanian-deadlift | Kettlebell Romanian Deadlift
+gymbells:Kettlebell_Shrug | kettlebell-shrug | Kettlebell Shrug
+gymbells:Kettlebell_Snatch | 0542 | Kettlebell Snatch
+gymbells:Kettlebell_Suitcase_Carry | kettlebell-suitcase-carry | Kettlebell Suitcase Carry
+gymbells:Kettlebell_Sumo_Deadlift | kettlebell-sumo-deadlift | Kettlebell Sumo Deadlift
+gymbells:Kettlebell_Sumo_High_Pull | 0548 | Kettlebell Sumo High Pull
+gymbells:Kettlebell_Swing | 0549 | Kettlebell Swing
+gymbells:Kettlebell_Thruster | 0550 | Kettlebell Thruster
+gymbells:Kettlebell_Turkish_Get-Up_Squat_style | kettlebell-turkish-get-up | Kettlebell Turkish Get-Up
+gymbells:Kettlebell_Windmill | 0554 | Kettlebell Windmill
+gymbells:Knee_Hip_Raise_On_Parallel_Bars | dip-bar-knee-raise | Parallel Bar Knee Raise
+gymbells:Knee_Push-Up | bodyweight-knee-push-ups | Knee Push-Up
+gymbells:Landmine_Lateral_Raise | 3237 | Landmine Lateral Raise
+gymbells:Landmine_Press | landmine-press | Landmine Press
+gymbells:Landmine_Press_One-Arm | single-arm-landmine-press | Landmine Press, One-Arm
+gymbells:Landmine_Row_One-Arm | single-arm-landmine-row | Landmine Row, One-Arm
+gymbells:Lateral_Raise_-_With_Bands | band-lateral-raise | Band Lateral Raise
+gymbells:Leaning_Dumbbell_Lateral_Raise | leaning-single-arm-dumbbell-lateral-raise | Leaning Dumbbell Lateral Raise
+gymbells:Leg_Extensions | 0585 | Leg Extension
+gymbells:Leg_Press | 0739 | Leg Press
+gymbells:Leverage_Chest_Press | 0576 | Machine Chest Press
+gymbells:Leverage_High_Row | 0581 | Machine High Row
+gymbells:Low_Cable_Crossover | cable-low-to-high-fly | Low Cable Crossover
+gymbells:Lying_Dumbbell_Tricep_Extension | 0351 | Lying Dumbbell Triceps Extension
+gymbells:Lying_Leg_Curls | 0586 | Lying Leg Curl
+gymbells:Lying_Triceps_Press | 0061 | Lying Triceps Press
+gymbells:Machine_Bicep_Curl | 0575 | Machine Biceps Curl
+gymbells:Machine_Lateral_Raise | 0584 | Machine Lateral Raise
+gymbells:Machine_Shrug | 0604 | Machine Shrug
+gymbells:Machine_Triceps_Extension | 0607 | Machine Triceps Extension
+gymbells:Man_Maker | man-maker | Man Maker
+gymbells:Meadows_Row | meadows-row | Meadows Row
+gymbells:Monster_Walk | banded-monster-walk | Monster Walk
+gymbells:Mountain_Climbers | 0630 | Mountain Climber
+gymbells:Muscle_Snatch | barbell-muscle-snatch | Muscle Snatch
+gymbells:One-Arm_Dumbbell_Row | 0292 | One-Arm Dumbbell Row
+gymbells:One-Arm_Kettlebell_Row | 0541 | One-Arm Kettlebell Row
+gymbells:One-Arm_Kettlebell_Swings | single-arm-kettlebell-swing | One-Arm Kettlebell Swing
+gymbells:One-Legged_Cable_Kickback | cable-kickback | Cable Glute Kickback
+gymbells:Overhead_Cable_Curl | 1636 | Overhead Cable Curl
+gymbells:Overhead_Squat | 0069 | Overhead Squat
+gymbells:Pallof_Press | cable-pallof-press | Pallof Press
+gymbells:Palms-Down_Wrist_Curl_Over_A_Bench | 0082 | Barbell Reverse Wrist Curl
+gymbells:Palms-Up_Barbell_Wrist_Curl_Over_A_Bench | 0126 | Barbell Wrist Curl
+gymbells:Pendlay_Row | 3017 | Pendlay Row
+gymbells:Pike_Push-Up | pike-push-up | Pike Push-Up
+gymbells:Pistol_Squat | 1759 | Pistol Squat
+gymbells:Plank | front-plank | Plank
+gymbells:Plank_Shoulder_Tap | plank-shoulder-tap | Plank Shoulder Tap
+gymbells:Power_Clean | 0648 | Power Clean
+gymbells:Power_Snatch | barbell-power-snatch | Power Snatch
+gymbells:Preacher_Curl | 0070 | Barbell Preacher Curl
+gymbells:Prone_Incline_Dumbbell_Curl | 0374 | Prone Incline Dumbbell Curl
+gymbells:Pull-Up_Neutral_Grip | 0651 | Pull-Up, Neutral Grip
+gymbells:Pull_Through | 0196 | Cable Pull-Through
+gymbells:Pullups | 0652 | Pull-Up
+gymbells:Push-Up_Wide_Grip | wide-push-ups | Push-Up, Wide Grip
+gymbells:Push-Ups_-_Close_Triceps_Position | 0259 | Push-Up, Close Grip
+gymbells:Push-Ups_With_Feet_Elevated | 0279 | Decline Push-Up
+gymbells:Push_Jerk | push-jerk | Push Jerk
+gymbells:Pushups | 0662 | Push-Up
+gymbells:Rack_Pull | 0074 | Rack Pull
+gymbells:Reverse_Barbell_Curl | 0080 | Barbell Reverse Curl
+gymbells:Reverse_Crunch | 0872 | Reverse Crunch
+gymbells:Reverse_Flyes | 0383 | Dumbbell Reverse Fly
+gymbells:Reverse_Grip_Bent-Over_Rows | 0118 | Bent-Over Barbell Row, Underhand
+gymbells:Reverse_Grip_Triceps_Pushdown | 0207 | Triceps Pushdown, Underhand
+gymbells:Reverse_Hyperextension | 0593 | Reverse Hyperextension
+gymbells:Reverse_Machine_Flyes | 0602 | Machine Reverse Fly
+gymbells:Romanian_Deadlift | 0085 | Romanian Deadlift
+gymbells:Romanian_Deadlift_Deficit | deficit-barbell-romanian-deadlift | Romanian Deadlift, Deficit
+gymbells:Russian_Twist | 0687 | Russian Twist
+gymbells:Scapular_Pull-Up | 0688 | Scapular Pull-Up
+gymbells:Seal_Row | seal-row | Seal Row
+gymbells:Seated_Band_Hip_Abduction | 3006 | Seated Band Hip Abduction
+gymbells:Seated_Barbell_Press | 0091 | Seated Barbell Press, Back Supported
+gymbells:Seated_Bent-Over_Rear_Delt_Raise | dumbbell-seated-rear-delt-fly | Dumbbell Reverse Fly, Seated
+gymbells:Seated_Calf_Raise | calf-raise-seated | Seated Calf Raise
+gymbells:Seated_Dumbbell_Curl | 0391 | Seated Dumbbell Curl
+gymbells:Seated_Dumbbell_Press | 0405 | Seated Dumbbell Shoulder Press
+gymbells:Seated_Dumbbell_Shrug | dumbbell-seated-shrug | Seated Dumbbell Shrug
+gymbells:Seated_Dumbbell_Triceps_Extension | 2188 | Seated Dumbbell Triceps Extension
+gymbells:Seated_Good_Morning | 0090 | Seated Good Morning
+gymbells:Seated_Leg_Curl | 0599 | Seated Leg Curl
+gymbells:Seated_Side_Lateral_Raise | 0396 | Seated Dumbbell Lateral Raise
+gymbells:Shoulder_Press_-_With_Bands | 0997 | Band Shoulder Press
+gymbells:Shrimp_Squat | shrimp-squat | Shrimp Squat
+gymbells:Side-Lying_Dumbbell_External_Rotation | side-lying-external-rotation-endurance | Side-Lying Dumbbell External Rotation
+gymbells:Side_Bridge | 0705 | Side Plank
+gymbells:Side_Lateral_Raise | 0334 | Dumbbell Lateral Raise
+gymbells:Single-Leg_Hip_Thrust | single-leg-hip-thrust | Single-Leg Hip Thrust
+gymbells:Single_Arm_Dumbbell_Press | 0361 | Dumbbell Shoulder Press, One-Arm
+gymbells:Single_Leg_Glute_Bridge | single-leg-glute-bridge | Single-Leg Glute Bridge
+gymbells:Sissy_Squat | 1489 | Sissy Squat
+gymbells:Sit-Up | 0735 | Sit-Up
+gymbells:Sled_Push | sled-push | Sled Push
+gymbells:Smith_Machine_Behind-the-Neck_Press | 0747 | Smith Machine Behind-the-Neck Press
+gymbells:Smith_Machine_Bench_Press | 0748 | Smith Machine Bench Press
+gymbells:Smith_Machine_Bench_Press_Close_Grip | 0751 | Smith Machine Bench Press, Close Grip
+gymbells:Smith_Machine_Calf_Raise | smith-machine-calf-raise | Smith Machine Calf Raise
+gymbells:Smith_Machine_Deadlift | 0752 | Smith Machine Deadlift
+gymbells:Smith_Machine_Decline_Press | 0753 | Smith Machine Decline Press
+gymbells:Smith_Machine_Front_Squat | 1433 | Smith Machine Front Squat
+gymbells:Smith_Machine_Good_Morning | smith-machine-good-morning | Smith Machine Good Morning
+gymbells:Smith_Machine_Incline_Press | 0757 | Smith Machine Incline Press
+gymbells:Smith_Machine_Lunge | 0769 | Smith Machine Lunge
+gymbells:Smith_Machine_Overhead_Shoulder_Press | 0766 | Smith Machine Shoulder Press
+gymbells:Smith_Machine_Row | 1359 | Smith Machine Row
+gymbells:Smith_Machine_Shrug | 0767 | Smith Machine Shrug
+gymbells:Smith_Machine_Squat | 0770 | Smith Machine Squat
+gymbells:Smith_Machine_Upright_Row | 0775 | Smith Machine Upright Row
+gymbells:Snatch | barbell-snatch | Snatch
+gymbells:Snatch-Grip_High_Pull | snatch-grip-high-pull | Snatch-Grip High Pull
+gymbells:Snatch_Grip_Deadlift | snatch-grip-deadlift | Snatch-Grip Deadlift
+gymbells:Snatch_Pull | 0776 | Snatch Pull
+gymbells:Split_Jerk | split-jerk | Split Jerk
+gymbells:Squat_Thrust | squat-thrusts | Squat Thrust
+gymbells:Standing_Barbell_Calf_Raise | 1372 | Barbell Calf Raise
+gymbells:Standing_Barbell_Press_Behind_Neck | 0788 | Barbell Behind-the-Neck Press
+gymbells:Standing_Barbell_Rollout | 0084 | Standing Barbell Rollout
+gymbells:Standing_Biceps_Cable_Curl | 0868 | Cable Curl
+gymbells:Standing_Cable_Row | cable-row-bar-standing-row | Standing Cable Row
+gymbells:Standing_Calf_Raises | 0605 | Machine Calf Raise
+gymbells:Standing_Dumbbell_Calf_Raise | 0417 | Dumbbell Calf Raise
+gymbells:Standing_Dumbbell_Upright_Row | 0437 | Dumbbell Upright Row
+gymbells:Standing_Low-Pulley_Deltoid_Raise | 0192 | Cable Lateral Raise
+gymbells:Standing_Military_Press | barbell-overhead-press | Barbell Overhead Press
+gymbells:Standing_Overhead_Barbell_Triceps_Extension | 0109 | Barbell Overhead Triceps Extension
+gymbells:Stiff-Legged_Barbell_Deadlift | 0116 | Barbell Stiff-Leg Deadlift
+gymbells:Stiff-Legged_Dumbbell_Deadlift | 0432 | Dumbbell Stiff-Leg Deadlift
+gymbells:Straight-Arm_Dumbbell_Pullover | 0433 | Straight-Arm Dumbbell Pullover
+gymbells:Straight-Arm_Pulldown | 0238 | Straight-Arm Pulldown
+gymbells:Sumo_Deadlift | 0117 | Sumo Deadlift
+gymbells:Superman | supermans | Superman
+gymbells:Tate_Press | 0436 | Tate Press
+gymbells:Thigh_Abductor | 0597 | Machine Hip Abduction
+gymbells:Thigh_Adductor | 0598 | Machine Hip Adduction
+gymbells:Toes_to_Bar | toes-to-bar | Toes to Bar
+gymbells:Trap_Bar_Carry | trap-bar-carry | Trap Bar Carry
+gymbells:Trap_Bar_Deadlift | 0811 | Trap Bar Deadlift
+gymbells:Trap_Bar_Shrug | trap-bar-shrug | Trap Bar Shrug
+gymbells:Tricep_Dumbbell_Kickback | 0333 | Dumbbell Triceps Kickback
+gymbells:Triceps_Overhead_Extension_with_Rope | 0194 | Cable Overhead Triceps Extension
+gymbells:Triceps_Pushdown_-_Rope_Attachment | 0200 | Triceps Pushdown, Rope
+gymbells:Tuck_Jump | tuck-jump | Tuck Jump
+gymbells:Two-Arm_Kettlebell_Military_Press | 0553 | Double Kettlebell Press
+gymbells:Upright_Barbell_Row | 0120 | Barbell Upright Row
+gymbells:Wide-Grip_Barbell_Bench_Press | 0122 | Barbell Bench Press, Wide Grip
+gymbells:Wide-Grip_Lat_Pulldown | wide-grip-lat-pulldown | Lat Pulldown, Wide Grip
+gymbells:Zercher_Squat | 0127 | Zercher Squat
+gymbells:Zottman_Curl | 0439 | Zottman Curl
+librefit:3_4_Sit-Up | 0001 | 3/4 Sit-Up
+librefit:Ab_Crunch_Machine | 1452 | Ab Crunch Machine
+librefit:Advanced_Kettlebell_Windmill | 0517 | Advanced Kettlebell Windmill
+librefit:Air_Bike | 0003 | Air Bike
+librefit:Alternate_Hammer_Curl | alternating-hammer-curl | Alternate Hammer Curl
+librefit:Alternate_Heel_Touchers | 0006 | Alternate Heel Touchers
+librefit:Alternating_Floor_Press | 0519 | Alternating Floor Press
+librefit:Alternating_Hang_Clean | 0518 | Alternating Hang Clean
+librefit:Alternating_Kettlebell_Press | 0520 | Alternating Kettlebell Press
+librefit:Alternating_Kettlebell_Row | 0522 | Alternating Kettlebell Row
+librefit:Alternating_Renegade_Row | 0521 | Alternating Renegade Row
+librefit:Ankle_Circles | seated-ankle-circles | Ankle Circles
+librefit:Arm_Circles | arm-circles-front-back | Arm Circles
+librefit:Arnold_Dumbbell_Press | 2137 | Arnold Dumbbell Press
+librefit:Around_The_Worlds | 2143 | Around The Worlds
+librefit:Band_Good_Morning | band-good-morning | Band Good Morning
+librefit:Barbell_Ab_Rollout | 0103 | Barbell Ab Rollout
+librefit:Barbell_Curl | 0031 | Barbell Curl
+librefit:Barbell_Deadlift | 0032 | Barbell Deadlift
+librefit:Barbell_Glute_Bridge | 1409 | Barbell Glute Bridge
+librefit:Barbell_Guillotine_Bench_Press | 0045 | Barbell Guillotine Bench Press
+librefit:Barbell_Hack_Squat | 0046 | Barbell Hack Squat
+librefit:Barbell_Hip_Thrust | 0058 | Barbell Hip Thrust
+librefit:Barbell_Incline_Shoulder_Raise | 0050 | Barbell Incline Shoulder Raise
+librefit:Barbell_Lunge | 0054 | Barbell Lunge
+librefit:Barbell_Rear_Delt_Row | 0076 | Barbell Rear Delt Row
+librefit:Barbell_Rollout_from_Bench | 0083 | Barbell Rollout from Bench
+librefit:Barbell_Shoulder_Press | barbell-overhead-press | Barbell Shoulder Press
+librefit:Barbell_Shrug | 0095 | Barbell Shrug
+librefit:Barbell_Shrug_Behind_The_Back | barbell-behind-the-back-30-degree-shrug | Barbell Shrug Behind The Back
+librefit:Barbell_Side_Split_Squat | 0098 | Barbell Side Split Squat
+librefit:Barbell_Squat | 0043 | Barbell Squat
+librefit:Barbell_Squat_To_A_Bench | 0026 | Barbell Squat To A Bench
+librefit:Barbell_Step_Ups | 0114 | Barbell Step Ups
+librefit:Barbell_Walking_Lunge | barbell-walking-lunge | Barbell Walking Lunge
+librefit:Bench_Dips | 0129 | Bench Dips
+librefit:Bench_Press_-_With_Bands | 1254 | Bench Press - With Bands
+librefit:Bent-Arm_Barbell_Pullover | 1316 | Bent-Arm Barbell Pullover
+librefit:Bent_Over_Barbell_Row | 0027 | Bent Over Barbell Row
+librefit:Bent_Over_One-Arm_Long_Bar_Row | single-arm-landmine-row | Bent Over One-Arm Long Bar Row
+librefit:Bent_Over_Two-Dumbbell_Row_With_Palms_In | dumbbell-neutral-grip-bent-over-row | Bent Over Two-Dumbbell Row With Palms In
+librefit:Bent_Press | 0524 | Bent Press
+librefit:Bird_Dog | bird-dog | Bird Dog
+librefit:Body-Up | 0137 | Body-Up
+librefit:Bodyweight_Squat | bodyweight-squat | Bodyweight Squat
+librefit:Bottoms-Up_Clean_From_The_Hang_Position | 0525 | Bottoms-Up Clean From The Hang Position
+librefit:Bottoms_Up | 0138 | Bottoms Up
+librefit:Box_Squat | barbell-box-squats | Box Squat
+librefit:Bradford_Rocky_Presses | 0105 | Bradford/Rocky Presses
+librefit:Butt-Ups | 0870 | Butt-Ups
+librefit:Cable_Chest_Press | cable-chest-press | Cable Chest Press
+librefit:Cable_Crossover | 0188 | Cable Crossover
+librefit:Cable_Crunch | 0175 | Cable Crunch
+librefit:Cable_Deadlifts | 0157 | Cable Deadlifts
+librefit:Cable_Hip_Adduction | 0168 | Cable Hip Adduction
+librefit:Cable_Incline_Pushdown | 0172 | Cable Incline Pushdown
+librefit:Cable_Incline_Triceps_Extension | 0173 | Cable Incline Triceps Extension
+librefit:Cable_Judo_Flip | 0174 | Cable Judo Flip
+librefit:Cable_One_Arm_Tricep_Extension | 0231 | Cable One Arm Tricep Extension
+librefit:Cable_Preacher_Curl | 0195 | Cable Preacher Curl
+librefit:Cable_Rear_Delt_Fly | cable-crossover-rear-delt-fly | Cable Rear Delt Fly
+librefit:Cable_Reverse_Crunch | 0873 | Cable Reverse Crunch
+librefit:Cable_Rope_Overhead_Triceps_Extension | 0194 | Cable Rope Overhead Triceps Extension
+librefit:Cable_Russian_Twists | 0211 | Cable Russian Twists
+librefit:Cable_Seated_Crunch | 0212 | Cable Seated Crunch
+librefit:Cable_Shoulder_Press | 0219 | Cable Shoulder Press
+librefit:Cable_Shrugs | 0220 | Cable Shrugs
+librefit:Cable_Wrist_Curl | 0247 | Cable Wrist Curl
+librefit:Calf_Press | horizontal-leg-press-calf-press | Calf Press
+librefit:Calf_Stretch_Hands_Against_Wall | 1377 | Calf Stretch Hands Against Wall
+librefit:Chin-Up | 1326 | Chin-Up
+librefit:Clean_and_Jerk | barbell-clean-and-jerk | Clean and Jerk
+librefit:Clean_and_Press | 0028 | Clean and Press
+librefit:Clock_Push-Up | 0258 | Clock Push-Up
+librefit:Close-Grip_Barbell_Bench_Press | 0030 | Close-Grip Barbell Bench Press
+librefit:Close-Grip_EZ_Bar_Curl | 0446 | Close-Grip EZ Bar Curl
+librefit:Close-Grip_Standing_Barbell_Curl | 0106 | Close-Grip Standing Barbell Curl
+librefit:Cobra_Stretch | abdominals-stretch-variation-one | Cobra Stretch
+librefit:Cocoons | 0260 | Cocoons
+librefit:Concentration_Curls | 0297 | Concentration Curls
+librefit:Copenhagen_Side_Plank | copenhagen-plank | Copenhagen Side Plank
+librefit:Cossack_Squat | cossack-squat | Cossack Squat
+librefit:Cross-Body_Crunch | 0262 | Cross-Body Crunch
+librefit:Cross_Body_Hammer_Curl | 0298 | Cross Body Hammer Curl
+librefit:Crunches | 0274 | Crunches
+librefit:Cuban_Press | 0299 | Cuban Press
+librefit:Dead_Bug | 0276 | Dead Bug
+librefit:Decline_Barbell_Bench_Press | 0033 | Decline Barbell Bench Press
+librefit:Decline_Crunch | 0277 | Decline Crunch
+librefit:Decline_Dumbbell_Bench_Press | 0301 | Decline Dumbbell Bench Press
+librefit:Decline_Dumbbell_Flyes | 0302 | Decline Dumbbell Flyes
+librefit:Decline_Dumbbell_Triceps_Extension | 0306 | Decline Dumbbell Triceps Extension
+librefit:Decline_EZ_Bar_Triceps_Extension | 2186 | Decline EZ Bar Triceps Extension
+librefit:Decline_Push-Up | 0279 | Decline Push-Up
+librefit:Decline_Smith_Press | 0753 | Decline Smith Press
+librefit:Deficit_Deadlift | deficit-deadlift | Deficit Deadlift
+librefit:Dip_Machine | 1451 | Dip Machine
+librefit:Double_Kettlebell_Alternating_Hang_Clean | 0526 | Double Kettlebell Alternating Hang Clean
+librefit:Double_Kettlebell_Jerk | 0527 | Double Kettlebell Jerk
+librefit:Double_Kettlebell_Push_Press | 0528 | Double Kettlebell Push Press
+librefit:Double_Kettlebell_Snatch | 0529 | Double Kettlebell Snatch
+librefit:Double_Kettlebell_Windmill | 0530 | Double Kettlebell Windmill
+librefit:Drag_Curl | 0038 | Drag Curl
+librefit:Dumbbell_Bench_Press | 0289 | Dumbbell Bench Press
+librefit:Dumbbell_Bench_Press_with_Neutral_Grip | 0352 | Dumbbell Bench Press with Neutral Grip
+librefit:Dumbbell_Bicep_Curl | 0416 | Dumbbell Bicep Curl
+librefit:Dumbbell_Clean | 0295 | Dumbbell Clean
+librefit:Dumbbell_Floor_Press | floor-press | Dumbbell Floor Press
+librefit:Dumbbell_Flyes | 0308 | Dumbbell Flyes
+librefit:Dumbbell_Incline_Row | 0327 | Dumbbell Incline Row
+librefit:Dumbbell_Incline_Shoulder_Raise | 0328 | Dumbbell Incline Shoulder Raise
+librefit:Dumbbell_Lunges | 0336 | Dumbbell Lunges
+librefit:Dumbbell_Lying_One-Arm_Rear_Lateral_Raise | 0345 | Dumbbell Lying One-Arm Rear Lateral Raise
+librefit:Dumbbell_Lying_Pronation | 0347 | Dumbbell Lying Pronation
+librefit:Dumbbell_Lying_Rear_Lateral_Raise | 0348 | Dumbbell Lying Rear Lateral Raise
+librefit:Dumbbell_Lying_Supination | 0349 | Dumbbell Lying Supination
+librefit:Dumbbell_One-Arm_Shoulder_Press | 0361 | Dumbbell One-Arm Shoulder Press
+librefit:Dumbbell_One-Arm_Triceps_Extension | 0362 | Dumbbell One-Arm Triceps Extension
+librefit:Dumbbell_One-Arm_Upright_Row | 0363 | Dumbbell One-Arm Upright Row
+librefit:Dumbbell_Prone_Incline_Curl | 0374 | Dumbbell Prone Incline Curl
+librefit:Dumbbell_Raise | 0376 | Dumbbell Raise
+librefit:Dumbbell_Rear_Lunge | 0381 | Dumbbell Rear Lunge
+librefit:Dumbbell_Seated_One-Leg_Calf_Raise | 0400 | Dumbbell Seated One-Leg Calf Raise
+librefit:Dumbbell_Shoulder_Press | 0426 | Dumbbell Shoulder Press
+librefit:Dumbbell_Shrug | 0406 | Dumbbell Shrug
+librefit:Dumbbell_Side_Bend | 0407 | Dumbbell Side Bend
+librefit:Dumbbell_Squat | 0413 | Dumbbell Squat
+librefit:Dumbbell_Squat_To_A_Bench | 0291 | Dumbbell Squat To A Bench
+librefit:Dumbbell_Step_Ups | 0431 | Dumbbell Step Ups
+librefit:Dynamic_Chest_Stretch | 1167 | Dynamic Chest Stretch
+librefit:EZ-Bar_Curl | 0447 | EZ-Bar Curl
+librefit:EZ-Bar_Skullcrusher | 1748 | EZ-Bar Skullcrusher
+librefit:Eccentric_Pullups | negative-pull-up | Eccentric Pullups
+librefit:Elbow_to_Knee | 0443 | Elbow to Knee
+librefit:Elliptical_Trainer | elliptical | Elliptical Trainer
+librefit:Extended_Range_One-Arm_Kettlebell_Floor_Press | 0531 | Extended Range One-Arm Kettlebell Floor Press
+librefit:External_Rotation_with_Band | band-external-rotation | External Rotation with Band
+librefit:External_Rotation_with_Cable | 0235 | External Rotation with Cable
+librefit:Face_Pull | machine-face-pulls | Face Pull
+librefit:Finger_Curls | 0455 | Finger Curls
+librefit:Flat_Bench_Cable_Flyes | cable-bench-chest-fly | Flat Bench Cable Flyes
+librefit:Flat_Bench_Leg_Pull-In | 0570 | Flat Bench Leg Pull-In
+librefit:Flat_Bench_Lying_Leg_Raise | 0620 | Flat Bench Lying Leg Raise
+librefit:Floor_Press | barbell-floor-press | Floor Press
+librefit:Flutter_Kicks | 0459 | Flutter Kicks
+librefit:Frankenstein_Squat | 3194 | Frankenstein Squat
+librefit:Front_Barbell_Squat | 0042 | Front Barbell Squat
+librefit:Front_Barbell_Squat_To_A_Bench | 0024 | Front Barbell Squat To A Bench
+librefit:Front_Cable_Raise | 0162 | Front Cable Raise
+librefit:Front_Dumbbell_Raise | 0310 | Front Dumbbell Raise
+librefit:Front_Incline_Dumbbell_Raise | dumbbell-incline-front-raise | Front Incline Dumbbell Raise
+librefit:Front_Raise_And_Pullover | 0040 | Front Raise And Pullover
+librefit:Full_Range-Of-Motion_Lat_Pulldown | 2330 | Full Range-Of-Motion Lat Pulldown
+librefit:Gironda_Sternum_Chins | 0466 | Gironda Sternum Chins
+librefit:Goblet_Squat | 0534 | Goblet Squat
+librefit:Good_Morning | 0044 | Good Morning
+librefit:Hack_Squat | 0743 | Hack Squat
+librefit:Hammer_Curls | 0313 | Hammer Curls
+librefit:Hamstring_Stretch | 1511 | Hamstring Stretch
+librefit:Handstand_Push-Ups | 0471 | Handstand Push-Ups
+librefit:Hang_Clean | hang-clean | Hang Clean
+librefit:Hang_Snatch | hang-snatch | Hang Snatch
+librefit:Hanging_Leg_Raise | 0472 | Hanging Leg Raise
+librefit:Hanging_Pike | 0473 | Hanging Pike
+librefit:Hip_Lift_with_Band | 1408 | Hip Lift with Band
+librefit:Hollow_Hold | hollow-body-hold | Hollow Hold
+librefit:Inchworm | 1471 | Inchworm
+librefit:Incline_Dumbbell_Curl | 0315 | Incline Dumbbell Curl
+librefit:Incline_Dumbbell_Flyes | 0319 | Incline Dumbbell Flyes
+librefit:Incline_Dumbbell_Flyes_-_With_A_Twist | incline-dumbbell-fly-with-twist | Incline Dumbbell Flyes - With A Twist
+librefit:Incline_Dumbbell_Press | 0314 | Incline Dumbbell Press
+librefit:Incline_Hammer_Curls | 0320 | Incline Hammer Curls
+librefit:Incline_Inner_Biceps_Curl | 0322 | Incline Inner Biceps Curl
+librefit:Incline_Push-Up | 0493 | Incline Push-Up
+librefit:Incline_Push-Up_Close-Grip | 0490 | Incline Push-Up Close-Grip
+librefit:Incline_Push-Up_Reverse_Grip | 0494 | Incline Push-Up Reverse Grip
+librefit:Incline_Push-Up_Wide | wide-incline-push-up | Incline Push-Up Wide
+librefit:Inverted_Row | 0499 | Inverted Row
+librefit:Iron_Cross | 0332 | Iron Cross
+librefit:Isometric_Chest_Squeezes | 1297 | Isometric Chest Squeezes
+librefit:Isometric_Wipers | 0500 | Isometric Wipers
+librefit:JM_Press | 0052 | JM Press
+librefit:Jackknife_Sit-Up | 0507 | Jackknife Sit-Up
+librefit:Janda_Sit-Up | 0508 | Janda Sit-Up
+librefit:Jefferson_Squats | 0051 | Jefferson Squats
+librefit:Jumping_Jacks | jumping-jack | Jumping Jacks
+librefit:Kettlebell_Arnold_Press | 0523 | Kettlebell Arnold Press
+librefit:Kettlebell_Figure_8 | 0532 | Kettlebell Figure 8
+librefit:Kettlebell_Hang_Clean | 0535 | Kettlebell Hang Clean
+librefit:Kettlebell_Pistol_Squat | 0544 | Kettlebell Pistol Squat
+librefit:Kettlebell_Seated_Press | 0546 | Kettlebell Seated Press
+librefit:Kettlebell_Seesaw_Press | 0547 | Kettlebell Seesaw Press
+librefit:Kettlebell_Sumo_High_Pull | 0548 | Kettlebell Sumo High Pull
+librefit:Kettlebell_Thruster | 0550 | Kettlebell Thruster
+librefit:Kettlebell_Windmill | 0554 | Kettlebell Windmill
+librefit:Kipping_Muscle_Up | 0558 | Kipping Muscle Up
+librefit:Knee_Tuck_Jump | tuck-jump | Knee Tuck Jump
+librefit:Kneeling_Cable_Triceps_Extension | 0176 | Kneeling Cable Triceps Extension
+librefit:Kneeling_Jump_Squat | 1420 | Kneeling Jump Squat
+librefit:Lateral_Raise_-_With_Bands | band-lateral-raise | Lateral Raise - With Bands
+librefit:Leg-Up_Hamstring_Stretch | 1576 | Leg-Up Hamstring Stretch
+librefit:Leg_Extensions | 0585 | Leg Extensions
+librefit:Leg_Press | 0739 | Leg Press
+librefit:Lower_Back_Curl | 1352 | Lower Back Curl
+librefit:Lunge_Pass_Through | 0536 | Lunge Pass Through
+librefit:Lying_Cambered_Barbell_Row | 0248 | Lying Cambered Barbell Row
+librefit:Lying_Dumbbell_Tricep_Extension | 0351 | Lying Dumbbell Tricep Extension
+librefit:Lying_Leg_Curls | 0586 | Lying Leg Curls
+librefit:Lying_One-Arm_Lateral_Raise | lying-single-arm-lateral-raise | Lying One-Arm Lateral Raise
+librefit:Lying_Supine_Dumbbell_Curl | 0350 | Lying Supine Dumbbell Curl
+librefit:Lying_T-Bar_Row | chest-supported-t-bar-row | Lying T-Bar Row
+librefit:Lying_Triceps_Press | 0061 | Lying Triceps Press
+librefit:Machine_Bicep_Curl | 0575 | Machine Bicep Curl
+librefit:Machine_Preacher_Curls | 0592 | Machine Preacher Curls
+librefit:Machine_Triceps_Extension | 0607 | Machine Triceps Extension
+librefit:Medicine_Ball_Chest_Pass | 1302 | Medicine Ball Chest Pass
+librefit:Monster_Walk | banded-monster-walk | Monster Walk
+librefit:Mountain_Climbers | 0630 | Mountain Climbers
+librefit:Muscle_Snatch | barbell-muscle-snatch | Muscle Snatch
+librefit:Muscle_Up | 0631 | Muscle Up
+librefit:Narrow_Stance_Squats | 0063 | Narrow Stance Squats
+librefit:Oblique_Crunches_-_On_The_Floor | 0635 | Oblique Crunches - On The Floor
+librefit:One-Arm_Dumbbell_Row | 0292 | One-Arm Dumbbell Row
+librefit:One-Arm_Incline_Lateral_Raise | 0323 | One-Arm Incline Lateral Raise
+librefit:One-Arm_Kettlebell_Clean | single-arm-kettlebell-clean | One-Arm Kettlebell Clean
+librefit:One-Arm_Kettlebell_Clean_and_Jerk | 0537 | One-Arm Kettlebell Clean and Jerk
+librefit:One-Arm_Kettlebell_Floor_Press | 1298 | One-Arm Kettlebell Floor Press
+librefit:One-Arm_Kettlebell_Jerk | 0538 | One-Arm Kettlebell Jerk
+librefit:One-Arm_Kettlebell_Military_Press_To_The_Side | 0539 | One-Arm Kettlebell Military Press To The Side
+librefit:One-Arm_Kettlebell_Push_Press | 0540 | One-Arm Kettlebell Push Press
+librefit:One-Arm_Kettlebell_Row | 0541 | One-Arm Kettlebell Row
+librefit:One-Arm_Kettlebell_Snatch | 0542 | One-Arm Kettlebell Snatch
+librefit:One-Arm_Kettlebell_Swings | single-arm-kettlebell-swing | One-Arm Kettlebell Swings
+librefit:One-Arm_Long_Bar_Row | single-arm-landmine-row | One-Arm Long Bar Row
+librefit:One-Arm_Side_Deadlift | 0066 | One-Arm Side Deadlift
+librefit:One_Arm_Against_Wall | 1355 | One Arm Against Wall
+librefit:One_Arm_Dumbbell_Bench_Press | single-arm-dumbbell-bench-press | One Arm Dumbbell Bench Press
+librefit:One_Arm_Floor_Press | 0065 | One Arm Floor Press
+librefit:One_Arm_Lat_Pulldown | single-arm-lat-pulldown | One Arm Lat Pulldown
+librefit:One_Leg_Barbell_Squat | 0068 | One Leg Barbell Squat
+librefit:Overhead_Cable_Curl | 1636 | Overhead Cable Curl
+librefit:Overhead_Squat | 0069 | Overhead Squat
+librefit:Pallof_Press | cable-pallof-press | Pallof Press
+librefit:Palms-Down_Wrist_Curl_Over_A_Bench | 1411 | Palms-Down Wrist Curl Over A Bench
+librefit:Palms-Up_Barbell_Wrist_Curl_Over_A_Bench | 0126 | Palms-Up Barbell Wrist Curl Over A Bench
+librefit:Pelvic_Tilt_Into_Bridge | 1422 | Pelvic Tilt Into Bridge
+librefit:Pin_Presses | 1751 | Pin Presses
+librefit:Pistol_Squat | 1759 | Pistol Squat
+librefit:Plank | front-plank | Plank
+librefit:Plank_Shoulder_Taps | plank-shoulder-tap | Plank Shoulder Taps
+librefit:Plie_Dumbbell_Squat | dumbbell-sumo-squat | Plie Dumbbell Squat
+librefit:Plyo_Kettlebell_Pushups | 0545 | Plyo Kettlebell Pushups
+librefit:Plyo_Push-up | 1306 | Plyo Push-up
+librefit:Pogos | pogo-hops | Pogos
+librefit:Power_Clean | 0648 | Power Clean
+librefit:Power_Snatch | barbell-power-snatch | Power Snatch
+librefit:Preacher_Curl | 0070 | Preacher Curl
+librefit:Preacher_Hammer_Dumbbell_Curl | dumbbell-hammer-preacher-curl | Preacher Hammer Dumbbell Curl
+librefit:Press_Sit-Up | 0071 | Press Sit-Up
+librefit:Pseudo_Planche_Pushup | pseudo-planche-push-up | Pseudo Planche Pushup
+librefit:Pull_Through | 0196 | Pull Through
+librefit:Pullups | 0652 | Pullups
+librefit:Push-Up_Wide | 1311 | Push-Up Wide
+librefit:Push-Ups_With_Feet_Elevated | 0279 | Push-Ups With Feet Elevated
+librefit:Push_Up_to_Side_Plank | 0664 | Push Up to Side Plank
+librefit:Pushups | 0662 | Pushups
+librefit:Rack_Pulls | 0074 | Rack Pulls
+librefit:Reverse_Barbell_Curl | 0080 | Reverse Barbell Curl
+librefit:Reverse_Barbell_Preacher_Curls | 0081 | Reverse Barbell Preacher Curls
+librefit:Reverse_Cable_Curl | 0206 | Reverse Cable Curl
+librefit:Reverse_Crunch | 0872 | Reverse Crunch
+librefit:Reverse_Flyes | 0383 | Reverse Flyes
+librefit:Reverse_Grip_Bent-Over_Rows | 0118 | Reverse Grip Bent-Over Rows
+librefit:Reverse_Grip_Triceps_Pushdown | 0207 | Reverse Grip Triceps Pushdown
+librefit:Reverse_Hyperextension | 0593 | Reverse Hyperextension
+librefit:Reverse_Machine_Flyes | 0602 | Reverse Machine Flyes
+librefit:Rocky_Pull-Ups_Pulldowns | 0678 | Rocky Pull-Ups/Pulldowns
+librefit:Romanian_Deadlift | 0085 | Romanian Deadlift
+librefit:Romanian_Deadlift_from_Deficit | deficit-barbell-romanian-deadlift | Romanian Deadlift from Deficit
+librefit:Rope_Crunch | 0175 | Rope Crunch
+librefit:Rope_Straight-Arm_Pulldown | straight-arm-rope-pulldown-light | Rope Straight-Arm Pulldown
+librefit:Running_Treadmill | treadmill-run | Running, Treadmill
+librefit:Russian_Twist | 0687 | Russian Twist
+librefit:Scapular_Pull-Up | 0688 | Scapular Pull-Up
+librefit:Scissors_Jump | 3219 | Scissors Jump
+librefit:Seated_Barbell_Military_Press | 0091 | Seated Barbell Military Press
+librefit:Seated_Barbell_Twist | 0094 | Seated Barbell Twist
+librefit:Seated_Cable_Rows | 0861 | Seated Cable Rows
+librefit:Seated_Calf_Raise | calf-raise-seated | Seated Calf Raise
+librefit:Seated_Calf_Stretch | 1390 | Seated Calf Stretch
+librefit:Seated_Close-Grip_Concentration_Barbell_Curl | 0089 | Seated Close-Grip Concentration Barbell Curl
+librefit:Seated_Dumbbell_Curl | 0391 | Seated Dumbbell Curl
+librefit:Seated_Dumbbell_Inner_Biceps_Curl | 0393 | Seated Dumbbell Inner Biceps Curl
+librefit:Seated_Dumbbell_Palms-Up_Wrist_Curl | 0401 | Seated Dumbbell Palms-Up Wrist Curl
+librefit:Seated_Good_Mornings | 0090 | Seated Good Mornings
+librefit:Seated_Leg_Curl | 0599 | Seated Leg Curl
+librefit:Seated_Side_Lateral_Raise | 0396 | Seated Side Lateral Raise
+librefit:Shoulder_Press_-_With_Bands | 0997 | Shoulder Press - With Bands
+librefit:Shrimp_Squat | shrimp-squat | Shrimp Squat
+librefit:Side-Lying_Floor_Stretch | 1358 | Side-Lying Floor Stretch
+librefit:Side_Bridge | 0705 | Side Bridge
+librefit:Side_Laterals_to_Front_Raise | 0335 | Side Laterals to Front Raise
+librefit:Side_Neck_Stretch | 1403 | Side Neck Stretch
+librefit:Side_To_Side_Chins | 0720 | Side To Side Chins
+librefit:Single-Arm_Push-Up | 0725 | Single-Arm Push-Up
+librefit:Single_Leg_Glute_Bridge | single-leg-glute-bridge | Single Leg Glute Bridge
+librefit:Sit-Up | 0735 | Sit-Up
+librefit:Smith_Incline_Shoulder_Raise | 0759 | Smith Incline Shoulder Raise
+librefit:Smith_Machine_Bench_Press | 0748 | Smith Machine Bench Press
+librefit:Smith_Machine_Bent_Over_Row | 1359 | Smith Machine Bent Over Row
+librefit:Smith_Machine_Calf_Raise | smith-machine-calf-raise | Smith Machine Calf Raise
+librefit:Smith_Machine_Close-Grip_Bench_Press | 0751 | Smith Machine Close-Grip Bench Press
+librefit:Smith_Machine_Decline_Press | 0753 | Smith Machine Decline Press
+librefit:Smith_Machine_Hip_Raise | 0756 | Smith Machine Hip Raise
+librefit:Smith_Machine_Incline_Bench_Press | 0757 | Smith Machine Incline Bench Press
+librefit:Smith_Machine_Leg_Press | 0760 | Smith Machine Leg Press
+librefit:Smith_Machine_Squat | 0770 | Smith Machine Squat
+librefit:Smith_Machine_Upright_Row | 0775 | Smith Machine Upright Row
+librefit:Smith_Single-Leg_Split_Squat | 0768 | Smith Single-Leg Split Squat
+librefit:Snatch | barbell-snatch | Snatch
+librefit:Snatch_Deadlift | snatch-grip-deadlift | Snatch Deadlift
+librefit:Snatch_Pull | 0776 | Snatch Pull
+librefit:Speed_Squats | 0101 | Speed Squats
+librefit:Spell_Caster | 0777 | Spell Caster
+librefit:Split_Jerk | split-jerk | Split Jerk
+librefit:Split_Squats | 2368 | Split Squats
+librefit:Squat_Jerk | 0786 | Squat Jerk
+librefit:Squats_-_With_Bands | 1004 | Squats - With Bands
+librefit:Stairmaster | stair-climber | Stairmaster
+librefit:Standing_Alternating_Dumbbell_Press | 0414 | Standing Alternating Dumbbell Press
+librefit:Standing_Barbell_Calf_Raise | 1372 | Standing Barbell Calf Raise
+librefit:Standing_Barbell_Press_Behind_Neck | 0788 | Standing Barbell Press Behind Neck
+librefit:Standing_Bent-Over_One-Arm_Dumbbell_Triceps_Extension | 1740 | Standing Bent-Over One-Arm Dumbbell Triceps Extension
+librefit:Standing_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension | 1741 | Standing Bent-Over Two-Arm Dumbbell Triceps Extension
+librefit:Standing_Bradford_Press | 0105 | Standing Bradford Press
+librefit:Standing_Cable_Chest_Press | cable-chest-press | Standing Cable Chest Press
+librefit:Standing_Cable_Lift | 0230 | Standing Cable Lift
+librefit:Standing_Calf_Raises | 0605 | Standing Calf Raises
+librefit:Standing_Dumbbell_Calf_Raise | 0417 | Standing Dumbbell Calf Raise
+librefit:Standing_Dumbbell_Press | 0426 | Standing Dumbbell Press
+librefit:Standing_Dumbbell_Reverse_Curl | 0429 | Standing Dumbbell Reverse Curl
+librefit:Standing_Dumbbell_Triceps_Extension | 0430 | Standing Dumbbell Triceps Extension
+librefit:Standing_Dumbbell_Upright_Row | 0437 | Standing Dumbbell Upright Row
+librefit:Standing_Front_Barbell_Raise_Over_Head | 0107 | Standing Front Barbell Raise Over Head
+librefit:Standing_Hip_Circles | hip-circles | Standing Hip Circles
+librefit:Standing_Lateral_Stretch | 0794 | Standing Lateral Stretch
+librefit:Standing_Long_Jump | broad-jump | Standing Long Jump
+librefit:Standing_Military_Press | barbell-overhead-press | Standing Military Press
+librefit:Standing_One-Arm_Cable_Curl | 0190 | Standing One-Arm Cable Curl
+librefit:Standing_One-Arm_Dumbbell_Curl_Over_Incline_Bench | 1680 | Standing One-Arm Dumbbell Curl Over Incline Bench
+librefit:Standing_One-Arm_Dumbbell_Triceps_Extension | 0362 | Standing One-Arm Dumbbell Triceps Extension
+librefit:Standing_Overhead_Barbell_Triceps_Extension | 0109 | Standing Overhead Barbell Triceps Extension
+librefit:Standing_Palm-In_One-Arm_Dumbbell_Press | 0424 | Standing Palm-In One-Arm Dumbbell Press
+librefit:Standing_Palms-In_Dumbbell_Press | 0427 | Standing Palms-In Dumbbell Press
+librefit:Standing_Pelvic_Tilt | 1364 | Standing Pelvic Tilt
+librefit:Stiff-Legged_Barbell_Deadlift | 0116 | Stiff-Legged Barbell Deadlift
+librefit:Stiff-Legged_Dumbbell_Deadlift | 0432 | Stiff-Legged Dumbbell Deadlift
+librefit:Stiff_Leg_Barbell_Good_Morning | 0115 | Stiff Leg Barbell Good Morning
+librefit:Straight-Arm_Dumbbell_Pullover | 0433 | Straight-Arm Dumbbell Pullover
+librefit:Straight-Arm_Pulldown | 0238 | Straight-Arm Pulldown
+librefit:Straight_Bar_Bench_Mid_Rows | straight-bar-bench-mid-row | Straight Bar Bench Mid Rows
+librefit:Suitcase_Carry | dumbbell-suitcase-carry | Suitcase Carry
+librefit:Sumo_Deadlift | 0117 | Sumo Deadlift
+librefit:Superman | supermans | Superman
+librefit:Tate_Press | 0436 | Tate Press
+librefit:Tibialis_Raise | tibialis-raise | Tibialis Raise
+librefit:Tricep_Dumbbell_Kickback | 0333 | Tricep Dumbbell Kickback
+librefit:Triceps_Overhead_Extension_with_Rope | 0194 | Triceps Overhead Extension with Rope
+librefit:Triceps_Stretch | 0817 | Triceps Stretch
+librefit:Tuck_Crunch | 0871 | Tuck Crunch
+librefit:Two-Arm_Kettlebell_Clean | 0552 | Two-Arm Kettlebell Clean
+librefit:Two-Arm_Kettlebell_Military_Press | 0553 | Two-Arm Kettlebell Military Press
+librefit:Two-Arm_Kettlebell_Row | 1345 | Two-Arm Kettlebell Row
+librefit:Underhand_Cable_Pulldowns | 0245 | Underhand Cable Pulldowns
+librefit:Upper_Back_Stretch | 1365 | Upper Back Stretch
+librefit:Upright_Barbell_Row | 0120 | Upright Barbell Row
+librefit:Upright_Cable_Row | 0246 | Upright Cable Row
+librefit:Wall_Sit | wall-sit | Wall Sit
+librefit:Weighted_Pull_Ups | 0841 | Weighted Pull Ups
+librefit:Wide-Grip_Barbell_Bench_Press | 0122 | Wide-Grip Barbell Bench Press
+librefit:Wide-Grip_Decline_Barbell_Pullover | 0037 | Wide-Grip Decline Barbell Pullover
+librefit:Wide-Grip_Lat_Pulldown | wide-grip-lat-pulldown | Wide-Grip Lat Pulldown
+librefit:Wide-Grip_Rear_Pull-Up | 1367 | Wide-Grip Rear Pull-Up
+librefit:Wide-Grip_Standing_Barbell_Curl | 0113 | Wide-Grip Standing Barbell Curl
+librefit:Wind_Sprints | 0858 | Wind Sprints
+librefit:Wrist_Circles | 1428 | Wrist Circles
+librefit:Zercher_Squats | 0127 | Zercher Squats
+librefit:Zottman_Curl | 0439 | Zottman Curl
+repdb:air-bike | 0003 | Air Bike
+repdb:archer-pull-ups | 3293 | Archer Pull Ups
+repdb:archer-push-ups | 3294 | Archer Push Ups
+repdb:arnold-press | 2137 | Arnold Press
+repdb:assisted-dips | 0019 | Machine Assisted Dips
+repdb:assisted-pull-ups | 0017 | Assisted Pull Ups
+repdb:back-extension | 0489 | Back Extension
+repdb:back-lever | 3297 | Back Lever
+repdb:band-assisted-pull-ups | 0970 | Band Assisted Pull Ups
+repdb:band-pull-through | 0991 | Band Pull-Through
+repdb:band-shoulder-external-rotation | band-external-rotation | Band Shoulder External Rotation
+repdb:banded-clamshell | banded-clamshell | Banded Clamshell
+repdb:banded-glute-bridge | band-glute-bridge | Banded Glute Bridge
+repdb:banded-good-morning | band-good-morning | Banded Good Morning
+repdb:banded-overhead-press | 0997 | Banded Overhead Press
+repdb:banded-romanian-deadlift | band-romanian-deadlift | Banded Romanian Deadlift
+repdb:banded-seated-hip-abduction | 3006 | Banded Seated Hip Abduction
+repdb:banded-standing-curl | band-leg-curl | Banded Standing Leg Curl
+repdb:banded-standing-hip-abduction | band-hip-abduction | Banded Standing Hip Abduction
+repdb:banded-standing-row | band-row | Banded Standing Row
+repdb:barbell-ab-rollout | 0103 | Barbell Ab Rollout
+repdb:barbell-box-squat | barbell-box-squats | Barbell Box Squat
+repdb:barbell-bulgarian-split-squat | 0099 | Barbell Bulgarian Split Squat
+repdb:barbell-calf-raise | 1372 | Barbell Calf Raise
+repdb:barbell-curl | 0031 | Barbell Curl
+repdb:barbell-front-raise | 0041 | Barbell Front Raise
+repdb:barbell-glute-bridge | 1409 | Barbell Glute Bridge
+repdb:barbell-lunge | 0054 | Barbell Lunge
+repdb:barbell-preacher-curl | 0070 | Barbell Preacher Curl
+repdb:barbell-pullover | 0073 | Barbell Pullover
+repdb:barbell-rear-delt-row | 0076 | Barbell Rear Delt Row
+repdb:barbell-reverse-lunge | 0078 | Barbell Reverse Lunge
+repdb:barbell-row | 0027 | Bent-Over Barbell Row
+repdb:barbell-wrist-curl | 0126 | Barbell Wrist Curl
+repdb:bear-crawl | 3360 | Bear Crawl
+repdb:behind-the-back-barbell-shrug | barbell-behind-the-back-30-degree-shrug | Behind the Back Barbell Shrug
+repdb:behind-the-neck-press | 0788 | Behind the Neck Press
+repdb:bench-dips | 0129 | Bench Dips
+repdb:bench-press | 0025 | Barbell Bench Press
+repdb:bent-arm-barbell-pullover | 1316 | Bent Arm Barbell Pullover
+repdb:bent-over-db-row | 0293 | Bent-Over Dumbbell Row
+repdb:bicep-curl | 0416 | Dumbbell Bicep Curl
+repdb:bicycle-crunch | 0003 | Bicycle Crunch
+repdb:bird-dog | bird-dog | Bird-Dog
+repdb:bodyweight-calf-raise | 1373 | Bodyweight Calf Raise
+repdb:bodyweight-good-morning | good-mornings | Bodyweight Good Morning
+repdb:bodyweight-reverse-lunge | bodyweight-reverse-lunge | Bodyweight Reverse Lunge
+repdb:bodyweight-squat | bodyweight-squat | Bodyweight Squat
+repdb:bulgarian-split-squat | 0410 | Bulgarian Split Squat
+repdb:burpees | 1160 | Burpees
+repdb:cable-chest-press | cable-chest-press | Cable Chest Press
+repdb:cable-crunch | 0175 | Cable Crunch
+repdb:cable-curl | 0868 | Cable Curl
+repdb:cable-external-rotation | 0235 | Cable External Rotation
+repdb:cable-fly | 0188 | Cable Fly
+repdb:cable-front-raise | 0162 | Cable Front Raise
+repdb:cable-hammer-curl | 0165 | Cable Hammer Curl
+repdb:cable-kickback | cable-kickback | Cable Glute Kickback
+repdb:cable-lateral-raise | 0192 | Cable Lateral Raise
+repdb:cable-overhead-tricep-extension | 0194 | Cable Overhead Tricep Extension
+repdb:cable-pallof-press | cable-pallof-press | Cable Pallof Press
+repdb:cable-pull-through | 0196 | Cable Pull-Through
+repdb:cable-reverse-fly | cable-standing-rear-delt-fly | Cable Reverse Fly
+repdb:cable-tricep-kickback | 0860 | Cable Tricep Kickback
+repdb:cable-upright-row | 0246 | Cable Upright Row
+repdb:cable-wrist-curl | 0247 | Cable Wrist Curl
+repdb:captains-chair-knee-raise | captains-chair-knee-raise | Captain's Chair Knee Raise
+repdb:cat-cow | cat-camel | Cat-Cow
+repdb:chest-press-machine | 0576 | Machine Chest Press
+repdb:chest-supported-db-row | chest-supported-dumbbell-row | Chest-Supported Dumbbell Row
+repdb:chin-ups | 1326 | Chin-Ups
+repdb:clap-push-ups | 1273 | Clap Push-Ups
+repdb:clean-and-jerk | barbell-clean-and-jerk | Clean and Jerk
+repdb:close-grip-barbell-curl | 0106 | Close-Grip Barbell Curl
+repdb:close-grip-bench-press | 0030 | Close-Grip Bench Press
+repdb:close-grip-ez-bar-bench-press | 2432 | Close-Grip EZ-Bar Bench Press
+repdb:close-grip-ez-bar-curl | 0446 | Close-Grip EZ-Bar Curl
+repdb:close-grip-incline-bench | 1719 | Close-Grip Incline Bench Press
+repdb:close-grip-push-ups | 0259 | Close Grip Push Ups
+repdb:cobra-stretch | abdominals-stretch-variation-one | Cobra Stretch
+repdb:cocoons | 0260 | Cocoons
+repdb:commando-pull-up | commando-pull-up | Commando Pull-Up
+repdb:concentration-curl | 0297 | Concentration Curl
+repdb:copenhagen-plank | copenhagen-plank | Copenhagen Plank
+repdb:cossack-squat | cossack-squat | Cossack Squat
+repdb:cross-body-crunch | 0262 | Cross-Body Crunch
+repdb:cross-body-hammer-curl | 0298 | Cross Body Hammer Curl
+repdb:crunches | 0274 | Crunches
+repdb:db-bench-press | 0289 | Dumbbell Bench Press
+repdb:db-fly | 0308 | Dumbbell Fly
+repdb:db-goblet-squat | 1760 | Dumbbell Goblet Squat
+repdb:db-lunge | 0336 | Dumbbell Lunge
+repdb:db-preacher-curl | 0372 | Dumbbell Preacher Curl
+repdb:db-pullover | 0375 | Dumbbell Pullover
+repdb:db-reverse-curl | 0429 | Dumbbell Reverse Curl
+repdb:db-reverse-wrist-curl | 0385 | Dumbbell Reverse Wrist Curl
+repdb:db-shrug | 0406 | Dumbbell Shrug
+repdb:db-skull-crusher | 0351 | Dumbbell Skull Crusher
+repdb:db-squat | 0413 | Dumbbell Squat
+repdb:db-sumo-squat | dumbbell-sumo-squat | Dumbbell Sumo Squat
+repdb:dead-bug | 0276 | Dead Bug
+repdb:dead-hang | dead-hang | Dead Hang
+repdb:deadlift | 0032 | Barbell Deadlift
+repdb:decline-bench-press | 0301 | Decline Bench Press
+repdb:decline-bench-press-barbell | 0033 | Decline Barbell Bench Press
+repdb:decline-crunch | 0277 | Decline Crunch
+repdb:decline-db-fly | 0302 | Decline Dumbbell Fly
+repdb:decline-push-up | 0279 | Decline Push-Up
+repdb:deficit-deadlift | deficit-deadlift | Deficit Deadlift
+repdb:diamond-push-ups | 0283 | Diamond Push Ups
+repdb:donkey-calf-raise | 0284 | Donkey Calf Raise
+repdb:doorway-chest-stretch | doorway-chest-stretch | Doorway Chest Stretch
+repdb:double-kettlebell-clean-and-press | double-kettlebell-clean-and-press | Double Kettlebell Clean and Press
+repdb:double-kettlebell-jerk | 0527 | Double Kettlebell Jerk
+repdb:double-kettlebell-overhead-press | 0553 | Double Kettlebell Overhead Press
+repdb:double-kettlebell-push-press | 0528 | Double Kettlebell Push Press
+repdb:double-kettlebell-row | 1345 | Double Kettlebell Row
+repdb:drag-curl | 0038 | Drag Curl
+repdb:dragon-flag | bench-dragon-flag | Dragon Flag
+repdb:dumbbell-calf-raise | 0417 | Dumbbell Calf Raise
+repdb:dumbbell-deadlift | 0300 | Dumbbell Deadlift
+repdb:dumbbell-farmers-walk | 2133 | Dumbbell Farmer's Walk
+repdb:dumbbell-floor-press | floor-press | Dumbbell Floor Press
+repdb:dumbbell-front-raise | 0310 | Dumbbell Front Raise
+repdb:dumbbell-front-squat | dumbbell-front-squat | Dumbbell Front Squat
+repdb:dumbbell-push-press | 1700 | Dumbbell Push Press
+repdb:dumbbell-reverse-fly | 0383 | Dumbbell Reverse Fly
+repdb:dumbbell-romanian-deadlift | 1459 | Dumbbell Romanian Deadlift
+repdb:dumbbell-shoulder-press | 0426 | Dumbbell Shoulder Press
+repdb:dumbbell-side-bend | 0407 | Dumbbell Side Bend
+repdb:dumbbell-tricep-extension | 0430 | Dumbbell Tricep Extension
+repdb:dumbbell-upright-row | 0437 | Dumbbell Upright Row
+repdb:dumbbell-windmill | dumbbell-windmill | Dumbbell Windmill
+repdb:dumbbell-wrist-curl | 0401 | Dumbbell Wrist Curl
+repdb:ez-bar-curl | 0447 | EZ-Bar Curl
+repdb:ez-bar-lying-tricep-extension | 1748 | EZ-Bar Lying Triceps Extension
+repdb:ez-bar-upright-row | ez-bar-upright-row | EZ-Bar Upright Row
+repdb:face-pull | machine-face-pulls | Cable Face Pull
+repdb:fire-hydrant | fire-hydrants | Fire Hydrant
+repdb:flexed-arm-hang | flexed-arm-hang | Flexed Arm Hang
+repdb:floor-press | barbell-floor-press | Floor Press
+repdb:flutter-kicks | 0459 | Flutter Kicks
+repdb:front-lever | 3296 | Front Lever
+repdb:front-squat | 0042 | Front Squat
+repdb:glute-bridge | 3013 | Glute Bridge
+repdb:goblet-squat | 0534 | Goblet Squat
+repdb:good-morning | 0044 | Good Morning
+repdb:half-kneeling-hip-flexor-rock | half-kneeling-hip-flexor-rock | Half-Kneeling Hip Flexor Rock
+repdb:hammer-curl | 0313 | Dumbbell Hammer Curl
+repdb:handstand-push-ups | 0471 | Handstand Push Ups
+repdb:hang-clean | hang-clean | Hang Clean
+repdb:hang-power-clean | hang-power-clean | Hang Power Clean
+repdb:hang-snatch | hang-snatch | Hang Snatch
+repdb:hanging-knee-raise | hanging-knee-raises | Hanging Knee Raise
+repdb:hanging-leg-raise | 0472 | Hanging Leg Raise
+repdb:hanging-pike | 0473 | Hanging Pike
+repdb:heel-to-toe-walk | heel-and-toe-walks | Heel-to-Toe Walk
+repdb:heel-touches | alternating-heel-touch | Heel Touches
+repdb:hex-bar-deadlift | 0811 | Hex Bar Deadlift
+repdb:high-plank | hand-plank | High Plank
+repdb:hip-abduction | 0597 | Machine Hip Abduction
+repdb:hip-adduction | 0598 | Hip Adduction
+repdb:hip-thrust | 0058 | Barbell Hip Thrust
+repdb:hollow-body-hold | hollow-body-hold | Hollow Body Hold
+repdb:inchworm | 1471 | Inchworm
+repdb:incline-bench-press | 0047 | Incline Barbell Bench Press
+repdb:incline-db-curl | 0315 | Incline Dumbbell Curl
+repdb:incline-db-press | 0314 | Incline Dumbbell Press
+repdb:incline-dumbbell-fly | 0319 | Incline Dumbbell Fly
+repdb:incline-hammer-curl | 0320 | Incline Hammer Curl
+repdb:incline-push-ups | 0493 | Incline Push-Up
+repdb:inverted-row | 0499 | Inverted Row
+repdb:isometric-split-squat | split-squat-isometric-hold | Isometric Split Squat
+repdb:jackknife-sit-up | 0507 | Jackknife Sit-Up
+repdb:jefferson-curl | dumbbell-spinal-jefferson-curl | Jefferson Curl
+repdb:jump-rope | 2612 | Jump Rope
+repdb:jump-squat | 0514 | Jump Squat
+repdb:jumping-jacks | jumping-jack | Jumping Jacks
+repdb:kettlebell-curl | kettlebell-curl | Kettlebell Curl
+repdb:kettlebell-deadlift | kettlebell-deadlift | Kettlebell Deadlift
+repdb:kettlebell-halo | kettlebell-halo | Kettlebell Halo
+repdb:kettlebell-hip-thrust | kettlebell-hip-thrust | Kettlebell Hip Thrust
+repdb:kettlebell-pistol-squat | 0544 | Kettlebell Pistol Squat
+repdb:kettlebell-shrug | kettlebell-shrug | Kettlebell Shrug
+repdb:kettlebell-sumo-deadlift | kettlebell-sumo-deadlift | Kettlebell Sumo Deadlift
+repdb:kettlebell-sumo-high-pull | 0548 | Kettlebell Sumo High Pull
+repdb:kettlebell-swing | 0549 | Kettlebell Swing
+repdb:kettlebell-turkish-get-ups | kettlebell-turkish-get-up | Kettlebell Turkish Get Ups
+repdb:kettlebell-windmills | 0554 | Kettlebell Windmills
+repdb:knee-push-ups | bodyweight-knee-push-ups | Knee Push Ups
+repdb:landmine-press | landmine-press | Landmine Press
+repdb:lat-pulldown | 0198 | Lat Pulldown
+repdb:lateral-leg-swing | side-to-side-leg-swings | Lateral Leg Swing
+repdb:lateral-raise | 0334 | Dumbbell Lateral Raise
+repdb:leg-swing-front-to-back | leg-swings-front-to-back | Front-to-Back Leg Swing
+repdb:lying-quad-stretch | 0613 | Lying Quad Stretch
+repdb:lying-tricep-extension | 0351 | Lying Tricep Extension
+repdb:machine-back-extension | 0573 | Machine Back Extension
+repdb:machine-bicep-curl | 0575 | Machine Bicep Curl
+repdb:machine-calf-raise | 0605 | Machine Calf Raise
+repdb:machine-chest-fly | 0596 | Machine Chest Fly
+repdb:machine-preacher-curl | 0592 | Machine Preacher Curl
+repdb:machine-reverse-fly | 0602 | Machine Reverse Fly
+repdb:machine-seated-crunch | 1452 | Machine Seated Crunch
+repdb:machine-triceps-extension | 0607 | Machine Triceps Extension
+repdb:mountain-climbers | 0630 | Mountain Climbers
+repdb:muscle-snatch | barbell-muscle-snatch | Muscle Snatch
+repdb:muscle-ups | 0631 | Muscle Ups
+repdb:neck-side-stretch | 1403 | Neck Side Stretch
+repdb:negative-pull-ups | negative-pull-up | Negative Pull Ups
+repdb:neutral-grip-pull-ups | 0651 | Neutral Grip Pull Ups
+repdb:ohp | barbell-overhead-press | Barbell Overhead Press
+repdb:one-arm-dumbbell-shoulder-press | 0361 | One Arm Dumbbell Shoulder Press
+repdb:one-arm-kettlebell-bottoms-up-press | bottoms-up-kettlebell-press | One-Arm Kettlebell Bottoms-Up Press
+repdb:one-arm-kettlebell-floor-press | 1298 | One Arm Kettlebell Floor Press
+repdb:one-arm-kettlebell-push-press | 0540 | One Arm Kettlebell Push Press
+repdb:one-arm-kettlebell-row | 0541 | One Arm Kettlebell Row
+repdb:one-arm-kettlebell-swing | single-arm-kettlebell-swing | One Arm Kettlebell Swing
+repdb:one-arm-landmine-press | single-arm-landmine-press | One-Arm Landmine Press
+repdb:one-arm-lat-pulldown | single-arm-lat-pulldown | One-Arm Lat Pulldown
+repdb:one-arm-seated-cable-row | 0214 | One-Arm Seated Cable Row
+repdb:overhead-squat | 0069 | Overhead Squat
+repdb:overhead-triceps-stretch | 0643 | Overhead Triceps Stretch
+repdb:pendlay-row | 3017 | Pendlay Row
+repdb:pike-push-ups | pike-push-up | Pike Push Ups
+repdb:pistol-squat | 1759 | Pistol Squat
+repdb:planche-lean-floor | 3300 | Planche Lean
+repdb:plank | front-plank | Plank
+repdb:plyo-push-up | 1306 | Plyo Push-Up
+repdb:preacher-curl | 0070 | Preacher Curl
+repdb:preacher-hammer-curl | dumbbell-hammer-preacher-curl | Preacher Hammer Curl
+repdb:pseudo-planche-push-ups | pseudo-planche-push-up | Pseudo Planche Push Ups
+repdb:pull-up | 0652 | Pull-Up
+repdb:push-jerk | push-jerk | Push Jerk
+repdb:push-up | 0662 | Push-Up
+repdb:rack-pull | 0074 | Rack Pull
+repdb:rear-delt-fly | 0378 | Rear Delt Fly
+repdb:renegade-row | dumbbell-renegade-row | Renegade Row
+repdb:reverse-crunches | 0872 | Reverse Crunches
+repdb:reverse-curl | 0080 | Reverse Curl
+repdb:reverse-grip-bent-over-row | 0118 | Reverse Grip Bent Over Row
+repdb:reverse-grip-lat-pulldown | 0245 | repdb:reverse-grip-lat-pulldown
+repdb:reverse-lunge | 0381 | Reverse Lunge
+repdb:ring-dips | 0677 | Ring Dips
+repdb:romanian-deadlift | 0085 | Romanian Deadlift
+repdb:rope-climb | 0680 | Rope Climb
+repdb:running | 0685 | Running
+repdb:russian-twist | 0687 | Russian Twist
+repdb:scapular-pull-ups | 0688 | Scapular Pull Ups
+repdb:seated-barbell-overhead-press | 0091 | Seated Barbell Overhead Press
+repdb:seated-cable-row | 0861 | Seated Cable Row
+repdb:seated-calf-raise | calf-raise-seated | Seated Calf Raise
+repdb:seated-db-press | 0405 | Seated Dumbbell Shoulder Press
+repdb:seated-dip-machine | 1451 | Seated Dip Machine
+repdb:seated-dumbbell-curl | 0391 | Seated Dumbbell Curl
+repdb:seated-dumbbell-lateral-raise | 0396 | Seated Dumbbell Lateral Raise
+repdb:seated-smith-machine-shoulder-press | 0765 | Seated Smith Machine Shoulder Press
+repdb:shrimp-squat | shrimp-squat | Shrimp Squat
+repdb:shrug | 0095 | Barbell Shrug
+repdb:side-lying-hip-adduction | 3667 | Side Lying Hip Adduction
+repdb:side-lying-lateral-raise | lying-single-arm-lateral-raise | Side-Lying Lateral Raise
+repdb:side-plank | 0705 | Side Plank
+repdb:single-arm-db-row | 0292 | Single-Arm Dumbbell Row
+repdb:single-arm-dumbbell-bench-press | single-arm-dumbbell-bench-press | Single Arm Dumbbell Bench Press
+repdb:single-arm-hammer-curl | 1671 | Single-Arm Hammer Curl
+repdb:single-arm-machine-shoulder-press | 0590 | Single-Arm Machine Shoulder Press
+repdb:single-arm-tricep-pushdown | 0231 | Single Arm Tricep Pushdown
+repdb:single-leg-glute-bridge | single-leg-glute-bridge | Single Leg Glute Bridge
+repdb:single-leg-hip-thrust | single-leg-hip-thrust | Single-Leg Hip Thrust
+repdb:single-leg-romanian-deadlift | single-leg-dumbbell-romanian-deadlift | Single Leg Romanian Deadlift
+repdb:sissy-squat | 1489 | Sissy Squat
+repdb:sit-ups | 0735 | Sit-Ups
+repdb:skull-crusher | 0061 | Skull Crusher
+repdb:sled-push | sled-push | Sled Push
+repdb:smith-machine-bench-press | 0748 | Smith Machine Bench Press
+repdb:smith-machine-bent-over-row | 1359 | Smith Machine Bent Over Row
+repdb:smith-machine-bulgarian-split | 0768 | Smith Machine Bulgarian Split Squat
+repdb:smith-machine-calf-raise | smith-machine-calf-raise | Smith Machine Calf Raise
+repdb:smith-machine-decline-bench-press | 0753 | Smith Machine Decline Bench Press
+repdb:smith-machine-front-squat | 1433 | Smith Machine Front Squat
+repdb:smith-machine-good-morning | smith-machine-good-morning | Smith Machine Good Morning
+repdb:smith-machine-incline-bench-press | 0757 | Smith Machine Incline Bench Press
+repdb:smith-machine-reverse-grip-bent-over-row | 1361 | Smith Machine Reverse Grip Bent Over Row
+repdb:smith-machine-shoulder-press | 0766 | Smith Machine Shoulder Press
+repdb:smith-machine-shrug | 0767 | Smith Machine Shrug
+repdb:smith-machine-squat | 0770 | Smith Machine Squat
+repdb:smith-machine-upright-row | 0775 | Smith Machine Upright Row
+repdb:snatch | barbell-snatch | Snatch
+repdb:spider-curl | 0374 | Spider Curl
+repdb:split-jerk | split-jerk | Split Jerk
+repdb:split-squat | 2368 | Split Squat
+repdb:squat | 0043 | Barbell Back Squat
+repdb:standing-calf-raise | 0605 | Standing Calf Raise
+repdb:standing-hip-abduction | bodyweight-hip-abduction | Standing Hip Abduction
+repdb:step-ups | step-up | Step Ups
+repdb:stiff-leg-deadlift | 0116 | Stiff Leg Deadlift
+repdb:straight-arm-pulldown | 0238 | Straight-Arm Pulldown
+repdb:straight-bar-dips | 2462 | Straight Bar Dips
+repdb:suitcase-carry | kettlebell-suitcase-carry | Suitcase Carry
+repdb:sumo-deadlift | 0117 | Sumo Deadlift
+repdb:superman | supermans | Superman
+repdb:thread-the-needle | thread-the-needle | Thread the Needle
+repdb:thruster | 3305 | Thruster
+repdb:toes-to-bar | toes-to-bar | Toes to Bar
+repdb:tricep-kickback | 0333 | Dumbbell Tricep Kickback
+repdb:upright-row | 0120 | Barbell Upright Row
+repdb:upward-dog | 1366 | Upward-Facing Dog
+repdb:v-ups | 0507 | V Ups
+repdb:walking-lunge | 1460 | Walking Lunge
+repdb:wall-push-ups | 0659 | Wall Push Ups
+repdb:wall-sit | wall-sit | Wall Sit
+repdb:weighted-dips | 1755 | Weighted Dips
+repdb:weighted-pull-up | 0841 | Weighted Pull-Up
+repdb:wide-grip-bench-press | 0122 | Wide-Grip Bench Press
+repdb:wide-grip-pull-ups | 1429 | Wide Grip Pull Ups
+repdb:wide-grip-push-ups | wide-push-ups | Wide Grip Push Ups
+repdb:wide-grip-seated-cable-row | 0218 | Wide Grip Seated Cable Row
+repdb:zercher-squat | 0127 | Zercher Squat
+repdb:zottman-curl | 0439 | Zottman Curl

@@ -6,6 +6,7 @@
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { EXIDX, exOr } from './lib/exercises.js'
+import { sameEx } from './lib/exercise-links.js'
 import { fmtNum, fmtVol, fmtDur } from './lib/format.js'
 import { workoutVolume, setsDone, setsDoneActive, supersetUnits, workSetsDone } from './lib/history.js'
 import { beep } from './lib/sound.js'
@@ -113,7 +114,7 @@ function doFinishWorkout() {
     // same weight for more reps. Reported separately so it can't be read as a load PR.
     filed.added.forEach(e => {
       const rec = is1RMRecord(st, e.id, e)
-      if (rec && !prs.includes(e.id) && !e1prs.some(p => p.id === e.id)) e1prs.push({ id: e.id, ...rec })
+      if (rec && !prs.some(id => sameEx(id, e.id)) && !e1prs.some(p => sameEx(p.id, e.id))) e1prs.push({ id: e.id, ...rec })
     })
   }
   // Exercises added, removed, swapped, reordered, paired or re-set during the session: the

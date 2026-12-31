@@ -73,7 +73,7 @@ export function classifyExercise(ex) {
   if (ex.cls && EXERCISE_CLASSES.includes(ex.cls)) return ex.cls
   if (OVERRIDES[ex.id]) return OVERRIDES[ex.id]
   if (!isMultiJoint(ex)) return 'isolation'
-  const name = norm(ex.n)
+  const name = norm(ex.was || ex.n)
   // Name words only count when the equipment field is missing (custom exercises): "back lever"
   // is a bodyweight hold, not a lever machine.
   const stable = STABLE_EQUIPMENT.includes(ex.eq) || (!ex.eq && /\b(lever|machine|smith|sled)\b/.test(name))
@@ -81,7 +81,7 @@ export function classifyExercise(ex) {
 }
 
 function isMultiJoint(ex) {
-  const name = norm(ex.n)
+  const name = norm(ex.was || ex.n)   // the rules were checked against the catalogue's old names
   if (ALWAYS_ISOLATION.test(name)) return false
   if (HEAVY_COMPOUND.test(name)) return true
   if (ISOLATION.test(name)) return false

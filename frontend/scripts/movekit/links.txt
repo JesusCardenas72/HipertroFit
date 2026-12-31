@@ -1,0 +1,277 @@
+# The same exercise in MoveKit (slug) and in the catalogue the app always had (ids of
+# lib/exercises-data.js). The first id is the one MoveKit's exercise keeps, so everything logged with it
+# stays its history; further ids are repeats of the same exercise and share it too.
+# Based on MoveKit's own crosswalk, reviewed picture by picture: its wrong pairs are left out.
+# Lines that start with "=" are repeats inside the old catalogue that MoveKit does not have.
+archer-pull-up | 3293 | archer pull up
+archer-push-up | 3294 | archer push up
+arnold-press | 2137 0287 | dumbbell arnold press / dumbbell arnold press v. 2
+assisted-dip-machine | 0019 | assisted triceps dip (kneeling)
+back-extension | 0489 | hyperextension
+band-assisted-pull-up | 0970 | band assisted pull-up
+band-overhead-press | 0997 | band shoulder press
+band-pull-through | 0991 | band pull through
+band-seated-hip-abduction | 3006 | resistance band seated hip abduction
+band-shrug | 1018 | band shrug
+band-squat | 1004 | band squat
+barbell-bench-press | 0025 | barbell bench press
+barbell-bent-over-row | 0027 | barbell bent over row
+barbell-bulgarian-split-squat | 0099 | barbell single leg split squat
+barbell-clean-and-press | 0028 | barbell clean and press
+barbell-close-grip-bench-press | 0030 0055 | barbell close-grip bench press / barbell lying close-grip press
+barbell-curl | 0031 | barbell curl
+barbell-deadlift | 0032 | barbell deadlift
+barbell-drag-curl | 0038 | barbell drag curl
+barbell-forward-lunges | 0054 | barbell lunge
+barbell-front-raise | 0041 | barbell front raise
+barbell-glute-bridge | 1409 | barbell glute bridge
+barbell-good-morning | 0044 | barbell good morning
+barbell-hack-squat | 0046 | barbell hack squat
+barbell-hip-thrust | 0058 | barbell lying lifting (on hip)
+barbell-incline-bench-press | 0047 | barbell incline bench press
+barbell-pullover | 0073 | barbell pullover
+barbell-rack-pull | 0074 | barbell rack pull
+barbell-rear-delt-row | 0076 | barbell rear delt row
+barbell-reverse-lunge | 0078 | barbell rear lunge
+barbell-romanian-deadlift | 0085 | barbell romanian deadlift
+barbell-shrug | 0095 | barbell shrug
+barbell-skullcrusher | 0061 0060 | barbell lying triceps extension / barbell lying triceps extension skull crusher
+barbell-split-squat | 2810 | barbell split squat v. 2
+barbell-squat | 0043 | barbell full squat
+barbell-stiff-leg-deadlifts | 0116 | barbell straight leg deadlift
+barbell-thruster | 3305 | barbell thruster
+barbell-upright-row | 0120 0119 0121 | barbell upright row / barbell upright row v. 2 / barbell upright row v. 3
+barbell-wrist-curl | 0126 1412 0125 | barbell wrist curl / barbell palms up wrist curl over a bench / barbell wrist curl v. 2
+battle-ropes | 0128 | battling ropes
+bear-crawl | 3360 | bear crawl
+behind-the-neck-press | 0788 | standing behind neck press
+bench-dips | 0129 | bench dip (knees bent)
+bicycle-crunches | 0003 | air bike
+bodyweight-donkey-calf-raise | 0284 | donkey calf raise
+bodyweight-russian-twist | 0687 | russian twist
+bradford-press | 0105 | barbell standing bradford press
+burpee | 1160 | burpee
+cable-bar-curl | 0868 | cable curl
+cable-bar-pushdown | 0201 | cable pushdown
+cable-bar-reverse-grip-curl | 0206 | cable reverse curl
+cable-bench-press | 2144 | cable seated chest press
+cable-external-rotation | 0235 | cable standing shoulder external rotation
+cable-front-raise | 0162 | cable front raise
+cable-incline-bench-press | 0169 | cable incline bench press
+cable-low-single-arm-lateral-raise | 0192 | cable one arm lateral raise
+cable-overhead-press | 0219 | cable shoulder press
+cable-pec-fly | 0188 | cable middle fly
+cable-pull-through | 0196 | cable pull through (with rope)
+cable-rope-hammer-curl | 0165 | cable hammer curl (with rope)
+cable-rope-overhead-tricep-extension | 0194 1724 1722 | cable overhead triceps extension (rope attachment) / cable rope high pulley overhead tricep extension / cable high pulley overhead tricep extension
+cable-rope-pullover | 0232 | cable standing pulldown (with rope)
+cable-rope-pushdown | 0200 | cable pushdown (with rope attachment)
+cable-seated-single-arm-row | 0214 | cable seated one arm alternate row
+cable-side-bend | 0222 | cable side bend
+cable-single-arm-rope-pushdown | 0231 1723 | cable standing one arm triceps extension / cable one arm tricep pushdown
+cable-tricep-kickback | 0860 | cable kickback
+cable-upright-row | 0246 | cable upright row
+cable-wrist-curl | 0247 | cable wrist curl
+chin-ups | 1326 0674 | chin-up / reverse grip pull-up
+close-grip-barbell-curl | 0106 | barbell standing close grip curl
+close-grip-incline-push-up | 0490 | incline close-grip push-up
+cross-body-hammer-curl | 0298 1657 | dumbbell cross body hammer curl / dumbbell cross body hammer curl v. 2
+crunches | 0274 | crunch floor
+cuban-press | 0299 2136 | dumbbell cuban press / dumbbell cuban press v. 2
+dead-bug | 0276 | dead bug
+decline-barbell-bench-press | 0033 | barbell decline bench press
+decline-crunch | 0277 | decline crunch
+decline-machine-chest-press | 1300 | lever decline chest press
+decline-push-up | 0279 | decline push-up
+decline-sit-up | 0282 | decline sit-up
+diamond-push-ups | 0283 | diamond push-up
+dumbbell-bench-press | 0289 | dumbbell bench press
+dumbbell-bulgarian-split-squat | 0410 | dumbbell single leg split squat
+dumbbell-chest-fly | 0308 | dumbbell fly
+dumbbell-close-grip-push-up | 0660 | push-up close-grip off dumbbell
+dumbbell-concentration-curl | 0297 | dumbbell concentration curl
+dumbbell-curl | 0416 0294 | dumbbell standing biceps curl / dumbbell biceps curl
+dumbbell-deadlift | 0300 | dumbbell deadlift
+dumbbell-decline-bench-press | 0301 | dumbbell decline bench press
+dumbbell-decline-chest-fly | 0302 | dumbbell decline fly
+dumbbell-decline-skullcrusher | 0306 | dumbbell decline triceps extension
+dumbbell-farmer-carry | 2133 | farmers walk
+dumbbell-front-raise | 0310 0309 | dumbbell front raise / dumbbell front raise v. 2
+dumbbell-goblet-squat | 1760 | dumbbell goblet squat
+dumbbell-hammer-curl | 0313 0312 | dumbbell hammer curl / dumbbell hammer curl v. 2
+dumbbell-incline-bench-press | 0314 | dumbbell incline bench press
+dumbbell-incline-chest-fly | 0319 | dumbbell incline fly
+dumbbell-incline-curl | 0315 0318 0317 | dumbbell incline biceps curl / dumbbell incline curl / dumbbell incline curl v. 2
+dumbbell-incline-hammer-curl | 0320 | dumbbell incline hammer curl
+dumbbell-incline-row | 0327 | dumbbell incline row
+dumbbell-lateral-raise | 0334 | dumbbell lateral raise
+dumbbell-laying-reverse-fly | 1328 | dumbbell lying rear delt row
+dumbbell-lying-single-arm-rear-lateral-raise | 0345 | dumbbell lying one arm rear lateral raise
+dumbbell-preacher-curl | 0372 | dumbbell preacher curl
+dumbbell-pullover | 0375 | dumbbell pullover
+dumbbell-push-press | 1700 | dumbbell push press
+dumbbell-rear-delt-fly | 0378 | dumbbell rear fly
+dumbbell-reverse-lunge | 0381 | dumbbell rear lunge
+dumbbell-row-bilateral | 0293 | dumbbell bent over row
+dumbbell-seated-lateral-raises | 0396 0395 | dumbbell seated lateral raise / dumbbell seated lateral raise v. 2
+dumbbell-seated-overhead-press | 0405 | dumbbell seated shoulder press
+dumbbell-seated-overhead-tricep-extension | 2188 | dumbbell seated triceps extension
+dumbbell-shrug | 0406 | dumbbell shrug
+dumbbell-side-bend | 0407 | dumbbell side bend
+dumbbell-single-arm-neutral-overhead-press | 0424 | dumbbell standing one arm palm in press
+dumbbell-single-arm-row | 0292 | dumbbell one arm bent-over row
+dumbbell-single-arm-upright-row | 0363 | dumbbell one arm upright row
+dumbbell-single-leg-calf-raise | 0409 0727 | dumbbell single leg calf raise / single leg calf raise (on a dumbbell)
+dumbbell-skullcrusher | 0351 | dumbbell lying triceps extension
+dumbbell-squat | 0413 | dumbbell squat
+dumbbell-standing-single-arm-curl | 1670 | dumbbell one arm standing curl
+dumbbell-standing-single-arm-hammer-curl | 1671 | dumbbell one arm standing hammer curl
+dumbbell-step-up-low | 0431 | dumbbell step-up
+dumbbell-stiff-leg-deadlift | 0432 0434 | dumbbell stiff leg deadlift / dumbbell straight leg deadlift
+dumbbell-tricep-kickback | 0333 | dumbbell kickback
+dumbbell-upright-row | 0437 | dumbbell upright row
+dumbbell-wrist-curl | 0401 | dumbbell seated palms up wrist curl
+dumbbell-wrist-extension | 0385 | dumbbell reverse wrist curl
+elbow-side-plank | 0705 | side bridge v. 2
+ez-bar-preacher-curl | 1627 | ez barbell close grip preacher curl
+ez-bar-reverse-preacher-curl | 0452 | ez barbell reverse grip preacher curl
+ez-bar-skullcrusher | 1748 | ez bar lying close grip triceps extension behind head
+floor-l-sit | 3419 | l-sit on floor
+flutter-kick | 0459 | flutter kicks
+forward-lunge | 3470 | forward lunge (male)
+front-squat | 0042 | barbell front squat
+glute-bridge | 3013 | low glute bridge on floor
+hammer-strength-high-row | 0581 | lever high row
+hanging-leg-raise | 0472 | hanging leg raise
+hanging-straight-leg-raise | 0475 | hanging straight leg raise
+incline-machine-chest-press | 1299 1479 | lever incline chest press / lever incline chest press v. 2
+incline-push-up | 0493 | incline push-up
+inverted-row | 0499 | inverted row
+jm-press | 0052 | barbell jm bench press
+jump-rope | 2612 | jump rope
+jump-squats | 0514 0513 | jump squat / jump squat v. 2
+kettlebell-goblet-squat | 0534 | kettlebell goblet squat
+kettlebell-row | 1345 | kettlebell two arm row
+kettlebell-seated-overhead-press | 1438 | kettlebell seated two arm military press
+kettlebell-single-arm-row | 0541 | kettlebell one arm row
+kettlebell-snatch | 0542 | kettlebell one arm snatch
+kettlebell-swing | 0549 | kettlebell swing
+kettlebell-thruster | 0550 | kettlebell thruster
+kettlebell-windmill | 0554 | kettlebell windmill
+kneeling-cable-crunch | 0175 | cable kneeling crunch
+lat-pulldown | 0198 0150 | cable pulldown / cable bar lateral pulldown
+lateral-raise-to-front-raise | 0335 | dumbbell lateral to front raise
+leg-press-calf-raise | 1391 | sled calf press on leg press
+lunge-walking | 1460 | walking lunge
+lying-cambered-barbell-row | 0248 | cambered bar lying row
+lying-leg-curl | 0586 | lever lying leg curl
+lying-straight-leg-raise | 0620 | lying leg raise flat bench
+machine-45-degree-single-leg-press | 1425 | sled 45 degrees one leg press
+machine-assisted-pull-up | 0017 | assisted pull-up
+machine-back-extension | 0573 | lever back extension
+machine-cable-v-bar-push-downs | 0241 | cable triceps pushdown (v-bar)
+machine-chest-press | 0576 0577 | lever chest press / lever chest press
+machine-crunch | 1452 3760 | lever seated crunch / lever seated crunch v. 2
+machine-dips | 1451 | lever seated dip
+machine-front-military-press | 0587 | lever military press
+machine-hack-squat | 0743 | sled hack squat
+machine-hip-abduction | 0597 | lever seated hip abduction
+machine-hip-adduction | 0598 | lever seated hip adduction
+machine-lat-pullover | 2285 | lever pullover
+machine-lateral-raise | 0584 | lever lateral raise
+machine-leg-extension | 0585 | lever leg extension
+machine-leg-press | 0739 | sled 45в° leg press
+machine-pec-fly | 0596 | lever seated fly
+machine-plate-loaded-t-bar-row | 0606 | lever t bar row
+machine-preacher-curl | 0592 1614 | lever preacher curl / lever preacher curl v. 2
+machine-seated-cable-row | 0861 | cable seated row
+machine-seated-calf-raises | 0594 | lever seated calf raise
+machine-tricep-extension | 0607 | lever triceps extension
+marching-glute-bridge | 3561 | glute bridge march
+medicine-ball-slam | 1354 | medicine ball overhead slam
+mountain-climber | 0630 | mountain climber
+muscle-up | 0631 | muscle up
+neutral-grip-dumbbell-bench-press | 0352 | dumbbell neutral grip bench press
+neutral-grip-lat-pulldown | 2616 | cable lateral pulldown with v-bar
+neutral-grip-pull-up | 0651 | pull up (neutral grip)
+overhead-cable-curl | 1636 | cable overhead curl
+parralel-bar-dips | 0814 | triceps dip
+pendlay-row | 3017 | barbell pendlay row
+pistol-squat | 1759 | single leg squat (pistol) male
+plyometric-kettlebell-push-up | 0545 | kettlebell plyo push-up
+power-clean | 0648 | power clean
+press-sit-up | 0071 | barbell press sit-up
+pull-ups | 0652 | pull-up
+push-up | 0662 | push-up
+push-up-plus | 3145 | push-up plus
+reverse-crunch | 0872 | reverse crunch
+reverse-grip-barbell-curl | 0080 0110 | barbell reverse curl / barbell standing reverse grip curl
+reverse-grip-incline-push-up | 0494 | incline reverse grip push-up
+reverse-grip-tricep-pushdown | 0207 | cable reverse-grip pushdown
+reverse-hyperextension | 1423 | reverse hyper on flat bench
+reverse-pec-deck | 0602 | lever seated reverse fly
+scapular-pull-up | 0688 | scapular pull-up
+seated-barbell-good-morning | 0090 | barbell seated good morning
+seated-barbell-military-press | 0091 | barbell seated overhead press
+seated-calf-raise | 1379 | dumbbell seated calf raise
+seated-dumbbell-curl | 0391 1677 | dumbbell seated curl / dumbbell seated bicep curl
+seated-leg-curl | 0599 | lever seated leg curl
+single-arm-dumbbell-overhead-press | 0361 0360 | dumbbell one arm shoulder press / dumbbell one arm shoulder press v. 2
+single-arm-dumbbell-snatch | 3888 | dumbbell one arm snatch
+single-arm-incline-lateral-raise | 0323 | dumbbell incline one arm lateral raise
+single-arm-kettlebell-military-press-to-side | 0539 | kettlebell one arm military press to the side
+single-arm-tricep-extension | 0362 | dumbbell one arm triceps extension (on bench)
+single-leg-barbell-squat | 0068 | barbell one leg squat
+sit-up | 0735 | sit-up v. 2
+skater-bound | 3361 | skater hops
+ski-erg | 2142 | ski ergometer
+smith-machine-bench-press | 0748 | smith bench press
+smith-machine-bent-over-row | 1359 | smith bent over row
+smith-machine-bulgarian-split-squat | 0768 | smith single leg split squat
+smith-machine-close-grip-bench-press | 0751 | smith close-grip bench press
+smith-machine-decline-bench-press | 0753 | smith decline bench press
+smith-machine-front-squat | 1433 | smith front squat (clean grip)
+smith-machine-haney-row | 0762 | smith rear delt row
+smith-machine-incline-bench-press | 0757 | smith incline bench press
+smith-machine-lunge | 0769 | smith sprint lunge
+smith-machine-overhead-press | 0766 | smith shoulder press
+smith-machine-seated-overhead-press | 0765 | smith seated shoulder press
+smith-machine-squat | 0770 3281 | smith squat / smith full squat
+smith-machine-standing-shrugs | 0767 | smith shrug
+snatch-pull | 0776 | snatch pull
+spider-curl | 0374 | dumbbell prone incline curl
+standing-alternating-dumbbell-overhead-press | 0414 | dumbbell standing alternate overhead press
+standing-calf-raise-machine | 0605 | lever standing calf raise
+standing-dumbbell-overhead-press | 0426 | dumbbell standing overhead press
+standing-neutral-grip-dumbbell-overhead-press | 0427 | dumbbell standing palms in press
+static-lunge | 2368 | split squats
+straight-arm-lat-pulldown | 0238 | cable straight arm pulldown
+straight-bar-dip | 2462 | chest dip on straight bar
+sumo-deadlift | 0117 | barbell sumo deadlift
+suspension-inverted-row | 0498 | inverted row with straps
+suspension-row | 0808 | suspended row
+tate-press | 0436 | dumbbell tate press
+towel-doorframe-row | 3165 | bodyweight standing row (with towel)
+trap-bar-deadlift | 0811 | trap bar deadlift
+two-arm-kettlebell-military-press | 0553 | kettlebell two arm military press
+underhand-barbell-row | 0118 | barbell reverse grip bent over row
+v-up | 0507 | jackknife sit-up
+wall-push-up | 0659 0658 | push-up (wall) / push-up (wall) v. 2
+weighted-dip | 1755 | weighted tricep dips
+weighted-pull-ups | 0841 | weighted pull-up
+wide-grip-barbell-bench-press | 0122 | barbell wide bench press
+wide-grip-barbell-curl | 0113 | barbell standing wide-grip curl
+wide-grip-pull-up | 1429 | wide grip pull-up
+wide-grip-seated-cable-row | 0218 0160 | cable seated wide-grip row / cable floor seated wide-grip row
+wide-push-up | 1311 | wide hand push up
+worlds-greatest-stretch | 1604 | world greatest stretch
+zercher-squat | 0127 | barbell zercher squat
+zottman-curl | 0439 | dumbbell zottman curl
+= | 0108 1372 | barbell standing leg calf raise / barbell standing calf raise
+= | 0088 1371 | barbell seated calf raise / barbell seated calf raise
+= | 0454 1628 | ez barbell spider curl / ez barbell spider curl
+= | 0655 0656 | push-up (on stability ball) / push-up (on stability ball)
+= | 0697 1766 | self assisted inverse leg curl / self assisted inverse leg curl
+= | 0763 1394 | smith reverse calf raises / smith reverse calf raises
+= | 2799 2800 | barbell sitted alternate leg raise / barbell sitted alternate leg raise (female)
+= | 2801 2802 | twisted leg raise (female) / twisted leg raise

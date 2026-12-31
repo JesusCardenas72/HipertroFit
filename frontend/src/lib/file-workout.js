@@ -11,6 +11,7 @@ import { insertChronological } from './backfill.js'
 import { bestWeightFor, workoutVolume } from './history.js'
 import { isWarmupRow } from './workout-model.js'
 import { isoOf } from './format.js'
+import { setOfGroup, weightOf } from './exercise-links.js'
 
 const MIN = 60000
 const LEAD = 3 * MIN         // a set's own time, before the tick
@@ -115,8 +116,8 @@ export function fileSession(S, A, { now = Date.now(), final = false, snapshotFor
     for (const e of w.entries) {
       const mx = topOf(e)
       if (mx > 0 && mx > bestWeightFor({ workouts }, e.id)) { w.prs.push(e.id); prs.add(e.id) }
-      const top = Math.max(mx, e.topW || 0), cur = exWeights[e.id]
-      if (top > 0 && (!cur || top > cur.w)) exWeights[e.id] = { w: top, d }
+      const top = Math.max(mx, e.topW || 0), cur = weightOf({ exWeights }, e.id)
+      if (top > 0 && (!cur || top > cur.w)) setOfGroup(exWeights, e.id, { w: top, d })
       added.push(e)
     }
     if (split) { w.id = A.id + '-' + d; w.session = A.id; w.partial = true }

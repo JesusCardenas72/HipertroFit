@@ -42,6 +42,7 @@ import { EXIDX } from './exercises.js'
 import { ladderOf, snapLoad, stepLoad, minLoadOf } from './load-scale.js'
 import { normalizeRepRange } from './rep-range.js'
 import { withRirGoal } from './mesocycle.js'
+import { entryIn } from './exercise-links.js'
 
 /** The RIR a session is read against when it carried no target of its own: hard, short of failure. */
 export const DEFAULT_RIR_GOAL = 2
@@ -106,7 +107,7 @@ export function lastSessions(S, cfg, n = 2) {
   for (let i = ws.length - 1; i >= 0 && out.length < n; i--) {
     const w = ws[i]
     if (!w || w.excludeFromProgression === true) continue
-    const entry = (w.entries || []).find(e => e.id === cfg.id)
+    const entry = entryIn(w, cfg.id)
     if (!entry || !workSets(entry).length) continue
     if (modeOf({ ...(entry.target || cfg), id: cfg.id }) !== mode) continue
     out.unshift({ w, entry })

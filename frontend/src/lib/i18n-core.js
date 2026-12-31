@@ -4,6 +4,7 @@
 // loads, the React subscription hook) live in i18n.js and re-export from here.
 
 import { displayName, searchText, cleanOverride, DEFAULT_NAME_STYLE } from './exercise-name.js'
+import { ofGroup } from './exercise-links.js'
 
 export const LANGS = {
   en: 'English', de: 'Deutsch', es: 'Español', fr: 'Français', it: 'Italiano',
@@ -22,6 +23,7 @@ let lang = 'en'                 // set only by _setLangState, called from i18n.j
 let dict = {}                   // current locale pack (empty = English fallback)
 let instr = null                // { exId: [steps] } for the current language, null = English
 let exerciseNames = null        // { exId: translated name }, null = original catalogue name
+let movekitNames = null         // { exId: { n, al, d } } for MoveKit's exercises, null = English
 // Both come from persisted state (S.exNameStyle / S.exNames) rather than from a locale pack, so
 // they survive a language switch and are set separately — see _setExerciseNameOptions.
 let nameStyle = DEFAULT_NAME_STYLE  // 'bilingual' = "translated (English)", 'local' = translated only
@@ -76,12 +78,20 @@ export const instrFor = ex => (instr && instr[ex.id]) || ex.st || []
 // translated name pack gives either "translated (English)" or the translation alone, depending
 // on the style you picked. User-created exercises have no entry in the pack, so with no override
 // they keep their exact chosen name. The policy itself is `displayName` in exercise-name.js.
-const translatedNameFor = ex => (exerciseNames && ex && exerciseNames[ex.id]) || ''
+// MoveKit's own translation (exercise-names/movekit) goes first: it translates the name shown.
+const movekitText = ex => (movekitNames && ex?.slug && ofGroup(movekitNames, ex.id)) || null
+const translatedNameFor = ex => movekitText(ex)?.n || (exerciseNames && ex && exerciseNames[ex.id]) || ''
+
+// A rename holds for the exercise under every catalogue id it has; one of the user's own keeps its name.
+const overrideOf = ex => ex && (ex.custom ? nameOverrides[ex.id] : ofGroup(nameOverrides, ex.id))
+
+/** One line saying what the exercise is: its own, or the current language's for a MoveKit one. */
+export const descFor = ex => ex?.desc || movekitText(ex)?.d || ''
 
 export const exerciseNameFor = ex => displayName({
   base: ex?.n || '',
   translated: translatedNameFor(ex),
-  override: ex && nameOverrides[ex.id],
+  override: overrideOf(ex),
   style: nameStyle,
   lang,
 })
@@ -96,14 +106,15 @@ export const catalogueNameFor = ex => displayName({
 
 // Search the name on screen, the localized title and the canonical English one, so neither a
 // rename nor the 'local' style can hide an exercise from the name you have been typing for it.
-export const exerciseNameSearchText = ex => searchText({
+// Also by its other names: the catalogue's old one, and MoveKit's aliases in both languages.
+export const exerciseNameSearchText = ex => [searchText({
   base: ex?.n || '',
   translated: translatedNameFor(ex),
-  override: ex && nameOverrides[ex.id],
-})
+  override: overrideOf(ex),
+}), ...(ex?.slug ? [ex.was, exerciseNames?.[ex.id], ...(ex.al || []), ...(movekitText(ex)?.al || [])] : [])].filter(Boolean).join(' ')
 
 /** The manual name for an exercise, or '' — what the rename sheet prefills and clears. */
-export const exerciseNameOverrideFor = ex => cleanOverride(ex && nameOverrides[ex.id])
+export const exerciseNameOverrideFor = ex => cleanOverride(overrideOf(ex))
 
 /**
  * Apply the persisted naming preferences (S.exNameStyle, S.exNames). Kept apart from
@@ -121,11 +132,12 @@ export function _setExerciseNameOptions(style, overrides) {
 // Called by i18n.js's setLang once the locale pack has been loaded — kept here rather than
 // exported as setLang because loading packs requires import.meta.glob, which is Vite-only.
 // `dict`, `instr` and `exerciseNames` may be null to reset to their English fallbacks.
-export function _setLangState(newLang, newDict, newInstr, newExerciseNames) {
+export function _setLangState(newLang, newDict, newInstr, newExerciseNames, newMovekitNames) {
   lang = LANGS[newLang] ? newLang : 'en'
   dict = lang === 'en' ? {} : (newDict || {})
   instr = lang === 'en' || !INSTR_LANGS.includes(lang) ? null : (newInstr || null)
   exerciseNames = lang === 'en' || !EXERCISE_NAME_LANGS.includes(lang) ? null : (newExerciseNames || null)
+  movekitNames = lang === 'en' ? null : (newMovekitNames || null)
   version++
   return version
 }

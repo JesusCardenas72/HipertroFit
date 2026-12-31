@@ -1,4 +1,5 @@
 import { isWarmupRow } from './workout-model.js'
+import { entryIn } from './exercise-links.js'
 // Estimated one-rep max (issue #18).
 //
 // Deliberately knows nothing about the exercise database: an estimate needs a weight AND a
@@ -57,7 +58,7 @@ export function bestSetOf(entry, formula = DEFAULT_FORMULA) {
 export function e1rmSeries(S, exId, formula = DEFAULT_FORMULA) {
   const pts = []
   ;(S.workouts || []).forEach(w => {
-    const entry = w.entries.find(e => e.id === exId)
+    const entry = entryIn(w, exId)
     if (!entry) return
     const best = bestSetOf(entry, formula)
     if (best) pts.push({ t: w.start, d: w.d, y: best.est, w: best.w, r: best.r })

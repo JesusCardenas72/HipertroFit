@@ -10,6 +10,7 @@ import { sessionVolume, workoutAt } from './history.js'
 import { isWarmupRow } from './workout-model.js'
 import { bestSetOf } from './onerm.js'
 import { weighInAt } from './bodyweight.js'
+import { entryIn, exKey } from './exercise-links.js'
 
 const median = arr => {
   const a = arr.filter(n => Number.isFinite(n)).sort((x, y) => x - y)
@@ -61,8 +62,8 @@ export function insightsFor(S, win = {}, { topN = 3 } = {}) {
   ws.forEach(w => (w.entries || []).forEach(en => {
     const best = bestSetOf(en)
     if (!best) return
-    if (!series.has(en.id)) series.set(en.id, [])
-    series.get(en.id).push({ t: workoutAt(w), d: w.d, y: Math.round(best.est * 10) / 10 })
+    if (!series.has(exKey(en.id))) series.set(exKey(en.id), [])
+    series.get(exKey(en.id)).push({ t: workoutAt(w), d: w.d, y: Math.round(best.est * 10) / 10 })
   }))
   const strength = [...series.entries()]
     .filter(([, pts]) => pts.length >= 2)
@@ -99,7 +100,7 @@ export function sessionInsights(S, workout) {
   const then = prev ? stat(prev) : null
   const lifts = (workout.entries || []).map(en => {
     const best = bestSetOf(en)
-    const pe = prev?.entries?.find(x => x.id === en.id)
+    const pe = prev && entryIn(prev, en.id)
     const pb = pe ? bestSetOf(pe) : null
     return best ? { id: en.id, name: nameOf(S, en.id), est: Math.round(best.est * 10) / 10, w: best.w, r: best.r, prev: pb ? Math.round(pb.est * 10) / 10 : null } : null
   }).filter(Boolean)

@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr, muscleTagsOf } from '../lib/exercises.js'
+import { weightOf } from '../lib/exercise-links.js'
 import { muscleLabel } from '../lib/muscles.js'
 import { lastEntryFor, bestWeightFor, supersetUnits, setLabel, modeOf, isBw, isPerSide, sideReps, repStep, EFFORT, effortOf, stepEffort, capEffort, pinnedNoteFor, exNoteFor } from '../lib/history.js'
 import { fmtNum, fmtDate } from '../lib/format.js'
@@ -210,7 +211,7 @@ export function ExerciseBlock({ entryIdx, compact, drum, table, aims = false, na
   const pinnedNote = entry.sets.some(s => !s.done) ? pinnedNoteFor(S, entry.id) : null
   // The same number the "confirm your working weight" sheet calls your best, so the two
   // never disagree inside one session: heaviest logged set, or the working weight you kept.
-  const best = cardio ? 0 : Math.max(bestWeightFor(S, entry.id), (S.exWeights[entry.id] || {}).w || 0)
+  const best = cardio ? 0 : Math.max(bestWeightFor(S, entry.id), weightOf(S, entry.id)?.w || 0)
   // Double progression gets its picture — where last session's sets sit in the rep range — and,
   // the session the top of the range was earned, the question of what to add.
   const doubleTrack = plan?.policy === 'double' && mode === 'reps'

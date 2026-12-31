@@ -1,0 +1,137 @@
+# Spanish names of the MoveKit exercises its own translation leaves out. <slug> | <name>
+a-skips | Skipping A de bajo impacto
+adductor-squeeze-test-knees-bent | Test de compresión de aductores con rodillas flexionadas
+adductor-squeeze-test-knees-straight | Test de compresión de aductores con rodillas extendidas
+alternating-dumbbell-clean | Cargada alterna con mancuernas
+alternating-heel-touch | Toques de talón alternos
+ankle-eversion | Eversión de tobillo con banda elástica
+apley-scratch-test | Test de Apley (mano tras la espalda)
+b-stance-rdl | Peso muerto rumano en posición B
+band-d2-flexion | Flexión D2 de hombro con banda elástica
+band-two-handed-rein-hold | Sujeción de banda elástica a dos manos (simulación de riendas)
+banded-ankle-inversion | Inversión de tobillo con banda elástica
+barbell-front-rack-position-hold | Mantenimiento de la barra en posición frontal
+bent-over-broomstick-twist | Giros con palo e inclinación de tronco
+bodyweight-alternating-curtsy-lunge | Zancada cruzada alterna con peso corporal
+bodyweight-curl | Curl de bíceps con peso corporal
+bodyweight-skull-crusher | Press francés con peso corporal
+bodyweight-triceps-extension | Extensión de tríceps con peso corporal
+bottoms-up-kettlebell-press | Press con kettlebell invertida
+box-step-over | Paso por encima del cajón
+boxer-shuffle | Desplazamiento de boxeador
+cable-lat-pulldown-twist-to-reverse-grip | Jalón al pecho en polea con giro a agarre supino
+cable-standing-rear-delt-fly | Aperturas de deltoides posterior de pie en polea
+cable-stiff-leg-deadlift | Peso muerto con piernas rígidas en polea
+cable-straight-bar-reverse-curl | Curl inverso en polea con barra recta
+cardio-step-out-jacks | Jumping jacks sin salto
+chest-supported-cable-rear-delt-fly | Aperturas de deltoides posterior en polea con apoyo de pecho
+clasped-hands-shoulder-extension | Extensión de hombros con manos entrelazadas a la espalda
+commando-pull-up | Dominadas comando
+cross-country-ski-double-poling | Esquí de fondo con doble bastón
+deep-neck-flexor-endurance-test | Test de resistencia de los flexores profundos del cuello
+doorway-chest-stretch | Estiramiento de pecho en el marco de la puerta
+dumbbell-high-pull | Tirón alto con mancuernas
+dumbbell-leg-extension | Extensión de cuádriceps con mancuerna
+dumbbell-renegade-row | Remo renegado con mancuernas
+dumbbell-swing | Swing con mancuerna
+eccentric-squat | Sentadilla excéntrica
+elbow-flexion-extension-range-of-motion | Rango de flexión y extensión del codo
+elevated-pike-push-up | Flexiones en pica con pies elevados
+flexed-arm-hang | Suspensión con brazos flexionados
+hack-squat-machine-good-morning | Buenos días en máquina hack
+hand-to-hand-kettlebell-swing | Swing con kettlebell cambiando de mano
+hanging-oblique-side-crunch | Crunch oblicuo colgado de la barra
+hanging-windshield-wipers | Limpiaparabrisas colgado de la barra
+heel-digs | Toques de talón al frente
+hollow-rocks | Balanceo en posición hueca (hollow rock)
+horizontal-calf-extension-machine | Extensión de gemelos en máquina horizontal
+hyperextension-bench-sit-up | Abdominales en banco de hiperextensiones
+kettlebell-deadlift | Peso muerto con kettlebell
+kettlebell-front-racked-squat | Sentadilla frontal con kettlebells
+kettlebell-high-pull | Tirón alto con kettlebell
+kettlebell-racked-carry | Paseo con kettlebells en posición frontal
+kettlebell-racked-reverse-lunge | Zancada inversa con kettlebells en posición frontal
+lateral-step-up | Subida lateral al cajón
+leg-curl-machine-hip-thrust | Hip thrust en máquina de curl femoral
+light-load-horizontal-arm-hold | Mantenimiento de brazos en horizontal con carga ligera
+long-lever-bridge-alternating-heel-march | Puente de palanca larga con marcha alterna de talones
+low-step-drop-landing-single-leg-stick | Caída desde un escalón con recepción a una pierna
+machine-seated-lateral-raise | Elevación lateral sentado en máquina
+march-in-place | Marcha en el sitio
+mini-band-standing-hip-flexor-march | Marcha de flexores de cadera de pie con minibanda
+modified-side-plank-top-leg-lift | Plancha lateral modificada con elevación de pierna
+neck-head-turns | Giros de cabeza
+negative-dip | Fondos negativos
+negative-pull-up | Dominadas negativas
+negative-push-up | Flexiones negativas
+overhead-medicine-ball-throw-test | Lanzamiento de balón medicinal por encima de la cabeza
+plank-reach | Plancha con alcance de brazo
+plank-shoulder-tap | Plancha con toques de hombro
+prayer-position-wrist-mobility | Movilidad de muñeca en posición de rezo
+prisoner-squat | Sentadilla del prisionero
+prone-i-raises | Elevaciones en I tumbado boca abajo
+prone-swimmers | Nadador tumbado boca abajo
+prone-w-hold | Mantenimiento en W tumbado boca abajo
+prone-w-raises | Elevaciones en W tumbado boca abajo
+pseudo-planche-push-up | Flexiones pseudo planche
+push-up-position-hand-taps | Toques de mano en posición de flexión
+quadruped-wrist-extension-mobility | Movilidad de extensión de muñeca a cuatro patas
+reverse-snow-angel | Ángel de nieve invertido
+rotational-medicine-ball-throw | Lanzamiento rotacional de balón medicinal
+seated-dumbbell-upright-row-to-press | Remo al mentón y press sentado con mancuernas
+seated-machine-lateral-raise-elbow-pads | Elevación lateral sentado en máquina con apoyo de codos
+seated-medicine-ball-chest-throw | Lanzamiento de balón medicinal desde el pecho sentado
+seated-thoracic-rotation-test | Rotación de tronco sentado
+shoulder-width-neutral-grip-bar-lat-pulldown | Jalón al pecho con agarre neutro a la anchura de los hombros
+shrimp-squat | Sentadilla shrimp
+side-lying-external-rotation-endurance | Rotación externa de hombro tumbado de lado
+side-lying-lateral-neck-lift | Elevación lateral de cabeza tumbado de lado
+side-to-side-leg-swings | Balanceo lateral de piernas
+single-arm-kettlebell-clean | Cargada a una mano con kettlebell
+single-arm-kettlebell-swing | Swing a una mano con kettlebell
+single-arm-rear-delt-stretch | Estiramiento de deltoides posterior a un brazo
+single-arm-reverse-pec-deck | Pec deck inverso a un brazo
+single-leg-crossover-hop-for-distance | Saltos cruzados a una pierna
+single-leg-hop-for-distance | Salto de longitud a una pierna
+single-leg-long-lever-hamstring-bridge | Puente de isquiosurales de palanca larga a una pierna
+single-leg-pogo-hops | Saltos pogo a una o dos piernas
+single-leg-triple-hop-for-distance | Triple salto a una pierna
+sit-and-reach-test | Test de flexibilidad sentado (sit and reach)
+sit-up-hold | Mantenimiento abdominal sentado
+slider-mountain-climber | Escaladores con deslizadores
+slider-pike | Pica con deslizadores
+slider-reverse-lunge | Zancada inversa con deslizador
+smith-machine-good-morning | Buenos días en máquina Smith
+squat-machine-good-morning | Buenos días en máquina de sentadillas
+squatted-calf-raise | Elevación de talones en sentadilla
+stability-ball-rollout | Rueda abdominal con fitball
+standing-broomstick-twist | Giros de tronco de pie con palo
+standing-knee-raises | Elevaciones de rodilla de pie
+standing-oblique-crunch | Crunch oblicuo de pie
+star-side-plank | Plancha lateral en estrella
+static-lunge | Zancada estática
+step-edge-pelvic-drop-hip-hike | Descenso y elevación de cadera en escalón
+step-touch | Paso lateral con toque (step touch)
+stir-the-pot | Stir the pot (círculos en plancha con fitball)
+straight-leg-hip-thrust-hold | Hip thrust isométrico con piernas estiradas
+sumo-squat | Sentadilla sumo
+supine-hip-flexion-range-of-motion | Rango de flexión de cadera tumbado boca arriba
+supine-straight-leg-raise-test | Test de elevación de pierna recta
+supine-t-chest-opener | Apertura de pecho en T tumbado boca arriba
+supported-single-leg-hip-airplane | Avión de cadera a una pierna con apoyo
+t-bar-stiff-leg-deadlift | Peso muerto con piernas rígidas en barra T
+teaser | Teaser de pilates
+thread-the-needle | Enhebrar la aguja
+three-minute-step-test | Test del escalón de 3 minutos
+total-shoulder-rotation-arc-test | Arco total de rotación del hombro
+typewriter-pull-up | Dominadas máquina de escribir
+upper-quarter-y-balance-test | Test de equilibrio en Y del tren superior
+wall-angel-test | Test del ángel en la pared
+wall-handstand-hold | Pino contra la pared
+wall-handstand-hold-test | Test de pino contra la pared
+wall-handstand-push-up | Flexiones en pino contra la pared
+wall-horizontal-adduction-shoulder-stretch | Flexibilidad posterior del hombro contra la pared
+wall-push-up-plus | Flexiones plus en la pared
+wall-squat-with-ball | Sentadilla en la pared con fitball
+wall-streamline-position-test | Test de posición de flecha en la pared
+wall-walk | Caminata de pino en la pared (wall walk)

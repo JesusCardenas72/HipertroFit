@@ -2,7 +2,7 @@
    {0}/{1} template the lib returns so the LLM gets final text, not template strings.
    ISO dates are validated on the way in; the handlers never see 'yesterday'. */
 import { z } from 'zod'
-import { getState, getUser } from './state.js'
+import { getState as storedState, getUser } from './state.js'
 import {
   setLabel, exLine, muscleName, policyName, friendlyDuration, ratio, muscleOrder
 } from './labels.js'
@@ -10,6 +10,7 @@ import {
   modeOf, workoutVolume, setsDone, effectiveRoutine, effectiveRoutineId
 } from '../../frontend/src/lib/history.js'
 import { exOr } from '../../frontend/src/lib/exercises.js'
+import { oneHistory } from '../../api/coach/core/exercise-links.js'
 import { isWarmupRow } from '../../frontend/src/lib/workout-model.js'
 import {
   estimate1RM, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP
@@ -25,6 +26,13 @@ import { proposalFor } from '../../frontend/src/lib/ai-actions.js'
 import { VOLUME_TARGET } from '../../frontend/src/lib/volume.js'
 
 /* ---------- helpers ---------- */
+
+// The state with each exercise's sessions under one id, whichever database they were logged from:
+// the id asked about, or the plan's.
+const getState = id => {
+  const S = storedState()
+  return S && oneHistory(S, id ? [id] : [])
+}
 
 // A custom exercise lives in S.customEx and is merged into EXIDX by registerCustom() at
 // store load (useStore.js:54). The MCP server deliberately never calls it: http.js serves
@@ -340,7 +348,7 @@ export const estimate1rm = {
     formula: z.enum(['epley', 'brzycki', 'lombardi']).optional().describe(`Formula to use. Defaults to ${DEFAULT_FORMULA}.`)
   },
   handler: ({ exercise_id, formula }) => {
-    const S = getState()
+    const S = getState(exercise_id)
     if (!S) return noState()
     const f = formula || DEFAULT_FORMULA
     if (exercise_id) {

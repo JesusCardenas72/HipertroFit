@@ -17,6 +17,7 @@
 
 import { workoutVolume, bestWeightForEntry } from './history.js'
 import { isWarmupRow } from './workout-model.js'
+import { sameEx } from './exercise-links.js'
 
 const doneSets = e => (e.sets || []).filter(s => s && s.done)
 
@@ -72,7 +73,7 @@ function tidy(e, w) {
 }
 
 function stillPr(earlier, w, id) {
-  const best = list => Math.max(0, ...list.flatMap(x => (x.entries || []).filter(e => e.id === id).map(bestWeightForEntry)))
+  const best = list => Math.max(0, ...list.flatMap(x => (x.entries || []).filter(e => sameEx(e.id, id)).map(bestWeightForEntry)))
   const now = best([w])
   return now > 0 && now > best(earlier)
 }
