@@ -111,6 +111,8 @@ signed Android APK, and deploys the demo/docs site. The Gitea and GitHub workflo
   `node scripts/build-coach-assets.mjs` from the root (CI checks it).
 - An exercise both catalogues have **keeps its old id** and takes MoveKit's name (`was` = the old one, which
   `exercise-class.js` and searches still read); a new one is `mk<number>`. `EXDB` stays the raw old data.
+- The Library and the picker list only `mainExercises(S)` (`lib/favorites.js`): MoveKit, the user's own and any other
+  already used. The other databases are offered in one place, *Create your own exercise* → `otherExercisePicker`.
 - One history per exercise, resolved when reading (`lib/exercise-links.js`): `S.exLinks` (the user's word,
   from the exercise sheet), then an import's `src` (`exercise-source-links.js`: RepDB, GymBells, LibreFit,
   Exercise API), then the table between catalogues. Sessions are never rewritten, so a link can be undone.

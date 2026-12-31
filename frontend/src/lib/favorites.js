@@ -10,6 +10,7 @@
 // An exercise that is in several databases is one favourite: using any of its ids stars them all,
 // and so does taking it out (lib/exercise-links.js).
 import { exKey, idsOf, oneOfEach, perId, sameEx } from './exercise-links.js'
+import { allExercises, isMovekit } from './exercises.js'
 
 /** Use count per exercise id, from routines and the log, before any hand removal. */
 export function usageMap(S) {
@@ -49,6 +50,16 @@ export const isFavorite = (S, id) => !!favoriteMap(S)[id]
 
 /** Whether `id` can be a favourite at all: only what you have used can. */
 export const canFavorite = (S, id) => !!(S && cached(S).usage[id])
+
+/**
+ * What the Library and the picker list: MoveKit's exercises, the user's own and any other they have
+ * used. The rest of the old catalogue is offered with the other databases, from "Create your own
+ * exercise".
+ */
+export function mainExercises(S) {
+  const own = new Set((S?.customEx || []).map(x => x && x.id))
+  return allExercises(S || {}).filter(e => isMovekit(e) || own.has(e.id) || canFavorite(S, e.id))
+}
 
 /** Take `id` out of the favourites or put it back (call inside store.update). Returns whether it is one now. */
 export function toggleFavorite(s, id) {

@@ -16,7 +16,7 @@ import { exerciseProgress } from './exercise-progress.js'
 import { exerciseRecap } from './exercise-recap.js'
 import { strengthExerciseRows } from './strength-exercises.js'
 import { previousRoutineConfig, applyGlobals } from './exercise-defaults.js'
-import { favoriteMap, favoriteCount, toggleFavorite } from './favorites.js'
+import { favoriteMap, favoriteCount, mainExercises, toggleFavorite } from './favorites.js'
 import { _setLangState, _setExerciseNameOptions, exerciseNameFor, exerciseNameSearchText } from './i18n-core.js'
 import esNames from '../exercise-names/movekit/es.js'
 import { keyOf, oneHistory } from '../../../api/coach/core/exercise-links.js'
@@ -172,6 +172,15 @@ describe('the MoveKit catalogue', () => {
     expect(new Set(list.map(e => exKey(e.id))).size).toBe(list.length)
     expect(isRepeat('1372')).toBe(true)
     expect(EXIDX['1372']).toBeTruthy()
+  })
+
+  it('is what gets listed, with your own exercises and the others you have used', () => {
+    const other = EXDB.find(e => !EXIDX[e.id].slug && !isRepeat(e.id)).id
+    const ids = S => new Set(mainExercises(S).map(e => e.id))
+    expect(ids({ customEx: [MINE] }).has('cmine')).toBe(true)
+    expect(ids({}).has(other)).toBe(false)
+    const S = { routines: [], workouts: [session('2026-10-01', other, [set(20, 10, 2)])], favOff: [other] }
+    expect(ids(S).has(other)).toBe(true)
   })
 
   it('is found by its name, its aliases and the name the old catalogue had', () => {

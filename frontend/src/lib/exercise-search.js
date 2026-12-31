@@ -1,5 +1,5 @@
-// The exercise picker's three filters — database, muscle group (body part) and equipment — over
-// one list that mixes the app's catalogue with the supplementary sources. Every filter narrows
+// The exercise picker's filters — muscle group (body part), equipment and, when picking from the
+// other databases, which one — over one list. Every filter narrows
 // the options of the others, so each chip on screen has exercises behind it.
 //
 // Entries are `{ db, bp, eq }` plus whatever the caller needs to render them; the text search,

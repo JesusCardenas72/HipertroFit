@@ -2965,6 +2965,8 @@ export default {
   'Each exercise goes back to its own history. No session is lost, and you can link them again.': 'Cada ejercicio vuelve a su propio historial. No se pierde ninguna sesión y puedes volver a enlazarlos.',
   '“{0}” and “{1}” now share one history': '«{0}» y «{1}» comparten ahora un solo historial',
   'Shares the history of “{0}”': 'Comparte el historial de «{0}»',
+  'Choose from another database': 'Elegir de otra base de datos',
+  'from scratch, or from another database': 'desde cero o desde otra base de datos',
   'Search every database': 'Buscar en todas las bases de datos',
   'See it on MoveKit': 'Verlo en MoveKit',
 }

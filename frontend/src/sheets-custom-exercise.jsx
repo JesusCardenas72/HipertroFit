@@ -21,7 +21,7 @@ import { pictureFromFile, pictureFromUrl, pictureFromClipboard, imageFromTransfe
 import { SUPPLEMENT_SOURCES, loadSource, freshOnly, importSeed, normName } from './lib/supplement-catalogue.js'
 import { PATTERNS, patternOf } from './lib/movement-patterns.js'
 import { useSheetKeyboard } from './lib/use-sheet-keyboard.js'
-import { confirmSheet } from './sheets.jsx'
+import { confirmSheet, otherExercisePicker } from './sheets.jsx'
 
 const S = () => useStore.getState().S
 const update = (...a) => useStore.getState().update(...a)
@@ -131,9 +131,14 @@ function CustomExForm({ existing, copyOf, prefill, importOf, onDone, close }) {
   const eqOptions = [{ value: '', label: t('custom') }, ...ALL_EQUIPMENT.map(x => ({ value: x, label: t(x) }))]
   const clsOptions = [{ value: '', label: t('Automatic · {0}', t(CLASS_NAME[autoCls])) },
     ...EXERCISE_CLASSES.map(c => ({ value: c, label: t(CLASS_NAME[c]), subtitle: t('{0}–{1} reps', CLASS_REP_RANGE[c].repsMin, CLASS_REP_RANGE[c].reps) }))]
+  // Before writing one from scratch: it may be in another database, ready to use.
+  const fromOther = () => {
+    const picker = otherExercisePicker(ex => { picker.close(); close(); onDone && onDone(ex) }, n.trim())
+  }
   return <>
     <h3>{existing ? t('Edit custom exercise') : copyOf ? t('Copy of “{0}”', exerciseNameFor(copyOf)) : t('Create your own exercise')}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Only the name and body part are required — fill in the rest to describe it as fully as a built-in exercise.')}</div>
+    {!src && <Button icon="download" style={{ marginBottom: 14 }} onClick={fromOther}>{t('Choose from another database')}</Button>}
     <input ref={nameRef} className="input" maxLength={NAME_MAX} placeholder={t('Exercise name')} value={n} onFocus={onNameFocus} onChange={e => setN(e.target.value)} />
     <div className="chips" style={{ margin: '12px 0' }}>
       {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on' : '')} onClick={() => setBp(b)}>{t(b)}</button>)}

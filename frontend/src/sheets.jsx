@@ -44,7 +44,7 @@ import { facetSearch, ALL_DB, APP_DB, OLD_DB } from './lib/exercise-search.js'
 import { previousRoutineConfig, seedConfig, changedGlobals, applyGlobals, isGlobalField, GLOBAL_LABEL } from './lib/exercise-defaults.js'
 import { MOBILE, shareExport } from './lib/mobile.js'
 import { isWarmupRow } from './lib/workout-model.js'
-import { isFavorite, canFavorite, toggleFavorite, favoritesFirst, favoriteMap, favoriteCount } from './lib/favorites.js'
+import { isFavorite, canFavorite, toggleFavorite, favoritesFirst, favoriteMap, favoriteCount, mainExercises } from './lib/favorites.js'
 import { PATTERNS, patternOf } from './lib/movement-patterns.js'
 import { nextUnfinishedUnit, unitEntryIdx } from './lib/supersetFlow.js'
 import { swapActiveExercise } from './lib/active-exercise-swap.js'
@@ -432,17 +432,18 @@ export function FavoriteStar({ st, id }) {
     }}><Icon name={fav ? 'starFill' : 'star'} /></button>
 }
 
-// One list over every exercise database, with filters that narrow each other
-// (lib/exercise-search.js): database (one, or all of them), muscle group and equipment — plus
-// favourites and the equipment profile. Picking an exercise from another database imports it
+// The main list — MoveKit's exercises, yours and the ones you use — with filters that narrow each
+// other (lib/exercise-search.js): muscle group and equipment, plus favourites and the equipment
+// profile. With `others` it is the same list over the other databases (one, or all of them), opened
+// from "Create your own exercise". Picking an exercise from another database imports it
 // as a custom exercise in one step (picture downloaded, credit kept) and hands that to the
 // caller, so adding and swapping work exactly as with a built-in; picking it again reuses it.
-function ExercisePicker({ onPick, close, ctx }) {
+function ExercisePicker({ onPick, ctx, others = false, query = '' }) {
   const st = useStore(s => s.S)
   const favs = favoriteMap(st)
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(query)
   const [scope, setScope] = useState('')    // '' = all, 'in' = favourites, 'out' = the rest
-  const [db, setDb] = useState(APP_DB)      // APP_DB, ALL_DB or a SUPPLEMENT_SOURCES id
+  const [db, setDb] = useState(others ? OLD_DB : APP_DB)   // APP_DB, or with `others` OLD_DB, ALL_DB or a SUPPLEMENT_SOURCES id
   const [bp, setBp] = useState(ctx?.bp || '') // '' = all body parts; the plan builder opens on a group's
   const [eq, setEq] = useState('')          // '' = any equipment
   const [showAll, setShowAll] = useState(false)
@@ -461,11 +462,10 @@ function ExercisePicker({ onPick, close, ctx }) {
       loadSource(id).then(l => setSources(m => ({ ...m, [id]: l })), () => setSources(m => ({ ...m, [id]: 'failed' })))
     })
   }, [db]) // eslint-disable-line react-hooks/exhaustive-deps
-  const all = allExercises(st)
-  // The main database is MoveKit's, with your own exercises and the ones you already use. The rest
-  // of the old catalogue is a database of its own, like the ones read over the network.
-  const mine = new Set((st.customEx || []).map(x => x.id))
-  const dbOf = e => (isMovekit(e) || mine.has(e.id) || favs[e.id] ? APP_DB : OLD_DB)
+  // What the main list leaves out of the old catalogue is a database of its own here, like the ones
+  // read over the network.
+  const main = mainExercises(st)
+  const all = others ? allExercises(st).filter(e => !main.includes(e)) : main
   const profile = activeProfile(st)
   const owned = e => !profile || showAll || exAvailable(st, e)
   let appEx = all.filter(e =>
@@ -473,7 +473,7 @@ function ExercisePicker({ onPick, close, ctx }) {
     matchExercise(e, q) && owned(e))
   if (scope === 'in') appEx = [...appEx].sort((a, b) => (favs[b.id] - favs[a.id]) || exerciseNameFor(a).localeCompare(exerciseNameFor(b)))
   appEx = favoritesFirst(st, appEx)
-  const entries = appEx.map(e => ({ db: dbOf(e), bp: e.bp, eq: e.eq, key: e.id, ex: e }))
+  const entries = appEx.map(e => ({ db: others ? OLD_DB : APP_DB, bp: e.bp, eq: e.eq, key: e.id, ex: e }))
   // Another database's exercises are never favourites; one already imported shows as yours.
   const imported = new Set((st.customEx || []).map(x => x && x.src).filter(Boolean))
   const needle = normName(q)
@@ -486,7 +486,7 @@ function ExercisePicker({ onPick, close, ctx }) {
   })
   // The database's choice is kept; a muscle group or equipment it lacks is set aside, not cleared.
   const { list: f, bpOn, eqOn, bpOpts, eqOpts, dbCounts } = facetSearch(entries, { db, bp, eq }, BODYPARTS)
-  const total = (db === ALL_DB ? all.length : all.filter(e => dbOf(e) === db).length) +
+  const total = (db === ALL_DB || db === OLD_DB || db === APP_DB ? all.length : 0) +
     wanted.reduce((a, id) => a + (Array.isArray(sources[id]) ? sources[id].length : 0), 0)
   const loading = SUPPLEMENT_SOURCES.filter(s => wanted.includes(s.id) && sources[s.id] === 'loading')
   const failed = SUPPLEMENT_SOURCES.filter(s => wanted.includes(s.id) && sources[s.id] === 'failed')
@@ -532,12 +532,12 @@ function ExercisePicker({ onPick, close, ctx }) {
     bpOn ? t(bpOn) : '', eqOn ? t(eqOn) : '',
   ].filter(Boolean).join(' · ')
   return <>
-    <h3>{t('Add exercise')}</h3>
+    <h3>{others ? t('Choose from another database') : t('Add exercise')}</h3>
     {/* .picker-search is what index.css keys the keyboard-aware sheet layout on: the sheet
         lifts above the keys. The whole head — volume gaps, search and filters — stays put while
         the list scrolls under it; the gaps and the filters each fold away to make room. */}
     <div className="picker-search picker-head">
-    <PickerGaps S={st} ctx={ctx} />
+    {!others && <PickerGaps S={st} ctx={ctx} />}
     <div className="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
       <input ref={searchRef} className="input" placeholder={total ? t('Search {0} exercises…', total) : t('Search…')} value={q} onFocus={onSearchFocus} onChange={e => { setQ(e.target.value); setShown(50) }} /></div>
     <button type="button" className="pg-fold pf-fold" aria-expanded={filtersOpen} onClick={toggleFilters}>
@@ -553,17 +553,18 @@ function ExercisePicker({ onPick, close, ctx }) {
         {showAll ? t('Filter by "{0}"', profile.name) : t('Show all equipment')}
       </button>
     </div>}
-    {(favCount > 0 || scope) && <div className="chips" style={{ margin: '10px 0 6px' }}>
+    {!others && (favCount > 0 || scope) && <div className="chips" style={{ margin: '10px 0 6px' }}>
       <button className={'chip' + (scope === 'in' ? ' on' : '')} aria-pressed={scope === 'in'} onClick={() => pickScope('in')}><Icon name="starFill" style={star} />{t('Favourites')} ({favCount})</button>
       <button className={'chip nocap' + (scope === 'out' ? ' on' : '')} aria-pressed={scope === 'out'} onClick={() => pickScope('out')}><Icon name="star" style={star} />{t('Not favourites')}</button>
     </div>}
-    <div className="small dim" style={{ margin: '10px 2px 4px' }}>{t('Exercise database')}</div>
-    <div className="chips" ref={dbStrip} style={{ marginBottom: 6 }}>
-      {dbChip(ALL_DB, t('All databases'))}
-      {dbChip(APP_DB, 'MoveKit')}
-      {dbChip(OLD_DB, 'ExerciseDB')}
-      {SUPPLEMENT_SOURCES.map(s => dbChip(s.id, s.name))}
-    </div>
+    {others && <>
+      <div className="small dim" style={{ margin: '10px 2px 4px' }}>{t('Exercise database')}</div>
+      <div className="chips" ref={dbStrip} style={{ marginBottom: 6 }}>
+        {dbChip(ALL_DB, t('All databases'))}
+        {dbChip(OLD_DB, 'ExerciseDB')}
+        {SUPPLEMENT_SOURCES.map(s => dbChip(s.id, s.name))}
+      </div>
+    </>}
     <div className="small dim" style={{ margin: '4px 2px 4px' }}>{t('Muscle group')}</div>
     <div className="chips" ref={bpStrip} style={{ marginBottom: 6 }}>
       <button className={'chip nocap' + (!bpOn ? ' on' : '')} onClick={() => { setBp(''); setShown(50) }}>{t('All')}</button>
@@ -581,9 +582,9 @@ function ExercisePicker({ onPick, close, ctx }) {
     {loading.length > 0 && <div className="small dim" style={{ margin: '0 2px 8px' }}>{t('Loading…')} {loading.map(s => s.name).join(', ')}</div>}
     {failed.length > 0 && <div className="small dim" style={{ margin: '0 2px 8px' }}>{t('Could not reach {0}. Try again later.', failed.map(s => s.name).join(', '))}</div>}
     <div className="list">
-      {scope !== 'in' && (db === APP_DB || db === ALL_DB) && <div className="item" {...tappable(() => customExSheet(null, ex => onPick(ex), q.trim()))}>
+      {!others && scope !== 'in' && <div className="item" {...tappable(() => customExSheet(null, ex => onPick(ex), q.trim()))}>
         <div className="thumb thumb-x"><Icon name="sparkles" /></div>
-        <div className="grow"><div className="tt">{t('Create your own exercise')}</div><div className="ss">{t('name, muscles, equipment, instructions and image')}</div></div><Icon name="plus" className="chev" />
+        <div className="grow"><div className="tt">{t('Create your own exercise')}</div><div className="ss">{t('from scratch, or from another database')}</div></div><Icon name="plus" className="chev" />
       </div>}
       {f.slice(0, shown).map(({ key, ex: e, c }) => e
         ? <div key={key} className="item" {...tappable(() => onPick(e))}>
@@ -599,15 +600,17 @@ function ExercisePicker({ onPick, close, ctx }) {
         </div>)}
       {f.length === 0 && scope === 'in' && <div className="empty">{t('No favourites yet — exercises you add to a routine or a workout show up here.')}</div>}
       {f.length === 0 && scope !== 'in' && !loading.length && <div className="empty">{t('No match')}
-        {db !== ALL_DB && <div style={{ marginTop: 10 }}><Button size="sm" onClick={() => pickDb(ALL_DB)}>{t('Search every database')}</Button></div>}</div>}
+        {others && db !== ALL_DB && <div style={{ marginTop: 10 }}><Button size="sm" onClick={() => pickDb(ALL_DB)}>{t('Search every database')}</Button></div>}</div>}
     </div>
     {f.length > shown && <><div style={{ height: 8 }} /><Button onClick={() => setShown(s => s + 50)}>{t('Show more')}</Button></>}
-    <div className="small dim" style={{ marginTop: 10 }}>{(db === APP_DB || db === ALL_DB) && <div>Exercise data by MoveKit (movekit.com), CC BY 4.0</div>}{shownSources.map(s => <div key={s.id}>{s.credit}</div>)}</div>
+    <div className="small dim" style={{ marginTop: 10 }}>{!others && <div>Exercise data by MoveKit (movekit.com), CC BY 4.0</div>}{shownSources.map(s => <div key={s.id}>{s.credit}</div>)}</div>
   </>
 }
 // `ctx` tells the volume gaps above the list where the picker was opened from (lib/picker-gaps.js):
 // { routineId } for a routine being programmed, { adds } for a freestyle plan not started yet.
-export const exercisePicker = (onPick, ctx) => ui().openSheet(close => <ExercisePicker onPick={onPick} close={close} ctx={ctx} />)
+export const exercisePicker = (onPick, ctx) => ui().openSheet(() => <ExercisePicker onPick={onPick} ctx={ctx} />)
+/** The other databases: ExerciseDB and the ones read over the network. `query` is searched at once. */
+export const otherExercisePicker = (onPick, query) => ui().openSheet(() => <ExercisePicker onPick={onPick} others query={query} />)
 
 /** Start a safe swap for one exact active-workout occurrence. */
 export function swapActiveWorkoutExercise(index) {
