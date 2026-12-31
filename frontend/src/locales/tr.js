@@ -1230,6 +1230,8 @@ export default {
   'Overload target': 'Aşırı yükleme hedefi',
   'Session': 'Antrenman',
   'Show the whole session': 'Tüm antrenmanı göster',
+  'Board': 'Pano',
+  'Show the workout as a board': "Antrenmanı pano olarak göster",
   'Max weight': 'Maks. ağırlık',
   'Max reps': 'Maks. tekrar',
   '{0} reps': '{0} tekrar',

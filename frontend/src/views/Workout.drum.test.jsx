@@ -343,6 +343,9 @@ describe('the set drum', () => {
       expect(lines().map(el => el.classList.contains('done'))).toEqual([true, true, false])
       click(lines()[2].querySelector('.st-ck'))
       click(viewBtn())
+      expect(useStore.getState().S.setView).toBe('board')
+      expect(container.querySelectorAll('.bd-sq.done')).toHaveLength(3)
+      click(viewBtn())
       expect(useStore.getState().S.setView).toBe('drum')
       expect(sets().map(s => s.done)).toEqual([true, true, true])
       expect(pips().map(p => p.classList.contains('done'))).toEqual([true, true, true])
@@ -351,12 +354,12 @@ describe('the set drum', () => {
     it('keeps the toggle in the bottom left corner of every view', () => {
       renderWorkout([{ id: 'a', target: { sets: 3, reps: 10 }, sets: rows(3) }])
       const seen = []
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 5; i++) {
         seen.push(useStore.getState().S.setView)
         expect(container.querySelector('.wfoot .wview [data-testid="set-view"]')).not.toBeNull()
         click(viewBtn())
       }
-      expect(seen).toEqual(['drum', 'list', 'table', 'session'])
+      expect(seen).toEqual(['drum', 'list', 'table', 'session', 'board'])
       expect(useStore.getState().S.setView).toBe('drum')
     })
 
@@ -386,9 +389,12 @@ describe('the set drum', () => {
       expect(scrolled.at(-1)).toBe(container.querySelector('.sf-panel .sf-card'))
     })
 
-    it('turns the drum to the set that was in the middle of the session', () => {
+    it('turns the board, and the drum after it, to the set that was in the middle of the session', () => {
       renderWorkout([{ id: 'a', target: { sets: 3, reps: 10 }, sets: rows(3) }], { setView: 'session' })
       thirdInTheMiddle()
+      click(viewBtn())
+      expect(useStore.getState().S.setView).toBe('board')
+      expect(container.querySelector('.bd-sq.on').dataset.set).toBe('2')
       click(viewBtn())
       expect(useStore.getState().S.setView).toBe('drum')
       expect(heroWeight()).toBe('70')

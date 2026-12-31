@@ -202,7 +202,7 @@ describe('the set table', () => {
     expect(tags('mus-s')).toEqual(['Lower back', 'Adductors'])
   })
 
-  it('is the third stop of the view toggle at the foot: list → table → session → drum', () => {
+  it('is the third stop of the view toggle at the foot: list → table → session → board → drum', () => {
     renderWorkout({ setView: 'list' })
     click(container.querySelector('[data-testid="set-view"]'))
     expect(useStore.getState().S.setView).toBe('table')
@@ -210,6 +210,9 @@ describe('the set table', () => {
     click(container.querySelector('[data-testid="set-view"]'))
     expect(useStore.getState().S.setView).toBe('session')
     expect(container.querySelector('[data-testid="session-flow"]')).not.toBeNull()
+    click(container.querySelector('[data-testid="set-view"]'))
+    expect(useStore.getState().S.setView).toBe('board')
+    expect(container.querySelector('[data-testid="workout-board"]')).not.toBeNull()
     click(container.querySelector('[data-testid="set-view"]'))
     expect(useStore.getState().S.setView).toBe('drum')
     expect(container.querySelector('.settable')).toBeNull()

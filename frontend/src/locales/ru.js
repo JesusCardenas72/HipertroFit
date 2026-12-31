@@ -1230,6 +1230,8 @@ export default {
   'Overload target': 'Цель перегрузки',
   'Session': 'Тренировка',
   'Show the whole session': 'Показать всю тренировку',
+  'Board': 'Доска',
+  'Show the workout as a board': "Показать тренировку доской",
   'Max weight': 'Макс. вес',
   'Max reps': 'Макс. повт.',
   '{0} reps': '{0} повт.',

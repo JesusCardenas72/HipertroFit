@@ -1247,6 +1247,8 @@ export default {
   'Overload target': 'Ziel Steigerung',
   'Session': 'Training',
   'Show the whole session': 'Ganzes Training anzeigen',
+  'Board': 'Tafel',
+  'Show the workout as a board': "Training als Tafel anzeigen",
   'Max weight': 'Max. Gewicht',
   'Max reps': 'Max. Wdh.',
   '{0} reps': '{0} Wdh.',

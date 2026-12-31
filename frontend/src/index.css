@@ -2617,6 +2617,105 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .sf-rm .g b{color:var(--acc)}
 .sf-rm .g .rough{opacity:.5}
 
+/* --- the board: the whole workout as rows of numbered squares (components/WorkoutBoard.jsx) ---
+   The screen is exactly as tall as the phone: the rows scroll in the middle, and the card of the
+   set in front and the foot stay put. --bd-foot is what is left under the foot: the page's own
+   margin, or the timer while one runs. */
+.app:has([data-view="board"]){--bd-top:calc(var(--sat) + 8px);--bd-foot:16px}
+body.resting .app:has([data-view="board"]){--bd-foot:calc(84px + 50px * var(--fs))}
+body.resting:has(#timer.working) .app:has([data-view="board"]){--bd-foot:calc(56px + 34px * var(--fs))}
+.app:has([data-view="board"]),body.resting .app:has([data-view="board"]){padding-bottom:calc(var(--bd-foot) + var(--sab))}
+.narrow[data-view="board"]{display:flex;flex-direction:column;min-height:460px;
+  height:calc(100 * var(--dvh) - var(--bd-top) - var(--bd-foot) - var(--sab))}
+.narrow[data-view="board"]>*{flex:none}
+.narrow[data-view="board"]>.workout-swipe-surface{flex:1;min-height:0;display:flex;flex-direction:column}
+.board{flex:1;min-height:0;display:flex;flex-direction:column;--sq:clamp(40px,12vw,52px)}
+.bd-list{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
+  display:flex;flex-direction:column;gap:7px;margin:0 -6px;padding:6px 6px 10px}
+.bd-list::-webkit-scrollbar{display:none}
+.board :is(.bd-row,.bd-now){--mc:var(--acc)}
+.board .m1{--mc:var(--teal)}
+.board .m2{--mc:var(--orange)}
+.board .m3{--mc:var(--pink)}
+.bd-unit{flex:none;border-radius:16px;padding:7px 8px;display:flex;flex-direction:column;gap:8px;background:var(--surface);box-shadow:var(--lift)}
+.bd-unit.ss{box-shadow:inset 0 0 0 1.5px var(--ss),var(--lift)}
+.bd-row{position:relative;border-radius:12px;transition:transform var(--med) var(--ease)}
+.bd-row.lifted{z-index:5;transition:none;background:var(--surface-2);box-shadow:0 0 0 2px var(--acc),0 14px 28px rgba(0,0,0,.55)}
+.bd-row.magnet{box-shadow:0 0 0 2.5px var(--acc),0 0 14px var(--acc)}
+.bd-line{display:flex;align-items:center;gap:8px}
+.bd-ex{flex:1;min-width:0;min-height:48px;display:flex;align-items:center;gap:8px;padding:0;text-align:left;color:var(--label-2);
+  -webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.bd-th{position:relative;flex:none;width:36px;height:36px}
+.bd-th .thumb{display:block;width:100%;height:100%;border-radius:10px;pointer-events:none}
+.bd-let{position:absolute;left:-5px;top:-5px;width:18px;height:18px;border-radius:6px;display:grid;place-items:center;
+  font-size:calc(11px * var(--fs));font-weight:700;color:var(--label);background:color-mix(in srgb,var(--mc) 34%,var(--surface));box-shadow:0 0 0 1px var(--mc)}
+.bd-ok{position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
+  font-size:11px;--icon-stroke:2.8;background:var(--acc);color:var(--on-acc);box-shadow:0 0 0 2px var(--surface)}
+.bd-nm{flex:1;min-width:0;font-size:calc(13px * var(--fs));line-height:1.18;text-transform:capitalize;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bd-row.cur .bd-nm{color:var(--label);font-weight:600}
+.bd-row.done:not(.cur) .bd-nm{color:var(--label-3)}
+/* the exercise in front unfolds: its arrow rides on the picture, so the name keeps the width */
+.bd-chev{position:absolute;left:50%;bottom:-8px;width:20px;height:16px;margin-left:-10px;border-radius:8px;display:grid;place-items:center;
+  font-size:10px;--icon-stroke:2.8;color:var(--label);background:var(--surface-3);box-shadow:0 0 0 2px var(--surface)}
+/* four squares to a line — three sets and the one that adds another — and the rest under them */
+.bd-sqs{flex:none;width:calc(4 * var(--sq) + 18px);display:flex;flex-wrap:wrap;gap:6px}
+.bd-sq{position:relative;width:var(--sq);height:calc(var(--sq) + 7px);border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background-color:var(--surface-2);box-shadow:var(--lift);color:var(--label);transition:transform var(--fast) var(--ease),box-shadow var(--med) var(--ease)}
+.bd-sq:active{transform:scale(.95)}
+.bd-sq strong{display:flex;font-size:calc(20px * var(--fs));font-weight:600;line-height:1;letter-spacing:-.03em}
+.bd-sq small{max-width:100%;overflow:hidden;font-size:calc(10.5px * var(--fs));line-height:1.15;letter-spacing:-.03em;white-space:nowrap;color:var(--label-2);font-variant-numeric:tabular-nums}
+.bd-sq.warm{--mc:var(--orange)}
+.bd-sq.warm strong{color:var(--orange)}
+.bd-sq.fail strong{color:var(--red)}
+.bd-sq.done{background-color:var(--mc)}
+.bd-sq.done strong{color:var(--on-acc)}
+.bd-sq.done small{color:color-mix(in srgb,var(--on-acc) 80%,transparent)}
+.bd-sq.on{box-shadow:0 0 0 2px var(--mc),0 0 18px color-mix(in srgb,var(--mc) 42%,transparent),var(--lift)}
+.bd-sq.on small{color:var(--label)}
+.bd-sq.on.done{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--mc)}
+.bd-sq.on.done small{color:var(--on-acc)}
+.bd-sq em{position:absolute;right:-4px;top:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:7px;display:grid;place-items:center;
+  font-style:normal;font-size:calc(10.5px * var(--fs));font-weight:700;color:#fff;background:color-mix(in srgb,var(--purple) 62%,#000);box-shadow:0 0 0 1.5px var(--surface)}
+.bd-sq em.burst{background:color-mix(in srgb,var(--blue) 72%,#000)}
+.bd-sq.add{background:none;box-shadow:none;border:1.5px dashed var(--label-4);color:var(--label-2);font-size:calc(17px * var(--fs))}
+/* after a full line of squares it is a strip under them, not a line with a single square */
+.bd-sq.add.line{width:100%;height:30px;border-radius:10px}
+.bd-open{padding-top:10px}
+.bd-open>:last-child{margin-bottom:0}
+.bd-open .extools{gap:4px}
+.bd-open .iconbtn:not(.danger){background-color:var(--surface-2)}
+.bd-marker{position:absolute;left:8px;right:8px;height:3px;margin-top:-1.5px;border-radius:3px;background:var(--acc);box-shadow:0 0 10px var(--acc);pointer-events:none;z-index:4}
+.bd-join{position:absolute;left:6px;width:4px;border-radius:4px;background:var(--ss);box-shadow:0 0 10px var(--ss);pointer-events:none;z-index:6}
+/* the set in front */
+.bd-now{--hc:var(--mc);--halo-c:var(--mc);border-radius:20px;padding:11px 14px 14px;margin-top:2px}
+.bd-now.warm{--mc:var(--orange)}
+.bd-now .dh-top{min-height:24px}
+.bd-now .dh-ref{margin:4px 0 0}
+/* the clock alone says "last time", so it all fits on one line */
+.bd-now .dh-tag{min-width:0;font-size:0;gap:0}
+.bd-now .dh-tag .icn{font-size:calc(14px * var(--fs))}
+.bd-now .dh-go,.bd-now .dh-play{height:52px}
+.bd-now .dh-play{width:60px}
+.bd-notes:has(.exnote,.dpask){margin-top:6px}
+.bd-notes .exrecap{display:none}
+.bd-notes .exnote.fold{margin-bottom:0}
+.bd-vals{display:flex;gap:8px;margin-top:9px}
+.bd-vals button{flex:1;min-width:0;height:54px;border-radius:14px;display:flex;align-items:baseline;justify-content:center;gap:4px;line-height:54px;
+  font-size:calc(24px * var(--fs));font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;background-color:var(--surface-2);box-shadow:var(--lift)}
+.bd-vals button:active{background-color:var(--surface-3)}
+.bd-vals small{font-size:calc(12px * var(--fs));font-weight:500;letter-spacing:0;color:var(--label-2)}
+.bd-int{margin-top:8px;max-height:calc(17 * var(--vh));overflow-y:auto;overscroll-behavior:contain}
+/* while a timer runs, the foot gives up its labels to it: one row of icons */
+.narrow[data-view="board"] .wfoot{margin-top:0}
+body.resting .narrow[data-view="board"] :is(.dh-act,.wtools,.wview){margin-top:8px}
+body.resting .narrow[data-view="board"] .wtool{padding:8px 4px}
+body.resting .narrow[data-view="board"] .wtool span{display:none}
+body.resting .narrow[data-view="board"] .wtool .icn{font-size:calc(17px * var(--fs))}
+/* the board's version of the set sheet: the set's tools and its button, under the wheels */
+.setsheet{--hc:var(--acc)}
+@media (min-width:700px){.board{--sq:60px}}
+
 /* ------------------------------------------------- exercise picker volume gaps -- */
 .picker-head{top:-8px;max-height:calc(68 * var(--vh));overflow-y:auto;overscroll-behavior:contain;margin:0 -2px;padding:8px 2px 6px}
 .picker-gaps{margin:0 0 10px;padding:6px 10px 8px;border-radius:10px;background:var(--surface-2)}
@@ -2659,7 +2758,8 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
   --corner:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--acc) 6%,transparent),transparent 60%);
 }
 :root[data-theme] :is(.card,.tile):not(.halo){background-image:var(--corner),var(--sheen-box)}
-:root[data-theme] :is(.sect-b,.efftbl,.exnote,.ss-card,.drum-strip,.today-row){background-image:var(--sheen-box)}
+:root[data-theme] :is(.sect-b,.efftbl,.exnote,.ss-card,.bd-unit:not(.act),.drum-strip,.today-row){background-image:var(--sheen-box)}
+:root[data-theme] .bd-unit.act{background-image:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--acc) 16%,transparent),transparent 62%),var(--sheen-box)}
 :root[data-theme] .halo{
   background-image:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--halo-c) var(--halo-a),transparent),transparent 62%),var(--sheen-box);
 }
@@ -2674,8 +2774,8 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
   background-image:radial-gradient(130% 85% at 100% 0%,color-mix(in srgb,var(--hc) 13%,transparent),transparent 62%),var(--sheen-box);
 }
 :root[data-theme] :is(.stp,.st-cell:not(.rest),.st-row .chk.st-ck:not(.on),.st-add,.st-del,.dh-play,.dh-go.on,.setgo,
-  .setrow .n,.wdock-thumb,.wdock-add,.dh-bar,.wtools,.wview,.giftoggle.inline){background-image:var(--sheen-ctl)}
-:root[data-theme] :is(.chk.on,.ck.on,.wdock-check,.drum-strip .ds-ok,.dh-go.on .dh-go-ic){background-image:var(--gloss)}
+  .setrow .n,.wdock-thumb,.wdock-add,.bd-sq:not(.done,.add),.bd-vals button,.dh-bar,.wtools,.wview,.giftoggle.inline){background-image:var(--sheen-ctl)}
+:root[data-theme] :is(.chk.on,.ck.on,.wdock-check,.bd-sq.done,.bd-ok,.drum-strip .ds-ok,.dh-go.on .dh-go-ic){background-image:var(--gloss)}
 
 /* Way out of a closed sheet (components/Modals.jsx plays it on an inert copy): the panel drops
    on an ease-in, the reverse of how it rose, and the backdrop fades with it. The copy is

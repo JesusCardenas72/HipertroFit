@@ -38,10 +38,11 @@ import { swipeLock, rowArmed, navDirection, navCommit } from '../lib/swipe.js'
 import { edgeOffset } from '../lib/slide.js'
 import SlideDeck from '../components/SlideDeck.jsx'
 import SessionFlow from '../components/SessionFlow.jsx'
+import WorkoutBoard from '../components/WorkoutBoard.jsx'
 import { estimateSessionSec } from '../lib/session-view.js'
 import SetDrum from '../components/SetDrum.jsx'
 import { drumChambers } from '../lib/drum.js'
-import { DRUM_LETTERS, DrumHero, ExerciseBlock, FIT_STEPS, FOOT_STEPS, SET_VIEWS, SET_VIEW_COPY, SessionRestSheet, SetSheet } from './WorkoutSets.jsx'
+import { BoardNow, DRUM_LETTERS, DrumHero, ExerciseBlock, FIT_STEPS, FOOT_STEPS, SET_VIEWS, SET_VIEW_COPY, SessionRestSheet, SetSheet } from './WorkoutSets.jsx'
 
 /* What a swipe may not start on. Buttons are deliberately *not* here: with one set to a
    screen the card is mostly buttons and the exercise's picture, and excluding those left the
@@ -283,6 +284,8 @@ function ActiveWorkout() {
       const entry = active?.entries[cur]
       const firstIncomplete = entry?.sets.findIndex(s => !s.done) ?? -1
       const setIdx = firstIncomplete >= 0 ? firstIncomplete : (entry?.sets.length ?? 0) - 1
+      // The board keeps the exercise in front in sight by itself, within its own rows.
+      if (boardView) return
       // The session shows the exercise in front whole: its card, from the title to its buttons,
       // goes under the header (see .sf-card's scroll-margin). A superset's partner gets the same
       // when the check moves the session on to it.
@@ -835,6 +838,17 @@ function ActiveWorkout() {
       onKind={(si, k) => setKind(idx, si, k)} onRemoveSetAt={si => removeSetAt(idx, si)} />
   ))
 
+  // The same sheet from the board, where it is also where a set grows a drop or a warm-up and is
+  // ticked off. Those act through the latest render (`live`): a tap on another exercise's square
+  // moves the session there and opens the sheet at once, before this one has caught up.
+  const live = useRef({})
+  live.current = { toggle, addWarmup }
+  const openBoardSet = (idx, i) => useUI.getState().openSheet(close => (
+    <SetSheet entryIdx={idx} i={i} close={close} onField={(si, f, v) => setField(idx, si, f, v)}
+      onKind={(si, k) => setKind(idx, si, k)} onRemoveSetAt={si => removeSetAt(idx, si)}
+      onAddWarmup={() => { close(); live.current.addWarmup(idx) }} onComplete={() => { close(); live.current.toggle(idx, i) }} />
+  ))
+
   // The session's own rests (between sets for every exercise, between exercises), from the header.
   const openSessionRest = () => useUI.getState().openSheet(close => <SessionRestSheet close={close} />)
   const restPicked = sessionHasRestPicks(A) || A.restExSec === 'sets' || typeof A.restExSec === 'number'
@@ -879,15 +893,17 @@ function ActiveWorkout() {
   // The whole session down one column (components/SessionFlow.jsx): its rail stands in for the
   // dock and its rows for paging, so neither is drawn there.
   const sessionView = S.setView === 'session'
+  // Every exercise with its sets as squares (components/WorkoutBoard.jsx): no dock or paging either.
+  const boardView = S.setView === 'board'
   // How long the session should take in all, beside the clock — only where the view asks for
   // it, and never for a past workout, which has no timers.
   const estSec = sessionView && !A.backfill ? estimateSessionSec(A.entries, units, {
     restSec: S.restSec, warmupRestSec: S.warmupRestSec, restExSec: S.restExSec, workoutRestEx: A.restExSec, sessionRestSec: A.restSec,
   }) : 0
-  // The toggle walks drum → list → table → session → drum and names the view it leads to.
+  // The toggle walks drum → list → table → session → board → drum and names the view it leads to.
   const nextView = SET_VIEWS[(SET_VIEWS.indexOf(S.setView) + 1) % SET_VIEWS.length] || 'drum'
   const setOnScreen = () => {
-    if (drumView) return drumAt.current && unit.includes(drumAt.current.entry) ? drumAt.current : null
+    if (drumView || boardView) return drumAt.current && unit.includes(drumAt.current.entry) ? drumAt.current : null
     const mid = window.innerHeight / 2
     let best = null, gap = Infinity
     unit.forEach(idx => setRefs.current.get(A.entries[idx])?.forEach((el, set) => {
@@ -936,6 +952,15 @@ function ActiveWorkout() {
       }),
     })
   }
+  // The board's exercise header: the drum's, without its name line. Open, it is the tools and tags
+  // under the row; folded, the notes that go in the card of the set in front.
+  const boardBlock = (idx, open) => blockFor(idx, false, {
+    compact: unitOf(units, idx).length > 1, drum: true, nameless: true, open,
+    ...(unitOf(units, idx).length > 1 ? { onUnpair: () => unpairAt(idx) } : {
+      onPairPrev: idx > 0 ? () => pairAt(idx - 1, idx) : null,
+      onPairNext: idx < A.entries.length - 1 ? () => pairAt(idx, idx + 1) : null,
+    }),
+  })
   const renderUnit = (index, preview) => {
     const members = units[index]
     if (!members || !members.length) return null
@@ -1083,7 +1108,7 @@ function ActiveWorkout() {
           exercise (or its whole superset capsule) somewhere else in the session. The buttons
           below do the same two things without a pointer, so nothing here is the only way in.
           It stays when the header folds: it is how you get around the session. */}
-      {!sessionView && <WorkoutDock entries={A.entries} cur={cur} disabled={!!work}
+      {!sessionView && !boardView && <WorkoutDock entries={A.entries} cur={cur} disabled={!!work}
         onSelect={selectExercise} onReorder={dropEntry} onAdd={addExercise} />}
       {!slimTop && <>
       <DeloadSessionBand active={A} />
@@ -1136,7 +1161,14 @@ function ActiveWorkout() {
           event.preventDefault()
           event.stopPropagation()
         }}>
-      {sessionView
+      {boardView
+        ? <WorkoutBoard entries={A.entries} cur={cur} start={carry} onFocus={at => { drumAt.current = at }}
+          renderBlock={boardBlock} onSelect={selectExercise} onReorder={dropEntry} disabled={!!work}
+          onOpenSet={openBoardSet} onAddSet={askAddSet} onLift={() => { if (swipe.current) endSwipe(swipe.current.id) }}
+          headOpen={idx => !!openHeads[idx]} onToggleHead={toggleHead} bindExRef={bindExRef}
+          renderNow={(chamber, notes) => <BoardNow chamber={chamber} notes={notes} onToggle={toggle} onToggleDrop={toggleDrop}
+            onOpenSet={openBoardSet} onField={setField} onStartTimed={startTimed} />} />
+        : sessionView
         ? <SessionFlow entries={A.entries} cur={cur} renderBlock={sessionBlock} onSelect={selectExercise}
           onReorder={dropEntry} disabled={!!work}
           headOpen={idx => !!openHeads[idx]} onToggleHead={toggleHead} bindExRef={bindExRef} />
@@ -1151,7 +1183,7 @@ function ActiveWorkout() {
         is repeated down here. The view toggle is here rather than in the header so it is one
         thumb away in every view, the drum's folded header included. */}
     <div className="wfoot" ref={footEl}>
-      {!sessionView && <div className="wnav">
+      {!sessionView && !boardView && <div className="wnav">
         <Button variant="tinted" icon="chevronLeft" disabled={unitIdx <= 0} onClick={() => navigateUnit(-1)}>{t('Prev')}</Button>
         <Button variant="tinted" trailingIcon="chevronRight" disabled={unitIdx < 0 || unitIdx >= units.length - 1} onClick={() => navigateUnit(1)}>{t('Next')}</Button>
       </div>}

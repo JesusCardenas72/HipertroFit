@@ -1235,6 +1235,8 @@ export default {
   'Overload target': 'Cél túlterhelés',
   'Session': 'Edzés',
   'Show the whole session': 'A teljes edzés megjelenítése',
+  'Board': 'Tábla',
+  'Show the workout as a board': "Edzés megjelenítése táblán",
   'Max weight': 'Max. súly',
   'Max reps': 'Max. ism.',
   '{0} reps': '{0} ism.',

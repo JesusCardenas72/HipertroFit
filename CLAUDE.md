@@ -92,6 +92,11 @@ signed Android APK, and deploys the demo/docs site. The Gitea and GitHub workflo
     clicking, and the progression engine has already had two bugs that only a test caught.
 - **`views/`** — one file per screen (Home, Workout, Plan, Library, Stats, History, Settings,
   Admin, Login, RoutineEdit), routed by `react-router-dom` from `App.jsx`.
+- The running workout has five views of the same sets (`S.setView`, `SET_VIEWS` in `views/WorkoutSets.jsx`):
+  drum, list, table, session (`components/SessionFlow.jsx`) and board (`components/WorkoutBoard.jsx` +
+  `lib/board-view.js`: every exercise a row with its sets as squares, and the card of the set in front). They only
+  draw: logging always goes through the handlers of `views/Workout.jsx`. Dragging exercises up and down a column is
+  `lib/use-entry-drag.js`, shared by session and board.
 - **`components/`** — shared UI (charts, modals, timers); `instr/` holds per-language exercise
   instruction text; `locales/` is the i18n string catalogue (`lib/i18n.js` / `i18n-core.js`).
 - Mobile: `@capacitor/*` wraps the same web build into native shells under `frontend/android` and

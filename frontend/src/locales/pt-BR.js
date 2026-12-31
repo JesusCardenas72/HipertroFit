@@ -842,6 +842,8 @@ export const PT_BR_OVERRIDES = {
   'Overload target': 'Meta de sobrecarga',
   'Session': 'Sessão',
   'Show the whole session': 'Ver a sessão inteira',
+  'Board': 'Quadro',
+  'Show the workout as a board': "Ver o treino como quadro",
   'Max weight': 'Carga máx.',
   'Max reps': 'Reps máx.',
   '{0} reps': '{0} reps',

@@ -732,7 +732,9 @@ export function SetSheet({ entryIdx, i, close, ...rest }) {
   return row ? <SetSheetBody entryIdx={entryIdx} i={i} close={close} {...rest} /> : null
 }
 
-function SetSheetBody({ entryIdx, i, close, onField, onKind, onRemoveSetAt }) {
+// `onAddWarmup` and `onComplete` are the board's, where the sheet is the set's only place to act:
+// they add the set's tools and the button that ticks it off.
+function SetSheetBody({ entryIdx, i, close, onField, onKind, onRemoveSetAt, onAddWarmup, onComplete }) {
   const S = useStore(s => s.S)
   const working = useUI(s => s.work)
   const { entry, mode, cfg, prevSets, ladder, loadStep, col1, col2, col3 } = useSetColumns(entryIdx, onField)
@@ -769,6 +771,8 @@ function SetSheetBody({ entryIdx, i, close, onField, onKind, onRemoveSetAt }) {
       </div>)}
     </div>
     {mode === 'reps' && <PlatesLine S={S} exId={entry.id} w={s.w} />}
+    {onAddWarmup && <SetBar entryIdx={entryIdx} i={i} onAddWarmup={onAddWarmup} />}
+    {onComplete && <SetAct s={s} onToggle={onComplete} />}
     <div className="ss-foot">
       <span>{t('Saved when you tick the set')}</span>
       <button type="button" className="ss-del" disabled={entry.sets.length <= 1 || !!working}
@@ -779,12 +783,13 @@ function SetSheetBody({ entryIdx, i, close, onField, onKind, onRemoveSetAt }) {
 
 /* ---------- the drum's front chamber: one set, drawn as large as the screen allows ---------- */
 export const DRUM_LETTERS = 'ABCDEFGH'
-export const SET_VIEWS = ['drum', 'list', 'table', 'session']
+export const SET_VIEWS = ['drum', 'list', 'table', 'session', 'board']
 export const SET_VIEW_COPY = {
   drum: { label: 'Drum', aria: 'Show sets as a drum', icon: 'target' },
   list: { label: 'List', aria: 'Show sets as a list', icon: 'list' },
   table: { label: 'Table', aria: 'Show sets as a table', icon: 'table' },
   session: { label: 'Session', aria: 'Show the whole session', icon: 'clipboard' },
+  board: { label: 'Board', aria: 'Show the workout as a board', icon: 'board' },
 }
 export const FIT_STEPS = 5    // how many sizes the drum screen comes in (.narrow[data-fit] in index.css)
 export const FOOT_STEPS = 3   // the first of them, which only shrink the foot (prev / next and its tools)
@@ -796,13 +801,116 @@ function deltaLabel({ f, d }) {
   if (f === 'sec') return `${n} s`
   return `${n} ${f.toUpperCase()}`
 }
+// What this set did last time and what has moved since, with the chip that puts the plan's target back.
+function SetAim({ entry, s, refSet, last, plan, cfg, sug, onApply }) {
+  if (!refSet && !sug) return null
+  // Measured from the numbers in the row, not the plan's: they start as the plan's target
+  // (seedTargets) and the capsules follow every change from there.
+  const moved = overloadOf(s, refSet)
+  return <div className="dh-ref">
+    <div className="dh-line prev">
+      {refSet && <>
+        <span className="dh-tag"><Icon name="history" />{t('Last')}</span>
+        <b>{setLabel(entry.id, refSet, last.target)}</b>
+      </>}
+      {refSet && (moved.length
+        ? moved.map(m => <span className="dh-delta" key={m.f}>{deltaLabel(m)}</span>)
+        : <span className="dh-delta none">{t(plan?.feel?.verdict === 'brake' ? 'No overload — your feedback says hold' : plan?.fatigue ? 'No overload — accumulated fatigue' : 'No overload')}</span>)}
+      {sug && <button type="button" className="chip add nocap dh-apply" onClick={onApply}
+        aria-label={t('Use the suggested weight and reps')} title={t('Use the suggested weight and reps')}>
+        <Icon name="sparkles" />{setLabel(entry.id, { ...s, ...sug }, cfg)}</button>}
+    </div>
+  </div>
+}
+
+// What a set's tools do, in one bar: a drop and a burst on it, then the list around it — a warm-up
+// before, a set after, this one gone. Only what gets a handler is drawn.
+function SetBar({ entryIdx, i, onAddWarmup, onAddSet, onRemove }) {
+  const entry = useStore(s => s.S.active.entries[entryIdx])
+  const working = useUI(s => s.work)
+  const { addDropRow, addBurstRow } = useRowEditors(entryIdx)
+  const s = entry.sets[i]
+  // A warm-up is prep and a hold or a cardio block has no plate to strip, so only a loaded work
+  // set takes a drop or a burst.
+  const intensify = !isWarmupRow(s) && modeOf({ ...(entry.target || {}), id: entry.id }) === 'reps'
+  return <div className="dh-bar" role="toolbar" aria-label={t('Set tools')}>
+    {intensify && <>
+      <button type="button" className="dh-tool" disabled={isRestPauseSet(s)} onClick={() => addDropRow(i)}>
+        <Icon name="arrowDown" /><span>{t('Drop')}</span></button>
+      <button type="button" className="dh-tool" disabled={isDropSet(s)} onClick={() => addBurstRow(i)}>
+        <Icon name="bolt" /><span>{t('Burst')}</span></button>
+      <span className="dh-bar-sep" aria-hidden="true" />
+    </>}
+    <button type="button" className="dh-tool" aria-label={t('Add warm-up set')} onClick={onAddWarmup}>
+      <Icon name="flame" /><span>{t('Warm up')}</span></button>
+    {/* Only the exercise's last set grows the list: "one more" means one after the last. */}
+    {onAddSet && <button type="button" className="dh-tool" aria-label={t('Add set')} onClick={onAddSet}>
+      <Icon name="plus" /><span>{t('One more')}</span></button>}
+    {onRemove && <button type="button" className="dh-tool del" aria-label={t('Remove set')} disabled={entry.sets.length <= 1 || !!working}
+      onClick={onRemove}>
+      <Icon name="trash" /><span>{t('Remove')}</span></button>}
+  </div>
+}
+
+// The big button that ticks the set off, with the hold's timer before it on a timed one.
+function SetAct({ s, timed, onToggle, onStartTimed }) {
+  const working = useUI(st => st.work)
+  return <div className="dh-act">
+    {timed && <button className="dh-play" aria-label={t('Start set')} disabled={s.done || !!working}
+      onClick={onStartTimed}><Icon name="play" /></button>}
+    <button type="button" role="checkbox" aria-checked={!!s.done} className={'dh-go' + (s.done ? ' on' : '')}
+      onClick={onToggle}>
+      <span className="dh-go-ic"><Icon name="check" /></span>
+      <span>{s.done ? t('Done · tap to undo') : t('Complete set')}</span>
+    </button>
+  </div>
+}
+
+/* ---------- the board's card: the set in front, its numbers one tap from the wheels ---------- */
+const VALUE_UNIT = { min: 'min', speed: 'km/h', sec: 's' }
+export function BoardNow({ chamber, notes, onToggle, onToggleDrop, onOpenSet, onField, onStartTimed }) {
+  const unit = useStore(s => s.S.unit)
+  const dbl = useDoubleTap()
+  const { entry: entryIdx, set: i, member, members } = chamber
+  const { entry, mode, timed, cfg, last, prevSets, prevTop, loadStep, plan, kind, col1, col2, col3 } = useSetColumns(entryIdx, (row, f, v) => onField(entryIdx, row, f, v))
+  const s = entry.sets[i]
+  if (!s) return null
+  const warm = isWarmupRow(s)
+  const phase = entry.sets.filter(x => isWarmupRow(x) === warm)
+  const ref = warm ? null : referenceSet(prevSets, workIndexOf(entry.sets, i))
+  const sug = warm ? null : suggestionFor({ mode, plan, reference: ref, effort: col3 ? kind : null, base: prevTop, step: loadStep, row: s })
+  // A warm-up logs no effort, as in every other view.
+  const cols = [col1, col2, warm ? null : col3].filter(Boolean)
+  return <div className={'bd-now halo' + (members > 1 ? ' m' + (member % 4) : '') + (warm ? ' warm' : '')} data-testid="board-now">
+    <div className="dh-top">
+      {members > 1 && <span className="dh-let">{DRUM_LETTERS[member]}</span>}
+      <span className={'dh-kind' + (s.fail === true && !warm ? ' fail' : '')}>
+        {warm ? <><Icon name="flame" />{t('Warm-up')}</> : t('Set {0}', phase.indexOf(s) + 1)}<small> / {phase.length}</small>
+      </span>
+      <div className="dh-ex">{exerciseNameFor(exOr(entry.id))}</div>
+    </div>
+    {notes && <div className="bd-notes">{notes}</div>}
+    <SetAim entry={entry} s={s} refSet={ref} last={last} plan={plan} cfg={cfg} sug={sug}
+      onApply={() => Object.keys(sug).forEach(f => onField(entryIdx, i, f, sug[f]))} />
+    <div className="bd-vals">
+      {cols.map(col => <button type="button" key={col.f} aria-label={col.hd + ': ' + (s[col.f] == null ? '–' : fmtNum(s[col.f]))} onClick={() => onOpenSet(entryIdx, i)}>
+        {s[col.f] == null || s[col.f] === '' ? '–' : fmtNum(s[col.f])}<small>{col.eff ? col.hd : col.f === 'w' ? unit : VALUE_UNIT[col.f] || t('reps')}</small>
+      </button>)}
+    </div>
+    {/* The drops and bursts of this set, each with its own numbers and tick, as in the drum. */}
+    {!warm && mode === 'reps' && (dropsOf(s).length > 0 || clustersOf(s).length > 0) && <div className="bd-int">
+      <IntensifierRows entryIdx={entryIdx} i={i} cols={cols} onToggleDrop={(si, di) => onToggleDrop(entryIdx, si, di)}
+        onBadge={key => { if (dbl(key)) onOpenSet(entryIdx, i) }} />
+    </div>}
+    <SetAct s={s} timed={timed} onToggle={() => onToggle(entryIdx, i)} onStartTimed={() => onStartTimed(entryIdx, i)} />
+  </div>
+}
+
 export function DrumHero({ chamber, members, onToggle, onToggleDrop, onOpenSet, onField, onStartTimed, onRemoveSetAt, onAddWarmup, onAddSet }) {
   const S = useStore(s => s.S)
   const dbl = useDoubleTap()
-  const working = useUI(s => s.work)
   const { entry: entryIdx, set: i } = chamber
   const { entry, mode, timed, cfg, last, prevSets, prevTop, loadStep, ladder, plan, kind, col1, col2, col3, bump } = useSetColumns(entryIdx, (row, f, v) => onField(entryIdx, row, f, v))
-  const { addDropRow, addBurstRow, removeDrop, removeCluster, setDropField, setClusterField } = useRowEditors(entryIdx)
   const s = entry.sets[i]
   if (!s) return null
   const warm = chamber.warm
@@ -810,9 +918,6 @@ export function DrumHero({ chamber, members, onToggle, onToggleDrop, onOpenSet, 
   const ref = warm ? null : referenceSet(prevSets, workIndexOf(entry.sets, i))
   const want = { mode, plan, reference: ref, effort: col3 ? kind : null, base: prevTop, step: loadStep }
   const sug = warm ? null : suggestionFor({ ...want, row: s })
-  // Measured from the numbers in the steppers, not the plan's: they start as the plan's target
-  // (seedTargets) and the capsules follow every +/- from there.
-  const moved = overloadOf(s, ref)
   // A warm-up logs no effort (see ExerciseBlock), so its chamber has no effort column.
   const cols = [col1, col2, warm ? null : col3].filter(Boolean)
   const set = (f, v) => onField(entryIdx, i, f, v)
@@ -837,20 +942,7 @@ export function DrumHero({ chamber, members, onToggle, onToggleDrop, onOpenSet, 
         what this set did last time and, beside it, the lever that moved since — so "the same
         numbers again" still can't pass for a prescription. Only when the steppers have drifted
         from the plan does its target show, on the chip that writes it back in. */}
-    {(ref || sug) && <div className="dh-ref">
-      <div className="dh-line prev">
-        {ref && <>
-          <span className="dh-tag"><Icon name="history" />{t('Last')}</span>
-          <b>{setLabel(entry.id, ref, last.target)}</b>
-        </>}
-        {ref && (moved.length
-          ? moved.map(m => <span className="dh-delta" key={m.f}>{deltaLabel(m)}</span>)
-          : <span className="dh-delta none">{t(plan?.feel?.verdict === 'brake' ? 'No overload — your feedback says hold' : plan?.fatigue ? 'No overload — accumulated fatigue' : 'No overload')}</span>)}
-        {sug && <button type="button" className="chip add nocap dh-apply" onClick={() => Object.keys(sug).forEach(f => set(f, sug[f]))}
-          aria-label={t('Use the suggested weight and reps')} title={t('Use the suggested weight and reps')}>
-          <Icon name="sparkles" />{setLabel(entry.id, { ...s, ...sug }, cfg)}</button>}
-      </div>
-    </div>}
+    <SetAim entry={entry} s={s} refSet={ref} last={last} plan={plan} cfg={cfg} sug={sug} onApply={() => Object.keys(sug).forEach(f => set(f, sug[f]))} />
     <div className="dh-cols">
       {cols.map(col => <div className={'dh-col' + (col.eff ? ' eff' : '')} key={col.f}>
         <div className="dh-l">{col.hd}</div>
@@ -871,32 +963,9 @@ export function DrumHero({ chamber, members, onToggle, onToggleDrop, onOpenSet, 
         burst), then what changes the list around it (a warm-up before, a set after, this one
         gone). A slot that does not apply stays put, greyed, so nothing jumps under the thumb —
         except "One more", which only the last set carries. */}
-    <div className="dh-bar" role="toolbar" aria-label={t('Set tools')}>
-      {intensify && <>
-        <button type="button" className="dh-tool" disabled={isRestPauseSet(s)} onClick={() => addDropRow(i)}>
-          <Icon name="arrowDown" /><span>{t('Drop')}</span></button>
-        <button type="button" className="dh-tool" disabled={isDropSet(s)} onClick={() => addBurstRow(i)}>
-          <Icon name="bolt" /><span>{t('Burst')}</span></button>
-        <span className="dh-bar-sep" aria-hidden="true" />
-      </>}
-      <button type="button" className="dh-tool" aria-label={t('Add warm-up set')} onClick={() => onAddWarmup(entryIdx)}>
-        <Icon name="flame" /><span>{t('Warm up')}</span></button>
-      {/* Only the exercise's last set grows the list: "one more" means one after the last. */}
-      {lastSet && <button type="button" className="dh-tool" aria-label={t('Add set')} onClick={() => onAddSet(entryIdx)}>
-        <Icon name="plus" /><span>{t('One more')}</span></button>}
-      <button type="button" className="dh-tool del" aria-label={t('Remove set')} disabled={entry.sets.length <= 1 || !!working}
-        onClick={() => onRemoveSetAt(entryIdx, i)}>
-        <Icon name="trash" /><span>{t('Remove')}</span></button>
-    </div>
-    <div className="dh-act">
-      {timed && <button className="dh-play" aria-label={t('Start set')} disabled={s.done || !!working}
-        onClick={() => onStartTimed(entryIdx, i)}><Icon name="play" /></button>}
-      <button type="button" role="checkbox" aria-checked={!!s.done} className={'dh-go' + (s.done ? ' on' : '')}
-        onClick={() => onToggle(entryIdx, i)}>
-        <span className="dh-go-ic"><Icon name="check" /></span>
-        <span>{s.done ? t('Done · tap to undo') : t('Complete set')}</span>
-      </button>
-    </div>
+    <SetBar entryIdx={entryIdx} i={i} onAddWarmup={() => onAddWarmup(entryIdx)} onAddSet={lastSet ? () => onAddSet(entryIdx) : undefined}
+      onRemove={() => onRemoveSetAt(entryIdx, i)} />
+    <SetAct s={s} timed={timed} onToggle={() => onToggle(entryIdx, i)} onStartTimed={() => onStartTimed(entryIdx, i)} />
   </div>
 }
 

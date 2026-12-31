@@ -1230,6 +1230,8 @@ export default {
   'Overload target': '목표 과부하',
   'Session': '운동',
   'Show the whole session': '운동 전체 보기',
+  'Board': '보드',
+  'Show the workout as a board': "운동을 보드로 보기",
   'Max weight': '최대 무게',
   'Max reps': '최대 횟수',
   '{0} reps': '{0}회',

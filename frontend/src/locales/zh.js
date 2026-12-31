@@ -1230,6 +1230,8 @@ export default {
   'Overload target': '超负荷目标',
   'Session': '训练',
   'Show the whole session': '显示整个训练',
+  'Board': '看板',
+  'Show the workout as a board': "以看板显示训练",
   'Max weight': '最大重量',
   'Max reps': '最多次数',
   '{0} reps': '{0} 次',

@@ -1243,6 +1243,8 @@ export default {
   'Overload target': 'เป้าหมายโอเวอร์โหลด',
   'Session': 'รอบ',
   'Show the whole session': 'แสดงทั้งรอบ',
+  'Board': 'บอร์ด',
+  'Show the workout as a board': "แสดงการฝึกเป็นบอร์ด",
   'Max weight': 'น้ำหนักสูงสุด',
   'Max reps': 'ครั้งสูงสุด',
   '{0} reps': '{0} ครั้ง',

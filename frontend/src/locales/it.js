@@ -1230,6 +1230,8 @@ export default {
   'Overload target': 'Obiettivo sovraccarico',
   'Session': 'Sessione',
   'Show the whole session': 'Mostra tutta la sessione',
+  'Board': 'Lavagna',
+  'Show the workout as a board': "Mostra l'allenamento come lavagna",
   'Max weight': 'Peso max',
   'Max reps': 'Rip. max',
   '{0} reps': '{0} rip.',

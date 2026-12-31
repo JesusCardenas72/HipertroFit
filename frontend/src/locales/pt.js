@@ -1230,6 +1230,8 @@ export default {
   'Overload target': 'Objetivo sobrecarga',
   'Session': 'Sessão',
   'Show the whole session': 'Ver a sessão inteira',
+  'Board': 'Quadro',
+  'Show the workout as a board': "Ver o treino como quadro",
   'Max weight': 'Peso máx.',
   'Max reps': 'Reps máx.',
   '{0} reps': '{0} reps',

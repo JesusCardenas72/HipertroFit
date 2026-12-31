@@ -1230,6 +1230,8 @@ export default {
   'Overload target': 'लक्ष्य ओवरलोड',
   'Session': 'सत्र',
   'Show the whole session': 'पूरा सत्र दिखाएँ',
+  'Board': 'बोर्ड',
+  'Show the workout as a board': "वर्कआउट को बोर्ड के रूप में दिखाएँ",
   'Max weight': 'अधिकतम वज़न',
   'Max reps': 'अधिकतम रेप्स',
   '{0} reps': '{0} रेप्स',
