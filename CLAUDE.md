@@ -193,6 +193,10 @@ training; `trainingHidden`/`coachOff` in `api/coach/core/due.js` repeat the rule
   default), and never a food's name.
 - `lib/activity.js`: with `S.nutrition.burn === 'tracked'` the activity level is dropped — inactive
   day + typed steps (`S.steps`) + logged weight sessions, per day; the carb split is then ignored.
+- `lib/phone-steps.js` + `components/PhoneSteps.jsx`: the steps from Health Connect (`StepsPlugin.java`, the system's
+  own API, so Android 14+ and no library), where a watch's app leaves them. They go into `S.steps`; `S.stepsAuto` marks
+  the days that came from the phone, the only ones it may rewrite: typed by hand always wins (`setSteps` drops the mark).
+  Today, while it is still counting, `activityOf` uses the usual steps until the phone goes past them.
 - Each meal's header shows its macros and their share of the day (`shareOfDay` in `lib/food-log.js`:
   of the target, or of what was eaten without targets).
 - `lib/nutrition-metrics.js` + `components/NutritionMetrics.jsx`: 13 measures against a reference range

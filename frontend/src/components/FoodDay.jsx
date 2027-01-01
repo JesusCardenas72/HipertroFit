@@ -7,6 +7,7 @@ import { Why, openEvidence } from './Evidence.jsx'
 import { foodRow } from './FoodDrag.jsx'
 import { DishRow, GroupRow } from './FoodParts.jsx'
 import { wordsOf } from './NutritionMetrics.jsx'
+import { PhoneStepsLine, syncPhoneSteps } from './PhoneSteps.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, dateLocale } from '../lib/i18n.js'
@@ -211,17 +212,19 @@ export function Water({ S, d }) {
   </section>
 }
 
-/** The day's steps, typed by hand, when they are counted apart. What they add is in the summary. */
+/** The day's steps, typed by hand or the phone's, when they are counted apart. What they add is in the summary. */
 export function Movement({ S, d }) {
   const update = useStore(s => s.update)
   if (!tracked(S)) return null
   const usual = usualSteps(S, d)
   return <section className="card halo food-move food-habit" data-testid="food-move">
-    <div className="food-habit-r">
+    {/* Left empty, the day goes back to the phone's. */}
+    <div className="food-habit-r" onBlur={() => syncPhoneSteps()}>
       <div className="grow"><h2>{t('Steps')} <Why topic="steps" /></h2></div>
       <NumField key={d} nullable decimal={false} className="timef" style={{ width: 104, textAlign: 'right' }} aria-label={t('Steps')}
         value={stepsOf(S, d)} placeholder={String(usual ?? 0)} onChange={v => update(s => setSteps(s, d, v))} />
     </div>
+    <PhoneStepsLine S={S} d={d} />
     {!quiet(S) && S.nutrition.kcalOverride > 0 && <div className="small" style={{ color: 'var(--orange)', marginTop: 6 }}>{t('Your calories are set by hand, so this is not added.')}</div>}
   </section>
 }

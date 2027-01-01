@@ -162,6 +162,8 @@ that would simply install. Your free options:
 - **License:** openGym is AGPL-3.0, which by itself sits badly with app-store terms of
   service. `NOTICE.md` carries an app-store exception (an additional permission under
   AGPL §7) granted by the copyright holder — relevant only if store distribution ever happens.
+- Steps (Android 14+) are read from Health Connect, only once the user switches it on in the nutrition
+  settings; nothing is written there.
 - The app requests notification permission only when the workout-day reminder is switched
   on, and (on Android) declares `SCHEDULE_EXACT_ALARM` so the reminder fires to the minute
   where the user allows it.

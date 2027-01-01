@@ -1,5 +1,6 @@
 // The day's movement, counted apart from the activity level (S.nutrition.burn === 'tracked'): the
-// steps the user types, S.steps = { 'YYYY-MM-DD': n }, and the weight sessions logged here.
+// steps, S.steps = { 'YYYY-MM-DD': n }, typed or taken from the phone (lib/phone-steps.js), and the
+// weight sessions logged here.
 // Both are NET energy, on top of an inactive day's expenditure, so nothing is counted twice.
 //
 // Walking: about 0.5 kcal per kg and km above resting, with a step of 0.414 × height.
@@ -21,7 +22,9 @@ const MIN_CAP = 10
 export const tracked = S => S?.nutrition?.burn === 'tracked'
 export const stepsOf = (S, d) => S.steps?.[d] ?? null
 
+/** Steps typed by hand: from then on the phone leaves that day alone, until the field is emptied. */
 export function setSteps(s, d, n) {
+  if (s.stepsAuto?.[d]) { const { [d]: _, ...auto } = s.stepsAuto; s.stepsAuto = auto }
   const { [d]: _, ...rest } = s.steps || {}
   s.steps = n > 0 ? { ...rest, [d]: Math.min(MAX_STEPS, Math.round(n)) } : rest
 }
@@ -52,13 +55,15 @@ export function usualSteps(S, today) {
 
 /**
  * What day `d` adds: { steps, assumed, stepsKcal, min, liftKcal, k }. A day without steps written
- * down takes the usual ones (assumed: true), so the morning's target is not an inactive day's.
+ * down takes the usual ones (assumed: true), so the morning's target is not an inactive day's. So
+ * does today while the phone is still counting and has not got to them.
  */
 export function activityOf(S, d, { kg, cm }, today) {
-  const own = stepsOf(S, d)
-  const steps = own ?? usualSteps(S, d < today ? d : today) ?? 0
+  const own = stepsOf(S, d), usual = usualSteps(S, d < today ? d : today) ?? 0
+  const assumed = own == null ? usual > 0 : d === today && !!S.stepsAuto?.[d] && usual > own
+  const steps = assumed ? usual : own ?? 0
   const walk = stepsKcal(steps, kg, cm), lift = lifting(S, d, kg)
-  return { steps, assumed: own == null && steps > 0, stepsKcal: walk, min: lift.min, liftKcal: lift.k, k: walk + lift.k }
+  return { steps, assumed, stepsKcal: walk, min: lift.min, liftKcal: lift.k, k: walk + lift.k }
 }
 
 /** What an average day adds, over the last four weeks up to yesterday. */

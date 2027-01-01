@@ -1,5 +1,6 @@
 import Icon from './components/Icon.jsx'
 import { Row, Section } from './components/ui.jsx'
+import { PhoneStepsRow } from './components/PhoneSteps.jsx'
 import { QuietRow, TipsRow, openGuide } from './components/Evidence.jsx'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
@@ -41,6 +42,7 @@ function NutritionSettings() {
     <Section title={t('Your diary')}>
       <Row icon="clock" title={t('Meals')} subtitle={mealsOf(S).map(m => mealName(m, t)).join(', ')} accessory="chevron" onClick={() => openGoalPart('meals')} />
       <Row icon="drop" title={t('Water')} subtitle={water > 0 ? t('{0} ml a day', fmtNum(water)) : t('Hidden')} accessory="chevron" onClick={() => openGoalPart('water')} />
+      <PhoneStepsRow />
       <QuietRow icon="eyeSlash" />
     </Section>
     <Section title={t('Recipes and foods')}>

@@ -33,6 +33,19 @@
             </intent-filter>
         </activity>
 
+        <!-- Health Connect only asks for the steps (StepsPlugin.java) on behalf of an app that has
+             somewhere to open when the user taps on how it uses them. -->
+        <activity-alias
+            android:name=".HealthPermissionUsage"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Play services fetches the barcode scanner screen (BarcodeScannerPlugin.java) and the
              text reader for nutrition labels (NutritionLabelPlugin.java) when the app is installed,
              rather than on first use. -->
@@ -56,6 +69,8 @@
          on Android 12+. Where it isn't granted, scheduling silently falls back to inexact
          alarms — the reminder still arrives, just not to the minute. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- The day's steps, read from Health Connect (Android 14+) once the user allows it. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
     <!-- Self-update (AppUpdatePlugin.java): lets the app hand a newer APK of itself to the
          system installer. Android still shows its own confirmation every time. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

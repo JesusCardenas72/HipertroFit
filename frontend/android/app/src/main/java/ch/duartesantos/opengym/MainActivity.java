@@ -51,6 +51,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NutritionLabelPlugin.class);
         // OpenFile hands over the plan or recipes file the app was opened with.
         registerPlugin(OpenFilePlugin.class);
+        // Steps reads the day's steps from Health Connect, where the watch's app leaves them.
+        registerPlugin(StepsPlugin.class);
         // Android building the screen again repeats the intent that first opened it: that file was
         // already offered.
         if (savedInstanceState != null && getIntent() != null) getIntent().setAction(Intent.ACTION_MAIN);

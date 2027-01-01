@@ -245,7 +245,7 @@ Esfuerzo: S (una sesión corta), M (una sesión larga), L (varias).
 | 3 | ~~Mover el historial a IndexedDB~~ **Hecho** | El diario crece en torno a 1 MB al año y el navegador limita a unos 5 MB | L |
 | 4 | ~~Planificador de descargas y descansos de dieta~~ **Hecho** (apartado 4) | Ya existe el mesociclo; une comida y entrenamiento | M |
 | 5 | Importar el CSV de MyFitnessPal | Facilita cambiarse de app | M |
-| 6 | Health Connect: pasos y peso automáticos | Hoy se escriben a mano | M |
+| 6 | Health Connect: peso automático (los pasos ya están) | Hoy se escribe a mano | M |
 | 7 | % de grasa opcional y aviso de energía disponible baja (REDs) | Mejora proteína y seguridad; exige un dato que casi nadie mide bien | M |
 | 8 | Leer etiquetas con foto e IA, con tu propia clave | Útil si es opcional: la IA impuesta es de lo más criticado | L |
 | 9 | Menús y lista de la compra | Se pide, pero es casi otra app | L |
