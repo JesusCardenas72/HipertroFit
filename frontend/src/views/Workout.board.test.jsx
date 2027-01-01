@@ -50,6 +50,11 @@ const squares = i => [...row(i).querySelectorAll('.bd-sq:not(.add)')]
 const now = () => $('[data-testid="board-now"]')
 const front = () => $$('.bd-sq.on').map(el => [Number(el.closest('.bd-row').dataset.exidx), Number(el.dataset.set)])
 const button = label => [...now().querySelectorAll('button')].find(b => b.textContent.trim() === label || b.getAttribute('aria-label') === label)
+// What the card's "⋯" offers under that name, if it does.
+const menu = label => {
+  click(button('Set options'))
+  return [...document.querySelectorAll('.sheet .item, .sheet .lrow')].find(el => el.textContent.trim() === label)
+}
 const wheel = label => now().querySelector(`.wheel-scroll[aria-label="${label}"]`)
 const onWheels = () => [...now().querySelectorAll('.wheel-it.on')].map(n => n.textContent)
 const turn = (label, text) => click([...wheel(label).children].find(n => n.textContent === text))
@@ -156,7 +161,7 @@ describe('the board', () => {
   it('adds a warm-up from the card, ahead of the work sets', () => {
     renderWorkout()
     click(squares(2)[0])
-    click(button('Add warm-up set'))
+    click(menu('Add warm-up set'))
     expect(active().entries[2].sets).toHaveLength(4)
     expect(squares(2)[0].classList.contains('warm')).toBe(true)
     expect(front()).toEqual([[2, 0]])
@@ -165,10 +170,10 @@ describe('the board', () => {
   it('removes the set in front, never the last one', () => {
     renderWorkout({ cur: 2 })
     click(squares(2)[1])
-    click(button('Remove set'))
+    click(menu('Remove set'))
     expect(active().entries[2].sets).toHaveLength(2)
-    click(button('Remove set'))
-    expect(button('Remove set').disabled).toBe(true)
+    click(menu('Remove set'))
+    expect(menu('Remove set')).toBeUndefined()
   })
 
   it('moves the wheels on to the drops of a set once it is ticked, and rests after the last', () => {
@@ -201,7 +206,7 @@ describe('the board', () => {
     expect(before).toBe(10)
     expect(active().entries[2].sets[0].drops.map(d => d.r)).toEqual([10, 15])
     expect(active().entries[2].sets[0].r).toBe(10)
-    click(button('Remove drop'))
+    click(menu('Remove drop'))
     expect(active().entries[2].sets[0].drops).toHaveLength(1)
     expect(active().entries[2].sets).toHaveLength(3)
   })

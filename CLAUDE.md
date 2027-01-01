@@ -103,8 +103,8 @@ signed Android APK, and deploys the demo/docs site. The Gitea and GitHub workflo
   Under the exercise in front the board draws its last sessions as steps (`components/ExerciseMarks.jsx`); what a session comes
   to and whether it went over the one before is `lib/exercise-marks.js`, which the progress sheet's full history also reads.
 - What removes something from a running workout (discard, remove an exercise, delete a set) goes behind a "⋯"
-  (the header's or the set's), never beside the buttons pressed between sets, which are 44 px. The board keeps its
-  own *Remove*, which also takes a drop or a burst.
+  (the header's or the set's), never beside the buttons pressed between sets, which are 44 px. The board's
+  "⋯" (`BoardNow`) adds a warm-up and removes the set, or the drop or burst its wheels are on.
 - Stats (`views/Stats.jsx`) is four sections, `useUI.statsTab`: muscles, strength, body and nutrition (only with its
   module on). A new card goes in one of them. The microcycle's buttons (`MicrocycleActions`) are only in Plan.
 - Settings (`views/Settings.jsx`) is a short menu by topic plus one page per topic (`/settings/<page>`, the

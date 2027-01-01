@@ -19,7 +19,7 @@ import { REST_SET_PRESETS, isRestSec, sessionRestFor, withoutUnitPicks, pickUnit
 import Media, { Thumb } from '../components/Media.jsx'
 import { exerciseDetailSheet, exerciseNoteSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
-import { Button, Check, NumberField, Segmented, SelectRow, SelectSheet } from '../components/ui.jsx'
+import { Button, Check, NumberField, Row, Segmented, SelectRow, SelectSheet } from '../components/ui.jsx'
 import { loadScaleFor } from '../lib/progression.js'
 import { ladderOf, stepLoad, snapLoad, stepOf } from '../lib/load-scale.js'
 import { doubleProgressStatus } from '../lib/double-progress.js'
@@ -441,9 +441,10 @@ export function ExerciseBlock({ entryIdx, compact, drum, table, aims = false, na
           <Icon name="plus" />{t('Add set — {0} to do', workSetCount + extraSets)}</button>
       </div>}
       <div style={{ height: 8 }} />
-      <div className="row" style={{ flexWrap: 'wrap' }}>
-        <Button size="sm" icon="minus" disabled={entry.sets.length <= 1} onClick={onRemoveSet}>{t('Remove set')}</Button>
+      {/* Adding and removing at opposite ends: tired thumbs miss. */}
+      <div className="setfoot">
         <Button size="sm" icon="plus" onClick={onAddSet}>{t('Add set')}</Button>
+        <Button size="sm" icon="minus" disabled={entry.sets.length <= 1} onClick={onRemoveSet}>{t('Remove set')}</Button>
       </div>
     </div>}
   </>
@@ -925,6 +926,17 @@ export function BoardNow({ chamber, onToggle, onToggleDrop, onField, onKind, onR
       : t('Burst {0}', p.at + 1) + ' · ' + (p.r || 0)
   const remove = part.kind === 'drop' ? () => removeDrop(i, part.at) : part.kind === 'burst' ? () => removeCluster(i, part.at) : () => onRemoveSetAt(entryIdx, i)
 
+  const removeCopy = part.kind === 'drop' ? t('Remove drop') : part.kind === 'burst' ? t('Remove burst') : t('Remove set')
+  const canRemove = part.kind !== 'set' || (entry.sets.length > 1 && !working)
+  // Behind the card's "⋯", so that what deletes is never a slip away from what adds.
+  const openMenu = () => useUI.getState().openSheet(close => <>
+    <h3>{warm ? t('Warm-up') : t('Set {0}', phase.indexOf(s) + 1)}</h3>
+    <div className="sect-b">
+      <Row icon="flame" iconTint="var(--orange)" title={t('Add warm-up set')} onClick={() => { close(); onAddWarmup(entryIdx) }} />
+      {canRemove && <Row icon="trash" iconTint="var(--red)" danger title={removeCopy} onClick={() => { close(); remove() }} />}
+    </div>
+  </>)
+
   return <div className={'bd-now halo' + (members > 1 ? ' m' + (member % 4) : '') + (warm ? ' warm' : '')} data-testid="board-now">
     <div className="bd-top">
       <div className="bd-tt">
@@ -949,9 +961,7 @@ export function BoardNow({ chamber, onToggle, onToggleDrop, onField, onKind, onR
           {mode === 'reps' && <PlatesSide S={S} exId={entry.id} w={part.w} />}
         </div>
       </div>
-      <button type="button" className="bd-ic" aria-label={t('Add warm-up set')} title={t('Add warm-up set')} onClick={() => onAddWarmup(entryIdx)}><Icon name="flame" /></button>
-      <button type="button" className="bd-ic del" disabled={part.kind === 'set' && (entry.sets.length <= 1 || !!working)} onClick={remove}
-        aria-label={part.kind === 'drop' ? t('Remove drop') : part.kind === 'burst' ? t('Remove burst') : t('Remove set')}><Icon name="trash" /></button>
+      <button type="button" className="bd-ic" aria-label={t('Set options')} title={t('Set options')} onClick={openMenu}><Icon name="more" /></button>
     </div>
     <Segmented className="bd-kind" options={kindTabs(BOARD_KIND_TABS, mode)} value={setKindOf(s)} onChange={k => onKind(entryIdx, i, k)} />
     {parts.length > 1 && <div className={'bd-parts ' + parts[1].kind} role="group" aria-label={t('Set')}>
