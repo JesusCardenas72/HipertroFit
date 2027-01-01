@@ -223,3 +223,29 @@ describe('the board', () => {
     expect($('.drum-ch.hero .dh-kind').textContent).toContain('Set 3')
   })
 })
+
+describe('the last sessions under an exercise', () => {
+  const past = (n, entries, extra) => ({ id: 'p' + n, d: `2026-08-0${n}`, entries, ...extra })
+  const did = (w, r, rir) => Array.from({ length: 3 }, () => ({ w, r, rir, done: true }))
+  const withHistory = workouts => {
+    renderWorkout()
+    act(() => useStore.getState().update(s => { s.workouts = workouts }))
+  }
+  const steps = i => [...row(i).querySelectorAll('.bd-step')]
+
+  it('shows each one as a step with sets × weight × reps and RIR, coloured by how it went', () => {
+    withHistory([past(1, [{ id: 'c', sets: did(25, 10, 2) }]), past(3, [{ id: 'c', sets: did(27.5, 10, 2) }]), past(5, [{ id: 'c', sets: did(27.5, 9, 1) }])])
+    expect(steps(2).map(s => s.textContent)).toEqual(['3×27.5×9R1', '3×27.5×10R2', '3×25×10R2'])
+    expect(steps(2).map(s => s.className.split(' ')[1])).toEqual(['down', 'up', 'first'])
+    expect(row(0).querySelector('.bd-marks')).toBeNull()
+  })
+
+  it('opens the whole history with a tap, without moving the session', () => {
+    withHistory(Array.from({ length: 9 }, (_, i) => past(i + 1, [{ id: 'c', sets: did(20 + i, 10, 2) }])))
+    expect(steps(2)).toHaveLength(6)
+    click(row(2).querySelector('.bd-marks'))
+    expect(document.querySelectorAll('.exmarks li')).toHaveLength(9)
+    expect(document.querySelector('.exmarks li b').textContent).toBe('3×28×10R2')
+    expect(active().cur).toBe(0)
+  })
+})

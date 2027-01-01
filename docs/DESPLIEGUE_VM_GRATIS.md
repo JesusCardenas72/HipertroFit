@@ -24,7 +24,7 @@ tener el mismo usuario sincronizado en el PC, en el navegador del móvil y en la
 
 ## 0. Antes de empezar: copia de seguridad de tus datos
 
-En cada dispositivo que tenga datos (sobre todo el móvil), abre **Ajustes → Exportar copia (JSON)**
+En cada dispositivo que tenga datos (sobre todo el móvil), abre **Ajustes → Datos y copias → Exportar copia (JSON)**
 y guarda el fichero en un sitio seguro. La sincronización está pensada para no perder nada,
 pero así tienes una red de seguridad.
 
@@ -286,9 +286,9 @@ el candado.
 
 ### APK de HipertroFit (recomendado)
 
-1. En el **PC** con la sesión abierta: **Ajustes → Emparejar la app móvil**. Aparece la dirección
+1. En el **PC** con la sesión abierta: **Ajustes → Cuenta → Emparejar la app móvil**. Aparece la dirección
    y un código válido durante 5 minutos.
-2. En la **app del móvil**: **Ajustes → Conectar a mi servidor**. Introduce
+2. En la **app del móvil**: **Ajustes → Cuenta → Conectar a mi servidor**. Introduce
    `https://tugym.duckdns.org` y el código.
 3. Al conectar se comparan las dos copias: si el servidor está vacío o es más antiguo, **se suben
    los datos del móvil**; si el servidor tiene datos más recientes, se descargan al móvil.
@@ -330,7 +330,7 @@ gcloud compute scp hipertrofit:~/backups/hipertrofit-*.tar.gz . --zone <tu-zona>
 ```
 
 También puedes descargar el archivo desde el menú ⚙ de la ventana SSH del navegador.
-Además, **Ajustes → Exportar copia (JSON)** sigue funcionando en cualquier dispositivo.
+Además, **Ajustes → Datos y copias → Exportar copia (JSON)** sigue funcionando en cualquier dispositivo.
 
 **Para restaurar:** `docker compose down`, descomprime el `.tar.gz` dentro de `~/HipertroFit` y
 ejecuta `docker compose up -d`.

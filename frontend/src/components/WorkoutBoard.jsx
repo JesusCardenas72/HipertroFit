@@ -3,13 +3,14 @@ import { exOr } from '../lib/exercises.js'
 import { exerciseNameFor, t } from '../lib/i18n.js'
 import { boardFocus, boardPick, boardScroll, boardSquares, boardUnits } from '../lib/board-view.js'
 import { LIFT_SCALE, useEntryDrag } from '../lib/use-entry-drag.js'
+import ExerciseMarks from './ExerciseMarks.jsx'
 import Icon from './Icon.jsx'
 import { Thumb } from './Media.jsx'
 
 const LETTERS = 'ABCDEFGH'
 
 /* The "Board" view: the whole workout at a glance. Every exercise is a row — its picture and name on
-   the left, its sets as numbered squares on the right — with the members of a superset boxed
+   the left, its sets as numbered squares on the right, its last sessions as steps under them — with the members of a superset boxed
    together in the dock's colour, and under them, always on screen, the card of the set in front
    (`renderNow`). A tap on a square brings that set to the card and opens its wheels; a tap on an
    exercise moves the session to it, and on the one in front unfolds its tools (`renderBlock`, the
@@ -90,6 +91,7 @@ export default function WorkoutBoard({ entries, cur, start, renderBlock, renderN
           <button type="button" className={'bd-sq add' + (squares.length % 4 ? '' : ' line')} aria-label={t('Add set')} onClick={() => onAddSet(m.idx, unit.members.map(x => x.idx))}><Icon name="plus" /></button>
         </div>
       </div>
+      <ExerciseMarks entry={entry} />
       {unfolded && <div className="bd-open">{renderBlock(m.idx, true)}</div>}
     </div>
   }

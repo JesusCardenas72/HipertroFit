@@ -318,6 +318,9 @@ body.resting .app{padding-bottom:calc(250px + var(--sab))}
 /* large title, the way a nav bar does it */
 .hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 0 18px}
 .hdr h1{font-size:calc(34px * var(--fs));line-height:1.06;font-weight:700;letter-spacing:-.028em}
+/* A page one level down (Settings → a topic): smaller, so its longer name fits on one line. */
+.hdr-page{align-items:center}
+.hdr-page h1{font-size:calc(25px * var(--fs));letter-spacing:-.022em;text-wrap:balance}
 .hdr .sub{color:var(--label-2);font-size:calc(15px * var(--fs));letter-spacing:-.006em;margin-top:4px}
 /* Home's header: the mark sits at the left, exactly as tall as the title and date beside it (same --fs units), and the title takes the room between it and the settings button. The mark keeps its
    size at every UI size. Where the three do not fit on one line the header takes two: the mark on its own,
@@ -2681,6 +2684,29 @@ body.resting:has(#timer.working) .app:has([data-view="board"]){--bd-foot:calc(56
 .bd-sq.add{background:none;box-shadow:none;border:1.5px dashed var(--label-4);color:var(--label-2);font-size:calc(17px * var(--fs))}
 /* after a full line of squares it is a strip under them, not a line with a single square */
 .bd-sq.add.line{width:100%;height:30px;border-radius:10px}
+/* the last sessions, as steps: laid out from the right, newest first, on a single line — the older
+   ones that do not fit wrap under it, out of sight */
+.bd-step,.exmarks li{--tc:var(--label-3)}
+:is(.bd-step,.exmarks li).up{--tc:var(--acc)}
+:is(.bd-step,.exmarks li).down{--tc:var(--orange)}
+:is(.bd-step,.exmarks li).deload{--tc:var(--blue)}
+.bd-marks{display:flex;align-items:center;gap:6px;width:100%;margin-top:2px;padding:4px 0 0;color:var(--label-3);font-size:calc(14px * var(--fs))}
+.bd-marks>.icn{flex:none}
+.bd-steps{--up:calc(8px * var(--fs));flex:1;min-width:0;height:calc(18px * var(--fs) + var(--up));overflow:hidden;display:flex;flex-flow:row-reverse wrap;justify-content:flex-end;gap:8px 3px}
+.bd-step{flex:1 0 auto;max-width:min(100%,150px);height:calc(18px * var(--fs));margin-bottom:var(--up);padding:0 5px;border-radius:6px;display:grid;place-items:center;
+  transform:translateY(calc((1 - var(--lv)) * var(--up)));background:color-mix(in srgb,var(--tc) 24%,transparent);box-shadow:inset 0 1.5px 0 var(--tc)}
+.bd-step b,.exmarks b{font-weight:500;font-variant-numeric:tabular-nums}
+.bd-step b{font-size:calc(11px * var(--fs));line-height:1;letter-spacing:-.03em;white-space:nowrap;color:var(--label-2)}
+.bd-step:first-child b{font-weight:600;color:var(--label)}
+:is(.bd-step,.exmarks) i{margin-left:3px;font-style:normal;color:var(--label-2)}
+.bd-marks:active{opacity:.7}
+/* the record stays with the tools; the last sessions are already in the steps */
+.bd-open .exrecap>:not(.exrecap-pr){display:none}
+/* the whole history, in the exercise's progress sheet */
+.exmarks{list-style:none;margin:12px 0 0;padding:0}
+.exmarks li{padding:8px 0 8px 12px;border-bottom:var(--hair) solid var(--sep);position:relative}
+.exmarks li::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--tc)}
+.exmarks .dim{margin-top:2px;line-height:1.4}
 .bd-open{padding-top:10px}
 .bd-open>:last-child{margin-bottom:0}
 .bd-open .extools{gap:4px}

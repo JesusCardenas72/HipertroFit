@@ -155,7 +155,7 @@ function Shell() {
         <Route path="/history" element={<History />} />
         <Route path="/library" element={<Library />} />
         {nutritionOn && <Route path="/nutrition" element={lazyEl(Nutrition)} />}
-        <Route path="/settings" element={<Settings />} />
+        <Route path="/settings/:page?" element={<Settings />} />
         <Route path="/admin" element={user?.admin ? <Admin /> : <Navigate to="/home" replace />} />
         {/* The Coach screens gate themselves on the instance config; the routes exist whenever the
             AI Coach is switched on, so a deep link from a notification lands somewhere sane. */}

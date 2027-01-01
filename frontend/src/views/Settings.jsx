@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { ACCENTS, todayISO, localTZ } from '../lib/format.js'
@@ -98,20 +98,222 @@ function SoundSheet({ kind, onChanged, toast }) {
   </>
 }
 
+/* Settings is a short menu by topic (/settings) and one screen per topic (/settings/<page>). The
+   menu is ordered by how often each thing is touched: training first, then the modules, then the
+   app itself. A new setting goes on the page of the thing it changes, never loose in the menu. */
+const PAGES = {
+  account: { title: () => DEMO ? t('Demo') : t('Account'), Page: AccountPage },
+  workout: { title: () => t('During a workout'), Page: WorkoutPage },
+  rest: { title: () => t('Rest and sounds'), Page: RestPage },
+  progression: { title: () => t('Progression and mesocycle'), Page: ProgressionPage },
+  volume: { title: () => t('Training volume'), Page: VolumePage },
+  equipment: { title: () => t('Equipment and plates'), Page: EquipmentPage },
+  appearance: { title: () => t('Appearance'), Page: AppearancePage },
+  language: { title: () => t('Language and units'), Page: LanguagePage },
+  notifications: { title: () => t('Notifications'), Page: NotificationsPage },
+  data: { title: () => t('Data and backups'), Page: DataPage },
+}
+
 export default function Settings() {
+  const nav = useNavigate()
+  const { page } = useParams()
+  if (!page) return <SettingsMenu />
+  const def = Object.hasOwn(PAGES, page) ? PAGES[page] : null
+  if (!def) return <Navigate to="/settings" replace />
+  // Back is a step back in the history, so the menu returns where it was left and Android's own
+  // back does not walk through the page again. Opened with nothing behind it, it goes to the menu.
+  const back = () => window.history.state?.idx > 0 ? nav(-1) : nav('/settings', { replace: true })
+  return <div className="narrow">
+    <div className="hdr hdr-page">
+      <button className="iconbtn" onClick={back} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
+      <div style={{ flex: 1, marginLeft: 10 }}><h1>{def.title()}</h1></div>
+    </div>
+    <def.Page />
+  </div>
+}
+
+function SettingsMenu() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
-  const { update, replaceState, setUser, pullState, pushState, signOut, signOutAll, resetDemo, disconnectServer } = useStore()
-  const toast = useUI(s => s.toast)
   const driveOn = useStore(s => !!s.drive?.on)
-  // Android connects to Google Drive itself, so the old copy-to-a-shared-folder rows go away.
-  const [gNative, setGNative] = useState(true)
-  useEffect(() => { googleDriveSupported().then(setGNative, () => setGNative(false)) }, [])
-  const oldBackup = MOBILE && !driveOn && !gNative
-  const fileRef = useRef(null)
-  const importRef = useRef(null)
+  const { update } = useStore()
+  const link = (page, icon, tint, subtitle, title = PAGES[page].title()) =>
+    <Row icon={icon} iconTint={tint} title={title} subtitle={subtitle} accessory="chevron" onClick={() => nav('/settings/' + page)} />
+  const accountLine = MOBILE
+    ? (user ? t('Synced with your HipertroFit server.') : driveOn ? t('Google Drive sync') : t('All data stays on this phone'))
+    : DEMO ? t('You’re in the demo')
+      : user ? t('Signed in with passkey — data syncs to this profile.') : t('Guest mode — data lives only in this browser.')
+
+  return <div className="narrow">
+    <div className="hdr">
+      <button className="iconbtn" onClick={() => nav('/home')} aria-label={t('Home')}><Icon name="chevronLeft" /></button>
+      <div style={{ flex: 1, marginLeft: 10 }}><h1>{t('Settings')}</h1></div>
+    </div>
+
+    <Section>
+      {link('account', 'personCircle', 'var(--grey)', accountLine, user ? user.name : undefined)}
+    </Section>
+
+    <Section title={t('Training')}>
+      {link('workout', 'figureRun', 'var(--green)', t('Effort per set, animations and screen'))}
+      {link('rest', 'timer', 'var(--orange)', t('Rest times, sounds and screen flash'))}
+      {link('progression', 'chartLine', 'var(--purple)', t('Target RIR, volume ramp and your feedback'))}
+      {link('volume', 'target', 'var(--teal)', t('Sets per muscle group and how they count'))}
+      {link('equipment', 'dumbbell', 'var(--blue)', t('Equipment profiles, bar and plates'))}
+    </Section>
+
+    <Section title={t('Modules')}>
+      {/* Nutrition (lib/modules.js): off gives its tab back to the exercise library and hides the
+          diary; nothing logged is deleted. */}
+      <Row icon="fork" iconTint="var(--orange)" title={t('Nutrition')} subtitle={t('Food diary with calorie and macro targets. Takes the place of Exercises in the bar; that opens from Plan.')}>
+        <Switch checked={isOn(S, 'nutrition')} onChange={v => update(s => { s.modules = { ...(s.modules || {}), nutrition: v } })} />
+      </Row>
+      {/* The sheet its gear opens in any of its three views (sheets-nutrition.jsx). */}
+      {isOn(S, 'nutrition') && <Row icon="gear" iconTint="var(--orange)" title={t('Nutrition settings')} subtitle={t('View, targets, meals, water, mode without figures and guide')}
+        accessory="chevron" onClick={openNutritionSettings} />}
+      {/* The AI Coach (Plan → Coach): off hides it everywhere and pauses its scheduled reviews;
+          nothing it saved is deleted (lib/modules.js). */}
+      <Row icon="sparkles" iconTint="var(--green)" title={t('AI Coach')} subtitle={t('Reviews your training and suggests changes. You still say yes or no.')}>
+        <Switch checked={isOn(S, 'coach')} onChange={v => update(s => { s.modules = { ...(s.modules || {}), coach: v } })} />
+      </Row>
+      {/* On the phone the Coach runs here, with no server: a model on this device (Ollama in
+          Termux), on the home network, or a provider with your own key (views/CoachSetup.jsx). */}
+      {MOBILE && isOn(S, 'coach') && <Row icon="wrench" iconTint="var(--green)" title={t('Set up the Coach on this phone')}
+        accessory="chevron" onClick={() => nav('/coach/setup')} />}
+    </Section>
+
+    <Section title={t('App')}>
+      {link('appearance', 'moon', 'var(--indigo)', t('Theme, color, size and body diagram'))}
+      {link('language', 'globe', 'var(--blue)', (LANGS[S.lang || 'en'] || LANGS.en) + ' · ' + S.unit)}
+      {(user || MOBILE) && link('notifications', 'bell', 'var(--red)', t('Workout day reminder'))}
+      {link('data', 'folder', 'var(--teal)', t('Backups, sync, import and reset'))}
+      {MOBILE && <UpdateRow />}
+    </Section>
+
+    {/* "Add to Home screen" makes no sense inside the native app */}
+    {!MOBILE && <Section title={t('Tip')}>
+      <Row icon="lightbulb" iconTint="var(--yellow)"
+        title={IS_ANDROID ? t('In Chrome: ⋮ menu → Add to Home screen') : t('In Safari: Share → Add to Home Screen')}
+        subtitle={t('to install HipertroFit as a full-screen app.') + ' ' + (user ? t('Your data syncs with your profile — sign in anywhere to see it.') : t('Guest data stays on this device — export a backup now and then!'))} />
+    </Section>}
+
+    {/* The version, at the bottom of Settings — which is where the support template has been
+        telling people to look for it, and where it was not. On the phone build there is no
+        address bar and no about box, so without this there is no way to tell which build you
+        are running, or whether an update actually installed. */}
+    <div className="dim small" style={{ textAlign: 'center', marginTop: 4, lineHeight: 1.6 }}>
+      HipertroFit v{__APP_VERSION__} · {t('free & open source (AGPL v3)')}<br />
+      <a href="https://gitlab.com/DuarteSantos8/opengym" target="_blank" rel="noopener">source code</a> · exercise data: hasaneyldrm/exercises-dataset (MIT)<br />
+      exercise images and animations © <a href="https://gymvisual.com/" target="_blank" rel="noopener">Gym visual</a>
+    </div>
+  </div>
+}
+
+/* ---------- account (demo and mobile builds have nothing to sign in to) ---------- */
+function AccountPage() {
+  const nav = useNavigate()
+  const user = useStore(s => s.user)
+  const driveOn = useStore(s => !!s.drive?.on)
+  const { setUser, pullState, pushState, signOut, signOutAll, resetDemo, disconnectServer } = useStore()
+  const toast = useUI(s => s.toast)
+  const signInHere = async () => {
+    try { const u = await passkeyLogin(); setUser(u); await pullState(); toast(t('Welcome back, {0}', u.name)) }
+    catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') toast(e.message || t('Sign-in failed')) }
+  }
+  const registerHere = () => useUI.getState().openSheet(close => <RegisterInline close={close} setUser={setUser} pushState={pushState} pullState={pullState} toast={toast} />)
+  // Ends the profile's sessions on every device — this one included, so on success it lands in
+  // the same place as the plain sign-out above (home, local data cleared). On failure nothing
+  // local is touched: still signed in here, and say so rather than leaving a half-signed-out app.
+  const signOutEverywhere = () => confirmSheet({
+    title: t('Sign out everywhere?'),
+    message: t('Signs this profile out on every device, including this one. Your passkeys keep working — sign in with them again anytime.'),
+    confirmText: t('Sign out everywhere'), danger: true,
+    onConfirm: async () => {
+      try { await signOutAll(); nav('/home'); toast(t('Signed out on all devices')) }
+      catch (e) { toast(t('Could not sign out everywhere — you are still signed in.')) }
+    },
+  })
+
+  return <>
+    <Section>
+      {MOBILE ? (user ? <>
+        <Row icon="personCircle" iconTint="var(--grey)" title={user.name} subtitle={t('Synced with your HipertroFit server.')} />
+        {user.admin && <Row icon="wrench" iconTint="var(--indigo)" title={t('Admin dashboard')} accessory="chevron" onClick={() => nav('/admin')} />}
+        <Row icon="signOut" iconTint="var(--red)" title={t('Disconnect')} danger onClick={() => confirmSheet({
+          title: t('Disconnect from your server?'),
+          message: t('Your data is synced to your server first, then this device switches back to local-only.'),
+          confirmText: t('Disconnect'), danger: true,
+          onConfirm: async () => { await disconnectServer(); nav('/home'); toast(t('Disconnected — back to local-only')) },
+        })} />
+      </> : <>
+        {driveOn
+          ? <Row icon="globe" iconTint="var(--green)" title={t('Google Drive sync')} accessory="chevron" onClick={() => nav('/settings/data')} />
+          : <Row icon="lock" iconTint="var(--acc)" title={t('All data stays on this phone')} subtitle={t('No account, no cloud — back it up anytime under Data and backups.')} />}
+        <Row icon="link" iconTint="var(--indigo)" title={t('Connect to my server')} subtitle={t('Sync this device to your own self-hosted HipertroFit instead.')} accessory="chevron"
+          onClick={() => useUI.getState().openSheet(close => <ConnectSheet close={close} />)} />
+      </>) : DEMO ? <>
+        <Row icon="sparkles" iconTint="var(--acc)" title={t('You’re in the demo')} subtitle={t('Example data, stored only in this browser — change anything you like.')} />
+        <Row icon="reset" iconTint="var(--blue)" title={t('Reset demo data')} accessory="chevron"
+          onClick={() => confirmSheet({ title: t('Reset demo data?'), message: t('Puts the example plan, workouts and weigh-ins back the way they started.'), confirmText: t('Reset'), onConfirm: () => { resetDemo(); nav('/home'); toast(t('Demo data reset')) } })} />
+        <Row icon="rocket" iconTint="var(--indigo)" title={t('Self-host HipertroFit')} subtitle={t('Passkey sign-in, sync across your devices, your own data.')} accessory="chevron"
+          onClick={() => window.open(REPO, '_blank', 'noopener')} />
+      </> : user ? <>
+        <Row icon="personCircle" iconTint="var(--grey)" title={user.name} subtitle={t('Signed in with passkey — data syncs to this profile.')} />
+        {user.admin && <Row icon="wrench" iconTint="var(--indigo)" title={t('Admin dashboard')} accessory="chevron" onClick={() => nav('/admin')} />}
+        <Row icon="link" iconTint="var(--blue)" title={t('Pair the mobile app')} subtitle={t('Connect the HipertroFit app on your phone to this account.')} accessory="chevron"
+          onClick={() => useUI.getState().openSheet(close => <PairSheet close={close} />)} />
+        <Row icon="signOut" iconTint="var(--red)" title={t('Sign out')} danger onClick={() => confirmSheet({ title: t('Sign out?'), message: t('Your data is synced to your profile first, then cleared from this device.'), confirmText: t('Sign out'), danger: true, onConfirm: () => { signOut(); nav('/home') } })} />
+        <Row icon="shield" iconTint="var(--red)" title={t('Sign out everywhere')} subtitle={t('Ends this profile’s sessions on all your devices.')} danger onClick={signOutEverywhere} />
+      </> : webauthnOK() ? <>
+        <Row icon="sparkles" iconTint="var(--acc)" title={t('Create passkey profile')} subtitle={t('Keeps your data safe and separate per person.')} accessory="chevron" onClick={registerHere} />
+        <Row icon="person" iconTint="var(--blue)" title={t('Sign in with passkey')} accessory="chevron" onClick={signInHere} />
+      </> : (
+        <Row icon="lock" iconTint="var(--grey)" title={t('Passkeys not supported in this browser.')} />
+      )}
+    </Section>
+    {!user && !DEMO && !MOBILE && <p className="sect-f" style={{ marginTop: -18, marginBottom: 22 }}>{t('Guest mode — data lives only in this browser.')}</p>}
+  </>
+}
+
+/* ---------- the set in front of you and its screen ---------- */
+function WorkoutPage() {
+  const S = useStore(s => s.S)
+  const { update } = useStore()
   const wakeOK = wakeLockSupported()
+  return <Section footer={wakeOK ? t('The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.') : null}>
+    {/* Two names for the same judgement, so the column asks in the scale you already think in.
+        The (i) sits before the control — you read it on the way to the choice, not after it. */}
+    <Row icon="target" iconTint="var(--purple)" title={t('Effort per set')}>
+      <button className="helpbtn" aria-label={t('What are RIR and RPE?')} onClick={effortHelpSheet}><Icon name="info" /></button>
+      <Segmented className="seg-inline"
+        options={[{ value: 'none', label: t('Off') }, { value: 'rir', label: t('RIR') }, { value: 'rpe', label: t('RPE') }]}
+        value={effortOf(S)} onChange={v => update(s => { s.effort = v; delete s.showRir })} />
+    </Row>
+    {/* 'full'/'mini' is also what the tap-toggle on the workout animation writes; 'off' hides
+        workout media entirely (library, detail sheet and picker thumbs are unaffected).
+        Legacy/unknown values read as 'full'. */}
+    <Row icon="figureRun" iconTint="var(--green)" title={t('Exercise animations')}>
+      <Segmented className="seg-inline"
+        options={[{ value: 'full', label: t('Full') }, { value: 'mini', label: t('Small') }, { value: 'off', label: t('Hidden') }]}
+        value={S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'}
+        onChange={v => update(s => { s.gifSize = v })} />
+    </Row>
+    {(wakeOK || !MOBILE) && (
+      <Row icon="sun" iconTint="var(--yellow)" title={t('Keep screen awake')}
+        subtitle={wakeOK ? null : t('Not supported in this browser.')}>
+        <Switch checked={wakeOK && S.keepAwake !== false} disabled={!wakeOK}
+          onChange={v => update(s => { s.keepAwake = v })} />
+      </Row>
+    )}
+  </Section>
+}
+
+/* ---------- the clocks between sets, and what tells you they are over ---------- */
+function RestPage() {
+  const S = useStore(s => s.S)
+  const { update } = useStore()
+  const toast = useUI(s => s.toast)
   const [soundName, setSoundName] = useState(restSound.name())
   const [progressName, setProgressName] = useState(progressSound.name())
   const [exEndName, setExEndName] = useState(exerciseEndSound.name())
@@ -123,6 +325,194 @@ export default function Settings() {
     return () => { live = false }
   }, [])
 
+  return <>
+    <Section title={t('Rest times')}>
+      <SelectRow icon="timer" iconTint="var(--orange)" title={t('Rest timer')}
+        value={S.restSec} onChange={v => update(s => { s.restSec = v })}
+        options={[{ value: 0, label: t('Off') }, ...[60, 90, 120, 150, 180].map(v => ({ value: v, label: v + 's' }))]} />
+      {/* The break after an exercise's last set, before the next exercise. "Same as between
+          sets" keeps the old behaviour; a running workout can override this from its own screen. */}
+      <SelectRow icon="timer" iconTint="var(--teal)" title={t('Rest between exercises')}
+        value={settingChoice(S.restExSec)} onChange={v => update(s => { s.restExSec = v === 'sets' ? null : v })}
+        options={[
+          { value: 'sets', label: restExLabel('sets', t) },
+          { value: 0, label: restExLabel(0, t) },
+          ...REST_EX_PRESETS.map(v => ({ value: v, label: restExLabel(v, t) })),
+        ]} />
+      {/* The break after a warm-up set runs on its own clock, not the rest timer's: a warm-up
+          readies you for the work rather than tiring you, so by default there is none. */}
+      <SelectRow icon="flame" iconTint="var(--red)" title={t('Warm-up rest')}
+        value={S.warmupRestSec || 0} onChange={v => update(s => { s.warmupRestSec = v })}
+        options={[0, 15, 30, 45, 60, 90, 120].map(v => ({ value: v, label: v + 's' }))} />
+      {/* Default for a rest-pause burst added live on a plain set — a planned exercise's own
+          "Rest (s)" (in its Intensifier config) overrides this, same as the main rest timer
+          is the fallback whenever an exercise has no progression rule of its own. */}
+      <SelectRow icon="bolt" iconTint="var(--acc)" title={t('Rest-pause rest')}
+        value={S.restPauseSec} onChange={v => update(s => { s.restPauseSec = v })}
+        options={[10, 15, 20, 30].map(v => ({ value: v, label: v + 's' }))} />
+    </Section>
+    <Section title={t('Sounds and alerts')}>
+      <Row icon="bell" iconTint="var(--pink)" title={t('Sounds')}>
+        <Switch checked={!!S.sound} onChange={v => update(s => { s.sound = v })} />
+      </Row>
+      <Row icon="bell" iconTint="var(--purple)" title={t('Rest-end sound')} value={soundName || t('Boxing bell')} accessory="chevron"
+        onClick={() => useUI.getState().openSheet(() => <SoundSheet kind="rest" onChanged={setSoundName} toast={toast} />)} />
+      <Row icon="bell" iconTint="var(--orange)" title={t('Exercise-end sound')} value={exEndName || t('Bells')} accessory="chevron"
+        onClick={() => useUI.getState().openSheet(() => <SoundSheet kind="exercise" onChanged={setExEndName} toast={toast} />)} />
+      <Row icon="sparkles" iconTint="var(--green)" title={t('Progression sound')} value={progressName || t('Fanfare')} accessory="chevron"
+        onClick={() => useUI.getState().openSheet(() => <SoundSheet kind="progress" onChanged={setProgressName} toast={toast} />)} />
+      <Row icon="sun" iconTint="var(--yellow)" title={t('Flash screen when timer ends')}>
+        <Switch checked={!!S.timerFlash} onChange={v => update(s => { s.timerFlash = v })} />
+      </Row>
+    </Section>
+  </>
+}
+
+/* ---------- what moves the plan from one session and microcycle to the next ---------- */
+function ProgressionPage() {
+  const S = useStore(s => s.S)
+  const { update } = useStore()
+  return <Section>
+    {/* Pump, workload and soreness per group after each session (lib/muscle-feedback.js). */}
+    <Row icon="heart" iconTint="var(--red)" title={t('Ask how each muscle responded')}>
+      <Switch checked={S.muscleFeedback !== false} onChange={v => update(s => { s.muscleFeedback = v })} />
+    </Row>
+    {/* The last session's RIR and ratings speed up, hold or back off the next step of each
+        exercise (lib/overload-check.js feelOverloadOn). */}
+    <Row icon="rocket" iconTint="var(--green)" title={t('Adjust weight and reps with your feedback and RIR')}>
+      <Switch checked={S.feelOverload !== false} onChange={v => update(s => { s.feelOverload = v })} />
+    </Row>
+    {/* The effort the mesocycle aims at, microcycle by microcycle (lib/mesocycle.js rirGoalOf). */}
+    <Row icon="flame" iconTint="var(--orange)" title={t('Target RIR by microcycle')}>
+      <Switch checked={S.rirPlan !== false} onChange={v => update(s => { s.rirPlan = v })} />
+    </Row>
+    {/* One set more per group each microcycle, back to the bottom of the band after the deload
+        (lib/muscle-feedback.js rampOn). */}
+    <Row icon="chartLine" iconTint="var(--green)" title={t('Volume ramp across the mesocycle')}>
+      <Switch checked={S.volumeRamp !== false} onChange={v => update(s => { s.volumeRamp = v })} />
+    </Row>
+  </Section>
+}
+
+function VolumePage() {
+  const S = useStore(s => s.S)
+  const { update } = useStore()
+  return <VolumeCard S={S} update={update} />
+}
+
+function EquipmentPage() {
+  const S = useStore(s => s.S)
+  const { update } = useStore()
+  return <>
+    <EquipmentCard S={S} update={update} />
+    <PlatesSettings S={S} update={update} />
+  </>
+}
+
+function AppearancePage() {
+  const S = useStore(s => s.S)
+  const user = useStore(s => s.user)
+  const { update } = useStore()
+  return <>
+    <Section footer={user && !MOBILE ? t('synced with your profile') : undefined}>
+      <Row icon="moon" iconTint="var(--indigo)" title={t('Theme')}>
+        <Segmented
+          className="seg-inline"
+          options={[
+            { value: 'dark', icon: 'moon', label: t('Dark') },
+            { value: 'light', icon: 'sun', label: t('Light') },
+            { value: 'system', icon: 'gear', label: t('System') },
+          ]}
+          value={S.theme || 'dark'}
+          onChange={v => update(s => { s.theme = v })}
+        />
+      </Row>
+      <div className="lrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12, paddingTop: 13, paddingBottom: 14 }}>
+        <span className="lrow-t">{t('Accent color')}</span>
+        <div className="swatches">
+          {Object.entries(ACCENTS).map(([k, c]) => (
+            <button key={k} className={'swatch' + ((S.accent || 'lime') === k ? ' on' : '')}
+              style={{ background: c }} onClick={() => update(s => { s.accent = k })} aria-label={k} />
+          ))}
+        </div>
+      </div>
+      {/* Purely how the muscle map is drawn — nothing else in the app reads this. */}
+      <Row icon="figureStrength" iconTint="var(--teal)" title={t('Body diagram')}>
+        <Segmented
+          className="seg-inline"
+          options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]}
+          value={S.body === 'female' ? 'female' : 'male'}
+          onChange={v => update(s => { s.body = v })}
+        />
+      </Row>
+    </Section>
+    <DisplaySizeSection />
+  </>
+}
+
+function LanguagePage() {
+  const S = useStore(s => s.S)
+  const { update } = useStore()
+  // Only offered for a language that actually has a translated exercise-name pack —
+  // everywhere else both options would render the identical English name.
+  const names = EXERCISE_NAME_LANGS.includes(S.lang || 'en')
+  return <>
+  <Section footer={names ? t('Show the English term next to the translation, or the translation on its own. Any single exercise can also be renamed by hand from its detail page.') : null}>
+    <SelectRow
+      icon="globe" iconTint="var(--blue)" title={t('Language')}
+      value={S.lang || 'en'} onChange={v => update(s => { s.lang = v })}
+      options={Object.entries(LANGS).map(([k, name]) => ({
+        value: k, label: name,
+        subtitle: INSTR_LANGS.includes(k) ? null : t("Exercise instructions aren't available in this language yet — they stay in English."),
+      }))}
+    />
+    {names && <Row icon="pencil" iconTint="var(--purple)" title={t('Exercise names')}>
+      <Segmented className="seg-inline"
+        options={[{ value: 'bilingual', label: t('With English') }, { value: 'local', label: t('Translated only') }]}
+        value={S.exNameStyle === 'local' ? 'local' : 'bilingual'} onChange={v => update(s => { s.exNameStyle = v })} />
+    </Row>}
+  </Section>
+  <Section footer={t('Note: switching units only changes the label — logged numbers are not converted.')}>
+    <Row icon="scale" iconTint="var(--teal)" title={t('Weight unit')}>
+      <Segmented className="seg-inline"
+        options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]}
+        value={S.unit} onChange={v => update(s => { s.unit = v })} />
+    </Row>
+  </Section>
+  </>
+}
+
+function NotificationsPage() {
+  const S = useStore(s => s.S)
+  const user = useStore(s => s.user)
+  const { update } = useStore()
+  const toast = useUI(s => s.toast)
+  // A guest has no server to push from: the menu does not offer this page, and neither does a link.
+  if (!user && !MOBILE) return <Navigate to="/settings" replace />
+  return <>
+    <NotificationsCard S={S} update={update} toast={toast} />
+    {MOBILE && <Section>
+      {/* The running session in the notification shade (lib/session-notice.js), Android app only. */}
+      <Row icon="bell" iconTint="var(--blue)" title={t('Workout in the notification bar')}>
+        <Switch checked={S.sessionNotice !== false} onChange={v => update(s => { s.sessionNotice = v })} />
+      </Row>
+    </Section>}
+  </>
+}
+
+/* ---------- data: keep it safe, bring things over, wipe it ---------- */
+function DataPage() {
+  const nav = useNavigate()
+  const S = useStore(s => s.S)
+  const { update, replaceState } = useStore()
+  const toast = useUI(s => s.toast)
+  const driveOn = useStore(s => !!s.drive?.on)
+  // Android connects to Google Drive itself, so the old copy-to-a-shared-folder rows go away.
+  const [gNative, setGNative] = useState(true)
+  useEffect(() => { googleDriveSupported().then(setGNative, () => setGNative(false)) }, [])
+  const oldBackup = MOBILE && !driveOn && !gNative
+  const fileRef = useRef(null)
+  const importRef = useRef(null)
   const doExport = async () => {
     const json = JSON.stringify(S, null, 2)
     // Numbered like the synced copies: one past the newest this device has seen in the Drive folder.
@@ -148,286 +538,35 @@ export default function Settings() {
     }
     rd.readAsText(f)
   }
-  const signInHere = async () => {
-    try { const u = await passkeyLogin(); setUser(u); await pullState(); toast(t('Welcome back, {0}', u.name)) }
-    catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') toast(e.message || t('Sign-in failed')) }
-  }
-  const registerHere = () => useUI.getState().openSheet(close => <RegisterInline close={close} setUser={setUser} pushState={pushState} pullState={pullState} toast={toast} />)
-  // Ends the profile's sessions on every device — this one included, so on success it lands in
-  // the same place as the plain sign-out above (home, local data cleared). On failure nothing
-  // local is touched: still signed in here, and say so rather than leaving a half-signed-out app.
-  const signOutEverywhere = () => confirmSheet({
-    title: t('Sign out everywhere?'),
-    message: t('Signs this profile out on every device, including this one. Your passkeys keep working — sign in with them again anytime.'),
-    confirmText: t('Sign out everywhere'), danger: true,
-    onConfirm: async () => {
-      try { await signOutAll(); nav('/home'); toast(t('Signed out on all devices')) }
-      catch (e) { toast(t('Could not sign out everywhere — you are still signed in.')) }
-    },
-  })
-
-  return <div className="narrow">
-    <div className="hdr">
-      <button className="iconbtn" onClick={() => nav('/home')} aria-label={t('Home')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginLeft: 10 }}><h1>{t('Settings')}</h1></div>
-    </div>
-
-    {/* ---------- account (demo and mobile builds have nothing to sign in to) ---------- */}
-    <Section title={MOBILE ? (user ? t('Your server') : t('Your data')) : DEMO ? t('Demo') : t('Account')}>
-      {MOBILE ? (user ? <>
-        <Row icon="personCircle" iconTint="var(--grey)" title={user.name} subtitle={t('Synced with your HipertroFit server.')} />
-        {user.admin && <Row icon="wrench" iconTint="var(--indigo)" title={t('Admin dashboard')} accessory="chevron" onClick={() => nav('/admin')} />}
-        <Row icon="signOut" iconTint="var(--red)" title={t('Disconnect')} danger onClick={() => confirmSheet({
-          title: t('Disconnect from your server?'),
-          message: t('Your data is synced to your server first, then this device switches back to local-only.'),
-          confirmText: t('Disconnect'), danger: true,
-          onConfirm: async () => { await disconnectServer(); nav('/home'); toast(t('Disconnected — back to local-only')) },
-        })} />
-      </> : <>
-        <Row icon="lock" iconTint="var(--acc)" title={t('All data stays on this phone')} subtitle={t('No account, no cloud — back it up anytime with Export below.')} />
-        <Row icon="link" iconTint="var(--indigo)" title={t('Connect to my server')} subtitle={t('Sync this device to your own self-hosted HipertroFit instead.')} accessory="chevron"
-          onClick={() => useUI.getState().openSheet(close => <ConnectSheet close={close} />)} />
-      </>) : DEMO ? <>
-        <Row icon="sparkles" iconTint="var(--acc)" title={t('You’re in the demo')} subtitle={t('Example data, stored only in this browser — change anything you like.')} />
-        <Row icon="reset" iconTint="var(--blue)" title={t('Reset demo data')} accessory="chevron"
-          onClick={() => confirmSheet({ title: t('Reset demo data?'), message: t('Puts the example plan, workouts and weigh-ins back the way they started.'), confirmText: t('Reset'), onConfirm: () => { resetDemo(); nav('/home'); toast(t('Demo data reset')) } })} />
-        <Row icon="rocket" iconTint="var(--indigo)" title={t('Self-host HipertroFit')} subtitle={t('Passkey sign-in, sync across your devices, your own data.')} accessory="chevron"
-          onClick={() => window.open(REPO, '_blank', 'noopener')} />
-      </> : user ? <>
-        <Row icon="personCircle" iconTint="var(--grey)" title={user.name} subtitle={t('Signed in with passkey — data syncs to this profile.')} />
-        {user.admin && <Row icon="wrench" iconTint="var(--indigo)" title={t('Admin dashboard')} accessory="chevron" onClick={() => nav('/admin')} />}
-        <Row icon="link" iconTint="var(--blue)" title={t('Pair the mobile app')} subtitle={t('Connect the HipertroFit app on your phone to this account.')} accessory="chevron"
-          onClick={() => useUI.getState().openSheet(close => <PairSheet close={close} />)} />
-        <Row icon="signOut" iconTint="var(--red)" title={t('Sign out')} danger onClick={() => confirmSheet({ title: t('Sign out?'), message: t('Your data is synced to your profile first, then cleared from this device.'), confirmText: t('Sign out'), danger: true, onConfirm: () => { signOut(); nav('/home') } })} />
-        <Row icon="shield" iconTint="var(--red)" title={t('Sign out everywhere')} subtitle={t('Ends this profile’s sessions on all your devices.')} danger onClick={signOutEverywhere} />
-      </> : webauthnOK() ? <>
-        <Row icon="sparkles" iconTint="var(--acc)" title={t('Create passkey profile')} subtitle={t('Keeps your data safe and separate per person.')} accessory="chevron" onClick={registerHere} />
-        <Row icon="person" iconTint="var(--blue)" title={t('Sign in with passkey')} accessory="chevron" onClick={signInHere} />
-      </> : (
-        <Row icon="lock" iconTint="var(--grey)" title={t('Passkeys not supported in this browser.')} />
-      )}
-    </Section>
-    {!user && !DEMO && !MOBILE && <p className="sect-f" style={{ marginTop: -18, marginBottom: 22 }}>{t('Guest mode — data lives only in this browser.')}</p>}
-
-    {/* ---------- general ---------- */}
-    <Section title={t('General')} footer={t('Note: switching units only changes the label — logged numbers are not converted.')}>
-      <SelectRow
-        icon="globe" iconTint="var(--blue)" title={t('Language')}
-        value={S.lang || 'en'} onChange={v => update(s => { s.lang = v })}
-        options={Object.entries(LANGS).map(([k, name]) => ({
-          value: k, label: name,
-          subtitle: INSTR_LANGS.includes(k) ? null : t("Exercise instructions aren't available in this language yet — they stay in English."),
-        }))}
-      />
-      {/* Only offered for a language that actually has a translated exercise-name pack —
-          everywhere else both options would render the identical English name. */}
-      {EXERCISE_NAME_LANGS.includes(S.lang || 'en') && <Row icon="pencil" iconTint="var(--purple)" title={t('Exercise names')}
-        subtitle={t('Show the English term next to the translation, or the translation on its own. Any single exercise can also be renamed by hand from its detail page.')}>
-        <Segmented className="seg-inline"
-          options={[{ value: 'bilingual', label: t('With English') }, { value: 'local', label: t('Translated only') }]}
-          value={S.exNameStyle === 'local' ? 'local' : 'bilingual'} onChange={v => update(s => { s.exNameStyle = v })} />
+  return <>
+    <DriveSyncSection toast={toast} />
+    {/* The arrow points the way the data goes: into the app, or out of it. */}
+    <Section title={t('Backup')}>
+      <Row icon="upload" iconTint="var(--blue)" title={t('Export backup (JSON)')} accessory="chevron" onClick={doExport} />
+      <Row icon="download" iconTint="var(--blue)" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} />
+      {oldBackup && <Row icon="history" iconTint="var(--blue)" title={t('Auto-backup on changes')}
+        subtitle={t('Saves a numbered copy after finishing a workout or editing a routine.') + ' ' + t('Keeps the last {0} copies and deletes older ones.', BACKUPS_KEPT)}>
+        <Switch checked={!!S.autoBackup} onChange={v => update(s => { s.autoBackup = v })} />
       </Row>}
-      <Row icon="scale" iconTint="var(--teal)" title={t('Weight unit')}>
-        <Segmented className="seg-inline"
-          options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]}
-          value={S.unit} onChange={v => update(s => { s.unit = v })} />
-      </Row>
+      {oldBackup && !!S.autoBackup && <BackupFolderRow toast={toast} />}
     </Section>
-
-    {/* ---------- during a workout ---------- */}
-    <Section title={t('During a workout')} footer={wakeOK ? t('The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.') : null}>
-      <SelectRow icon="timer" iconTint="var(--orange)" title={t('Rest timer')}
-        value={S.restSec} onChange={v => update(s => { s.restSec = v })}
-        options={[{ value: 0, label: t('Off') }, ...[60, 90, 120, 150, 180].map(v => ({ value: v, label: v + 's' }))]} />
-      {/* The break after an exercise's last set, before the next exercise. "Same as between
-          sets" keeps the old behaviour; a running workout can override this from its own screen. */}
-      <SelectRow icon="timer" iconTint="var(--teal)" title={t('Rest between exercises')}
-        value={settingChoice(S.restExSec)} onChange={v => update(s => { s.restExSec = v === 'sets' ? null : v })}
-        options={[
-          { value: 'sets', label: restExLabel('sets', t) },
-          { value: 0, label: restExLabel(0, t) },
-          ...REST_EX_PRESETS.map(v => ({ value: v, label: restExLabel(v, t) })),
-        ]} />
-      {/* The break after a warm-up set runs on its own clock, not the rest timer's: a warm-up
-          readies you for the work rather than tiring you, so by default there is none. */}
-      <SelectRow icon="flame" iconTint="var(--red)" title={t('Warm-up rest')}
-        value={S.warmupRestSec || 0} onChange={v => update(s => { s.warmupRestSec = v })}
-        options={[0, 15, 30, 45, 60, 90, 120].map(v => ({ value: v, label: v + 's' }))} />
-      {/* Default for a rest-pause burst added live on a plain set — a planned exercise's own
-          "Rest (s)" (in its Intensifier config) overrides this, same as the main rest timer
-          is the fallback whenever an exercise has no progression rule of its own. */}
-      <SelectRow icon="bolt" iconTint="var(--acc)" title={t('Rest-pause rest')}
-        value={S.restPauseSec} onChange={v => update(s => { s.restPauseSec = v })}
-        options={[10, 15, 20, 30].map(v => ({ value: v, label: v + 's' }))} />
-      {(wakeOK || !MOBILE) && (
-        <Row icon="sun" iconTint="var(--yellow)" title={t('Keep screen awake')}
-          subtitle={wakeOK ? null : t('Not supported in this browser.')}>
-          <Switch checked={wakeOK && S.keepAwake !== false} disabled={!wakeOK}
-            onChange={v => update(s => { s.keepAwake = v })} />
-        </Row>
-      )}
-      {/* 'full'/'mini' is also what the tap-toggle on the workout animation writes; 'off' hides
-          workout media entirely (library, detail sheet and picker thumbs are unaffected).
-          Legacy/unknown values read as 'full'. */}
-      <Row icon="figureRun" iconTint="var(--green)" title={t('Exercise animations')}>
-        <Segmented className="seg-inline"
-          options={[{ value: 'full', label: t('Full') }, { value: 'mini', label: t('Small') }, { value: 'off', label: t('Hidden') }]}
-          value={S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'}
-          onChange={v => update(s => { s.gifSize = v })} />
-      </Row>
-      <Row icon="bell" iconTint="var(--pink)" title={t('Sounds')}>
-        <Switch checked={!!S.sound} onChange={v => update(s => { s.sound = v })} />
-      </Row>
-      <Row icon="bell" iconTint="var(--purple)" title={t('Rest-end sound')} value={soundName || t('Boxing bell')} accessory="chevron"
-        onClick={() => useUI.getState().openSheet(() => <SoundSheet kind="rest" onChanged={setSoundName} toast={toast} />)} />
-      <Row icon="bell" iconTint="var(--orange)" title={t('Exercise-end sound')} value={exEndName || t('Bells')} accessory="chevron"
-        onClick={() => useUI.getState().openSheet(() => <SoundSheet kind="exercise" onChanged={setExEndName} toast={toast} />)} />
-      <Row icon="sparkles" iconTint="var(--green)" title={t('Progression sound')} value={progressName || t('Fanfare')} accessory="chevron"
-        onClick={() => useUI.getState().openSheet(() => <SoundSheet kind="progress" onChanged={setProgressName} toast={toast} />)} />
-      <Row icon="sun" iconTint="var(--yellow)" title={t('Flash screen when timer ends')}>
-        <Switch checked={!!S.timerFlash} onChange={v => update(s => { s.timerFlash = v })} />
-      </Row>
-      {/* Two names for the same judgement, so the column asks in the scale you already think in.
-          The (i) sits before the control — you read it on the way to the choice, not after it. */}
-      <Row icon="target" iconTint="var(--purple)" title={t('Effort per set')}>
-        <button className="helpbtn" aria-label={t('What are RIR and RPE?')} onClick={effortHelpSheet}><Icon name="info" /></button>
-        <Segmented className="seg-inline"
-          options={[{ value: 'none', label: t('Off') }, { value: 'rir', label: t('RIR') }, { value: 'rpe', label: t('RPE') }]}
-          value={effortOf(S)} onChange={v => update(s => { s.effort = v; delete s.showRir })} />
-      </Row>
-      {/* The running session in the notification shade (lib/session-notice.js), Android app only. */}
-      {MOBILE && <Row icon="bell" iconTint="var(--blue)" title={t('Workout in the notification bar')}>
-        <Switch checked={S.sessionNotice !== false} onChange={v => update(s => { s.sessionNotice = v })} />
-      </Row>}
-      {/* The effort the mesocycle aims at, microcycle by microcycle (lib/mesocycle.js rirGoalOf). */}
-      <Row icon="flame" iconTint="var(--orange)" title={t('Target RIR by microcycle')}>
-        <Switch checked={S.rirPlan !== false} onChange={v => update(s => { s.rirPlan = v })} />
-      </Row>
-      {/* One set more per group each microcycle, back to the bottom of the band after the deload
-          (lib/muscle-feedback.js rampOn). */}
-      <Row icon="chartLine" iconTint="var(--green)" title={t('Volume ramp across the mesocycle')}>
-        <Switch checked={S.volumeRamp !== false} onChange={v => update(s => { s.volumeRamp = v })} />
-      </Row>
-      {/* Pump, workload and soreness per group after each session (lib/muscle-feedback.js). */}
-      <Row icon="heart" iconTint="var(--red)" title={t('Ask how each muscle responded')}>
-        <Switch checked={S.muscleFeedback !== false} onChange={v => update(s => { s.muscleFeedback = v })} />
-      </Row>
-      {/* The AI Coach (Plan → Coach): off hides it everywhere and pauses its scheduled reviews;
-          nothing it saved is deleted (lib/modules.js). */}
-      <Row icon="sparkles" iconTint="var(--green)" title={t('AI Coach')} subtitle={t('Reviews your training and suggests changes. You still say yes or no.')}>
-        <Switch checked={isOn(S, 'coach')} onChange={v => update(s => { s.modules = { ...(s.modules || {}), coach: v } })} />
-      </Row>
-      {/* Nutrition (lib/modules.js): off gives its tab back to the exercise library and hides the
-          diary; nothing logged is deleted. */}
-      <Row icon="fork" iconTint="var(--orange)" title={t('Nutrition')} subtitle={t('Food diary with calorie and macro targets. Takes the place of Exercises in the bar; that opens from Plan.')}>
-        <Switch checked={isOn(S, 'nutrition')} onChange={v => update(s => { s.modules = { ...(s.modules || {}), nutrition: v } })} />
-      </Row>
-      {/* The sheet its gear opens in any of its three views (sheets-nutrition.jsx). */}
-      {isOn(S, 'nutrition') && <Row icon="gear" iconTint="var(--orange)" title={t('Nutrition settings')} subtitle={t('View, targets, meals, water, mode without figures and guide')}
-        accessory="chevron" onClick={openNutritionSettings} />}
-      {/* On the phone the Coach runs here, with no server: a model on this device (Ollama in
-          Termux), on the home network, or a provider with your own key (views/CoachSetup.jsx). */}
-      {MOBILE && isOn(S, 'coach') && <Row icon="wrench" iconTint="var(--green)" title={t('Set up the Coach on this phone')}
-        accessory="chevron" onClick={() => nav('/coach/setup')} />}
-      {/* The last session's RIR and ratings speed up, hold or back off the next step of each
-          exercise (lib/overload-check.js feelOverloadOn). */}
-      <Row icon="rocket" iconTint="var(--green)" title={t('Adjust weight and reps with your feedback and RIR')}>
-        <Switch checked={S.feelOverload !== false} onChange={v => update(s => { s.feelOverload = v })} />
-      </Row>
-    </Section>
-
-    {/* ---------- training volume ---------- */}
-    <VolumeCard S={S} update={update} />
-
-    {(user || MOBILE) && <NotificationsCard S={S} update={update} toast={toast} />}
-
-    {/* ---------- equipment ---------- */}
-    <EquipmentCard S={S} update={update} />
-
-    {/* ---------- bar and plates (lib/plates.js) ---------- */}
-    <PlatesSettings S={S} update={update} />
-
-    {/* ---------- appearance ---------- */}
-    <Section title={t('Appearance')} footer={DEMO || MOBILE ? undefined : t('synced with your profile')}>
-      <Row icon="moon" iconTint="var(--indigo)" title={t('Theme')}>
-        <Segmented
-          className="seg-inline"
-          options={[
-            { value: 'dark', icon: 'moon', label: t('Dark') },
-            { value: 'light', icon: 'sun', label: t('Light') },
-            { value: 'system', icon: 'gear', label: t('System') },
-          ]}
-          value={S.theme || 'dark'}
-          onChange={v => update(s => { s.theme = v })}
-        />
-      </Row>
-      {/* Purely how the muscle map is drawn — nothing else in the app reads this. */}
-      <Row icon="figureStrength" iconTint="var(--teal)" title={t('Body diagram')}>
-        <Segmented
-          className="seg-inline"
-          options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]}
-          value={S.body === 'female' ? 'female' : 'male'}
-          onChange={v => update(s => { s.body = v })}
-        />
-      </Row>
-      <DisplaySizeRows />
-      <div className="lrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12, paddingTop: 13, paddingBottom: 14 }}>
-        <span className="lrow-t">{t('Accent color')}</span>
-        <div className="swatches">
-          {Object.entries(ACCENTS).map(([k, c]) => (
-            <button key={k} className={'swatch' + ((S.accent || 'lime') === k ? ' on' : '')}
-              style={{ background: c }} onClick={() => update(s => { s.accent = k })} aria-label={k} />
-          ))}
-        </div>
-      </div>
-    </Section>
-
-    {/* ---------- data: fill it, bring things over, back it up, wipe it ---------- */}
-    <Section title={t('Data')}>
-      <Row icon="sparkles" iconTint="var(--acc)" title={t('Load starter plan (PPL)')} accessory="chevron" onClick={loadStarterPlan} />
+    <Section title={t('Add data')}>
       <Row icon="shuffle" iconTint="var(--teal)" title={t('Import from another app')}
         subtitle={t('FitNotes, Strong, Hevy — or body weight from Apple Health')}
         accessory="chevron" onClick={() => importRef.current.click()} />
       <Row icon="key" iconTint="var(--teal)" title={t('Import from Hevy')}
         subtitle={t('Pull your history with a Hevy Pro API key')}
         accessory="chevron" onClick={importFromHevy} />
-      {/* The arrow points the way the data goes: into the app, or out of it. */}
-      <Row icon="download" iconTint="var(--blue)" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} />
-      <Row icon="upload" iconTint="var(--blue)" title={t('Export backup (JSON)')} accessory="chevron" onClick={doExport} />
-      <DriveSyncRows toast={toast} />
-      {oldBackup && <Row icon="history" iconTint="var(--blue)" title={t('Auto-backup on changes')}
-        subtitle={t('Saves a numbered copy after finishing a workout or editing a routine.') + ' ' + t('Keeps the last {0} copies and deletes older ones.', BACKUPS_KEPT)}>
-        <Switch checked={!!S.autoBackup} onChange={v => update(s => { s.autoBackup = v })} />
-      </Row>}
-      {oldBackup && !!S.autoBackup && <BackupFolderRow toast={toast} />}
+      <Row icon="sparkles" iconTint="var(--acc)" title={t('Load starter plan (PPL)')} accessory="chevron" onClick={loadStarterPlan} />
+    </Section>
+    <Section>
       <Row icon="trash" iconTint="var(--red)" title={t('Reset everything')} danger onClick={() => confirmSheet({ title: t('Reset everything?'), message: t('Deletes your plan, workouts and body weight on this device. This cannot be undone.'), confirmText: t('Delete everything'), danger: true, onConfirm: () => { replaceState(JSON.parse(JSON.stringify(DEF)), true); nav('/home'); toast(t('All data reset')) } })} />
     </Section>
     <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={doImport} />
     {/* Reset after reading so picking the same file twice still fires onChange. */}
     <input ref={importRef} type="file" accept=".csv,.xml,text/csv,text/xml" style={{ display: 'none' }}
       onChange={ev => { const f = ev.target.files[0]; if (f) importFromApp(f); ev.target.value = '' }} />
-
-    {/* "Add to Home screen" makes no sense inside the native app */}
-    {!MOBILE && <Section title={t('Tip')}>
-      <Row icon="lightbulb" iconTint="var(--yellow)"
-        title={IS_ANDROID ? t('In Chrome: ⋮ menu → Add to Home screen') : t('In Safari: Share → Add to Home Screen')}
-        subtitle={t('to install HipertroFit as a full-screen app.') + ' ' + (user ? t('Your data syncs with your profile — sign in anywhere to see it.') : t('Guest data stays on this device — export a backup now and then!'))} />
-    </Section>}
-
-    {MOBILE && <Section title={t('Updates')}>
-      <UpdateRow />
-    </Section>}
-
-    {/* The version, at the bottom of Settings — which is where the support template has been
-        telling people to look for it, and where it was not. On the phone build there is no
-        address bar and no about box, so without this there is no way to tell which build you
-        are running, or whether an update actually installed. */}
-    <div className="dim small" style={{ textAlign: 'center', marginTop: 4, lineHeight: 1.6 }}>
-      HipertroFit v{__APP_VERSION__} · {t('free & open source (AGPL v3)')}<br />
-      <a href="https://gitlab.com/DuarteSantos8/opengym" target="_blank" rel="noopener">source code</a> · exercise data: hasaneyldrm/exercises-dataset (MIT)<br />
-      exercise images and animations © <a href="https://gymvisual.com/" target="_blank" rel="noopener">Gym visual</a>
-    </div>
-  </div>
+  </>
 }
 
 // The whole point is that the two scales are one judgement counted from opposite ends, and a
@@ -527,7 +666,7 @@ function VolumeCard({ S, update }) {
   const groups = volumeGroups(split, method, S.volumePriority)
   const setPriority = (key, p) => update(s => { s.volumePriority = { ...(s.volumePriority || {}), [key]: p } })
   return <>
-  <Section title={t('Training volume')}
+  <Section
     footer={t('Effective sets are counted per muscle group over the current microcycle, against the target range of the method below. An exercise’s main muscle always scores a full set; this is what its supporting muscles add. Changing it also moves the muscle map and the recovery estimate.')}>
     <SelectRow icon="target" iconTint="var(--teal)" title={t('Secondary muscle value')}
       value={value} onChange={v => update(s => { s.secondaryVolume = v })} options={options} />
@@ -589,7 +728,7 @@ function MobileReminderCard({ S, update, toast }) {
     setReminder({ on })
   }
   return (
-    <Section title={t('Notifications')}
+    <Section
       footer={S.reminder?.on ? t('Reminds you at this time on days that have a routine planned.') : null}>
       <Row icon="calendar" iconTint="var(--orange)" title={t('Workout day reminder')}>
         <Switch checked={!!S.reminder?.on} onChange={toggle} />
@@ -628,14 +767,13 @@ function PushCard({ S, update, toast }) {
   }
 
   if (!supported) return (
-    <Section title={t('Notifications')}>
+    <Section>
       <Row icon="bellSlash" iconTint="var(--grey)" title={t('Not supported in this browser.')} />
     </Section>
   )
 
   return <>
     <Section
-      title={t('Notifications')}
       footer={on && S.reminder?.on
         ? t("Only sent on days you have a routine planned and haven't logged a workout yet.") +
           (S.reminder?.tz ? ' ' + t('Timezone: {0} (auto-detected, updates if you travel).', S.reminder.tz) : '')
@@ -695,17 +833,14 @@ function ScaleRow({ icon, title, value, range, onChange }) {
 }
 
 // One size for both: the interface and its text are scaled together by the same percentage.
-function DisplaySizeRows() {
+function DisplaySizeSection() {
   const [d, setD] = useState(loadDisplay)
   const set = v => setD(saveDisplay({ ui: v, text: v }))
   const changed = d.ui !== DEFAULT_DISPLAY.ui || d.text !== DEFAULT_DISPLAY.text
-  return <>
+  return <Section footer={t('Make the whole app and its text larger or smaller.') + ' ' + t('Sizes apply to this device only') + '.'}>
     <ScaleRow icon="expand" title={t('Interface and text size')} value={d.ui} range={UI_SCALE} onChange={set} />
-    <Row icon="phone" iconTint="var(--label-3)" title={t('Sizes apply to this device only')}
-      subtitle={changed ? undefined : t('Make the whole app and its text larger or smaller.')}>
-      {changed && <Button size="sm" onClick={() => setD(saveDisplay(DEFAULT_DISPLAY))}>{t('Reset')}</Button>}
-    </Row>
-  </>
+    {changed && <Row icon="reset" iconTint="var(--orange)" title={t('Reset')} onClick={() => setD(saveDisplay(DEFAULT_DISPLAY))} />}
+  </Section>
 }
 
 // Equipment profiles ("Home", "Gym", ...) — each an id/name/eq-list; the active one filters
@@ -795,14 +930,14 @@ function RegisterInline({ close, setUser, pushState, pullState, toast }) {
 
 /* Sync through a Google Drive folder (lib/drive-sync.js, docs/DRIVE_SYNC.md): the switch, where
    it stands, and the pairing with the Apps Script the user deployed in their own account. */
-function DriveSyncRows({ toast }) {
+function DriveSyncSection({ toast }) {
   const d = useStore(s => s.drive)
   const [busy, setBusy] = useState(false)
   // The Android app signs in to Google itself; the web build goes through the Apps Script.
   const [native, setNative] = useState(null)
   useEffect(() => { googleDriveSupported().then(setNative, () => setNative(false)) }, [])
   if (!d || native === null) return null
-  if (native) return <GoogleDriveRows d={d} toast={toast} />
+  if (native) return <Section title="Google Drive"><GoogleDriveRows d={d} toast={toast} /></Section>
   const configured = !!(d.url && d.hasToken)
   const setup = () => useUI.getState().openSheet(close => <DriveSetupSheet close={close} toast={toast} />)
   const toggle = on => {
@@ -818,14 +953,14 @@ function DriveSyncRows({ toast }) {
   const status = d.error ? t('Error: {0}', d.error)
     : d.lastName ? t('Last copy: {0}', d.lastName) + (d.dirty ? ' · ' + t('changes waiting to upload') : '')
       : t('No copy yet')
-  return <>
+  return <Section title="Google Drive">
     <Row icon="globe" iconTint="var(--green)" title={t('Sync with Google Drive')}
       subtitle={d.on ? status : t('Uploads a numbered copy after every change and restores the newest one when the app opens, so your phone and tablet stay in step.')}>
       <Switch checked={!!d.on} onChange={toggle} />
     </Row>
     {d.on && <Row icon="reset" iconTint="var(--green)" title={busy ? t('Syncing…') : t('Sync now')} accessory="chevron" onClick={busy ? undefined : now} />}
     <Row icon="key" iconTint="var(--dim)" title={t('Drive sync setup')} value={configured ? t('Configured') : t('Not set')} accessory="chevron" onClick={setup} />
-  </>
+  </Section>
 }
 
 // Android: "Connect to Google Drive" opens Google's own account picker and consent screen (Play

@@ -25,7 +25,7 @@ export function ConnectSheet({ close }) {
   return <>
     <h3>{t('Connect to my server')}</h3>
     <div className="muted small" style={{ marginBottom: 14 }}>
-      {t('Open Settings → “Pair the mobile app” on the HipertroFit site you’re already signed into, then enter its address and the code shown there.')}
+      {t('Open Settings → Account → “Pair the mobile app” on the HipertroFit site you’re already signed into, then enter its address and the code shown there.')}
     </div>
     <input ref={ref} className="input" placeholder={t('Server address (e.g. gym.example.com)')} value={url}
       onChange={e => setUrl(e.target.value)} autoCapitalize="none" autoCorrect="off" inputMode="url" />

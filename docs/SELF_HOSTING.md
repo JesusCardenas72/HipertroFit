@@ -45,7 +45,7 @@ passkey prompt won't appear. To use openGym from your phone you need a real HTTP
 The standalone mobile app (`docs/MOBILE.md`) sidesteps this entirely for its "connect to my
 server" mode: instead of a passkey ceremony (impossible from inside its WebView, which never
 runs at your real hostname), it pairs by redeeming a short one-time code — minted from
-Settings → "Pair the mobile app" in an already signed-in browser tab — for a bearer token
+Settings → Account → "Pair the mobile app" in an already signed-in browser tab — for a bearer token
 sent as an `Authorization` header rather than a cookie. Two consequences worth knowing if
 you're poking at the API directly:
 

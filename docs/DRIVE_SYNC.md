@@ -11,13 +11,13 @@ una carpeta de tu Google Drive, sin servidor propio:
   subir, fusiona ambos lados (no se pierde ninguno) y sube el resultado.
 - Los archivos se llaman `00001.2026-12-17-hipertrofit.bckup.json`: un número correlativo de
   cinco cifras (el más alto es el más reciente), la fecha y la cola fija. Se pueden importar a
-  mano desde *Ajustes ▸ Importar copia* como cualquier otra copia.
+  mano desde *Ajustes ▸ Datos y copias ▸ Importar copia* como cualquier otra copia.
 - Se guardan las últimas 100 copias numeradas; las anteriores van a la papelera de Drive
   (recuperables 30 días).
 
 ## En la app Android: conexión nativa con Google
 
-En el APK, *Ajustes ▸ Datos ▸ Conectar con Google Drive* abre el selector de cuenta y la
+En el APK, *Ajustes ▸ Datos y copias ▸ Conectar con Google Drive* abre el selector de cuenta y la
 pantalla de permiso de Google (vía Google Play services, `GoogleDrivePlugin.java`). Después la
 app habla directamente con la API de Drive (`frontend/src/lib/gdrive.js`): sin URLs ni tokens
 que pegar, en cada dispositivo basta con pulsar *Conectar*.
@@ -76,7 +76,7 @@ nunca dentro de las copias).
    Pulsa *Implementar* y copia la **URL de la aplicación web** (termina en `/exec`).
    *"Cualquier usuario"* es necesario para que la app llegue sin iniciar sesión en Google; sin el
    token, el script no responde nada útil.
-6. En cada navegador: *Ajustes ▸ Datos ▸ Configurar sincronización con Drive*, pega la URL y el
+6. En cada navegador: *Ajustes ▸ Datos y copias ▸ Configurar sincronización con Drive*, pega la URL y el
    token y pulsa **Guardar y sincronizar**.
 
 **Orden recomendado:** primero el dispositivo con los datos más completos (crea la `00001`),

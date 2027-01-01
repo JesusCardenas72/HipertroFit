@@ -25,9 +25,9 @@ same app, not a different build or download.
 
 Passkeys can't be used for this: the app's WebView runs at its own origin, which never
 matches the real hostname WebAuthn needs. Instead you *pair* the device from a browser
-that's already signed in: Settings → **"Pair the mobile app"** shows a one-time code (valid
+that's already signed in: Settings → Account → **"Pair the mobile app"** shows a one-time code (valid
 5 minutes); enter your server's address and that code in the app (same first-launch screen,
-or Settings → **"Connect to my server"** later) to finish. Notes:
+or Settings → Account → **"Connect to my server"** later) to finish. Notes:
 
 - Requires network access every time the app is used — there's no offline file mirror once
   connected, same as the browser PWA.
@@ -37,7 +37,7 @@ or Settings → **"Connect to my server"** later) to finish. Notes:
   too — it's the same signed session token either way, just delivered over a header instead
   of a cookie. See `/api/pair/create` and `/api/pair/redeem` in `api/server.js` for the
   exchange itself.
-- Settings → "Disconnect" syncs one last time, then drops the device cleanly back to local
+- Settings → Account → "Disconnect" syncs one last time, then drops the device cleanly back to local
   mode.
 
 ## Prerequisites

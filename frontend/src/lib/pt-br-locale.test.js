@@ -31,7 +31,8 @@ describe('Brazilian Portuguese locale', () => {
     // + 31 for the star ratings and the overload check ("Next time" came with the Coach).
     // + 7 for cross-device sync and the AI history export.
     // + 2 for the workout's board view.
-    expect(Object.keys(PT_BR_OVERRIDES)).toHaveLength(1574)
+    // + 19 for the Settings menu and its pages.
+    expect(Object.keys(PT_BR_OVERRIDES)).toHaveLength(1593)
     expect(inherited).toHaveLength(572)
     // If this fails, review the changed keys and wording before accepting a new hash. From
     // frontend/: node scripts/pt-br-inheritance-fingerprint.mjs --list
