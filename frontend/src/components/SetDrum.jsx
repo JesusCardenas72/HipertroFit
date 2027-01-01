@@ -5,7 +5,7 @@ import { SWIPE_MIN_DISTANCE } from '../lib/swipe.js'
 import { vibrate } from '../lib/sound.js'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
-import { copyFace, followFace } from './faceCopy.js'
+import { bandCuts, copyFace, followFace } from './faceCopy.js'
 
 /**
  * The sets of one workout screen as the chambers of a revolver drum.
@@ -36,6 +36,7 @@ const PERSPECTIVE = 900 // px, the .drum-stage perspective in index.css
 const LETTERS = 'ABCDEFGH'
 const PAD = 8         // air round the hero inside the stage: the mask clips whatever pokes out of it
 const BANDS = 9       // a bent face is cut into this many bands, each laid on the cylinder on its own
+const BAND_AIR = 32   // what a band may show from past its own slice, px: shadows, and the hair the bands overlap
 
 const WATCH = ['class', 'value', 'aria-checked', 'aria-label', 'disabled']
 
@@ -44,7 +45,9 @@ const WATCH = ['class', 'value', 'aria-checked', 'aria-label', 'disabled']
    round the curve whole — never cropped — and the capsule arriving in its place is stretched out,
    as the face between them grows and shrinks. Band j carries its own slice of each (`--ef` / `--ec`
    say which, `--sf` / `--sc` how much to squeeze it). The copy follows the real chamber, but not
-   its style, which fades with every frame of the turn (that is the band's --full / --cap). */
+   its style, which fades with every frame of the turn (that is the band's --full / --cap).
+   Of the full-size set a band only copies the rows its slice reaches: nine whole sets per face
+   were nine sets to lay out for each one on screen, right as the turn begins. */
 function BentFace({ chamber, bands, className, onClick, full: fallback }) {
   const hosts = useRef([])
   const [hc, setHc] = useState(fallback)
@@ -53,8 +56,9 @@ function BentFace({ chamber, bands, className, onClick, full: fallback }) {
     const src = hosts.current[0]?.closest('.drum-stage')?.querySelector(`[data-ch="${chamber}"]`)
     if (!src) return
     return followFace(src, () => {
-      hosts.current.forEach(h => { if (h) copyFace(h, src) })
-      const m = src.querySelector('.drum-full')?.offsetHeight
+      const full = src.querySelector('.drum-full'), m = full?.offsetHeight
+      const cuts = full ? bandCuts(src, full, hosts.current.length, BAND_AIR) : []
+      hosts.current.forEach((h, j) => { if (h) copyFace(h, src, { cuts: cuts[j] }) })
       if (m) setHc(h => (Math.abs(h - m) > 0.5 ? m : h))
     }, WATCH)
   }, [])
