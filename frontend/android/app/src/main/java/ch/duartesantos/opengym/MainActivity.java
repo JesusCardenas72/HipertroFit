@@ -1,5 +1,6 @@
 package ch.duartesantos.opengym;
 
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.os.Bundle;
 import android.webkit.WebView;
@@ -48,6 +49,11 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BarcodeScannerPlugin.class);
         // NutritionLabel photographs a nutrition table and hands back its words.
         registerPlugin(NutritionLabelPlugin.class);
+        // OpenFile hands over the plan or recipes file the app was opened with.
+        registerPlugin(OpenFilePlugin.class);
+        // Android building the screen again repeats the intent that first opened it: that file was
+        // already offered.
+        if (savedInstanceState != null && getIntent() != null) getIntent().setAction(Intent.ACTION_MAIN);
 
         // Phone upright, tablet free to turn (landscape or portrait, honouring the system
         // auto-rotate switch). Decided here rather than with a static screenOrientation in the

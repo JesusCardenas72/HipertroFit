@@ -21,6 +21,7 @@ import { MicrocycleEndNotifier } from './components/MicrocycleActions.jsx'
 import SessionNotifier from './components/SessionNotifier.jsx'
 import { UpdateNotifier } from './components/AppUpdate.jsx'
 import { MOBILE } from './lib/mobile.js'
+import { OpenFileWatcher } from './sheets-share.jsx'
 import { TAB_ROUTES, setTabs } from './lib/screen-nav.js'
 import RestTimer from './components/RestTimer.jsx'
 import TimerFlash from './components/TimerFlash.jsx'
@@ -191,6 +192,7 @@ function Shell() {
       {authed && trainingOn && !needsMobileOnboarding && <MicrocycleEndNotifier />}
       {authed && trainingOn && <SessionNotifier />}
       {MOBILE && <UpdateNotifier />}
+      {MOBILE && ready && authed && !needsMobileOnboarding && <OpenFileWatcher />}
     </>
   )
 }

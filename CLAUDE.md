@@ -201,6 +201,9 @@ training; `trainingHidden`/`coachOff` in `api/coach/core/due.js` repeat the rule
 - `lib/evidence.js` + `components/Evidence.jsx`: the science as topics with their sources (`REFS`), opened by
   `<Why topic="…" />` or the guide. A test pins that every text has its Spanish and every source is used.
   `lib/nutrition-tips.js`: at most one tip in the diary. The study behind it: `docs/ESTUDIO_NUTRICION.md`.
+- Sending recipes and own foods (`lib/food-share.js`, `sheets-share.jsx`, from the Nutrition settings or the sheet of each):
+  a file that is only ever **added** to what the receiver has. `openShared` opens that or a plan, picked by hand or
+  handed over by Android (`lib/open-file.js`, `OpenFilePlugin.java`); a full backup is refused there on purpose.
 - Copying (`copyEntries` in `lib/food-log.js`) always makes new records, and one food out of a saved meal
   loses its `grp`. A quick add starred lives in `S.foodPrefs['q:<name>']` with its **totals**, not per
   100 g: `favQuicks`, never `favFoods`.

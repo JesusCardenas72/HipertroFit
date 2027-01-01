@@ -11,6 +11,7 @@ import { quiet } from './lib/food-quiet.js'
 import { LAYOUTS, layoutOf, setLayout } from './lib/nutrition-goals.js'
 import { targets } from './lib/nutrition-math.js'
 import { tappable } from './lib/use-sheet-keyboard.js'
+import { openFoodTools } from './sheets-share.jsx'
 import { goalName, openGoalPart, openGoals } from './sheets-goals.jsx'
 
 // What the three views of Nutrition share and the user can change, in one sheet: the same from the
@@ -41,6 +42,9 @@ function NutritionSettings() {
       <Row icon="clock" title={t('Meals')} subtitle={mealsOf(S).map(m => mealName(m, t)).join(', ')} accessory="chevron" onClick={() => openGoalPart('meals')} />
       <Row icon="drop" title={t('Water')} subtitle={water > 0 ? t('{0} ml a day', fmtNum(water)) : t('Hidden')} accessory="chevron" onClick={() => openGoalPart('water')} />
       <QuietRow icon="eyeSlash" />
+    </Section>
+    <Section title={t('Recipes and foods')}>
+      <Row icon="upload" title={t('Share recipes and foods')} subtitle={t('Send yours, or open a file you were sent')} accessory="chevron" onClick={openFoodTools} />
     </Section>
     <Section title={t('The science')}>
       <Row icon="lightbulb" title={t('Nutrition guide')} subtitle={t('What the research says, in plain words')} accessory="chevron" onClick={openGuide} />

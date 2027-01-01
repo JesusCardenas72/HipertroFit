@@ -6,6 +6,7 @@ import { Button, DateField, SearchField, Segmented, Switch, TextField } from './
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { confirmSheet } from './sheets.jsx'
+import { shareFood } from './sheets-share.jsx'
 import { t, getLang, dateLocale } from './lib/i18n.js'
 import { fmtNum, todayISO } from './lib/format.js'
 import { tappable, useSheetKeyboard } from './lib/use-sheet-keyboard.js'
@@ -388,6 +389,7 @@ function OwnFoodSheet({ food, seed, note, shoot, onSaved, close }) {
     </div>}
     <div className="food-acts">
       <Button variant="primary" icon="check" onClick={save}>{t('Save')}</Button>
+      {food && <Button icon="upload" onClick={() => shareFood({ foods: [food.id] })}>{t('Share')}</Button>}
       {food && <Button variant="danger" icon="trash" onClick={() => confirmSheet({
         title: t('Delete this food?'), message: t('What you logged with it stays in the diary.'), confirmText: t('Delete'), danger: true,
         onConfirm: () => { update(s => removeOwnFood(s, food.id)); close() }
@@ -685,6 +687,7 @@ function RecipeSheet({ recipe, items: start, seed, d, meal, close }) {
     </>}
     <div className="food-acts">
       <Button variant="primary" icon="check" onClick={save}>{t('Save')}</Button>
+      {recipe && <Button icon="upload" onClick={() => shareFood({ recipes: [recipe.id] })}>{t('Share')}</Button>}
       {recipe && <Button variant="danger" icon="trash" onClick={() => confirmSheet({
         title: t('Delete {0}?', recipe.n), message: t('What you logged with it stays in the diary.'), confirmText: t('Delete'), danger: true,
         onConfirm: () => { update(s => removeRecipe(s, recipe.id)); close() }

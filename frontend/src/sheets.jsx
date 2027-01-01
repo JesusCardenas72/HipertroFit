@@ -31,7 +31,9 @@ import { addFolder, renameFolder, moveFolder, deleteFolder, FOLDER_NAME_MAX } fr
 import { useRoutineReorder, dropRoutineEntry } from './views/RoutineEdit.jsx'
 import { rowHsl } from './components/routineMagnets.js'
 import { dockItems } from './lib/workout-dock.js'
-import { buildPlanBundle, parsePlan, mergePlan, printPlan } from './lib/plan-share.js'
+import { buildPlanBundle, mergePlan, printPlan } from './lib/plan-share.js'
+import { PickShared } from './sheets-share.jsx'
+import { isOn } from './lib/modules.js'
 import { estimate1RM, best1RM, REP_CAP } from './lib/onerm.js'
 import { applyPrescription, policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS } from './lib/progression.js'
 import { prescriptionFor } from './lib/overload-check.js'
@@ -1240,7 +1242,6 @@ export const planToolsSheet = () => ui().openSheet(close => <PlanTools close={cl
 function PlanTools({ close }) {
   const st = useStore(s => s.S)
   const user = useStore(s => s.user)
-  const fileRef = useRef(null)
   const hasRoutines = (st.routines || []).some(r => r.ex && r.ex.length)
 
   const exportFile = async () => {
@@ -1251,15 +1252,6 @@ function PlanTools({ close }) {
     const blob = new Blob([json], { type: 'application/json' })
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href)
     close(); toast(t('Plan file saved — send it to a friend'))
-  }
-  const pickFile = ev => {
-    const f = ev.target.files[0]; ev.target.value = ''; if (!f) return
-    const rd = new FileReader()
-    rd.onload = () => {
-      try { const bundle = parsePlan(rd.result); close(); planImportSheet(bundle) }
-      catch (e) { toast(t('Import failed: {0}', e.message)) }
-    }
-    rd.readAsText(f)
   }
 
   return <>
@@ -1274,14 +1266,14 @@ function PlanTools({ close }) {
     </>}
     {!hasRoutines && <div className="dim small" style={{ margin: '12px 2px 0' }}>{t('Add an exercise to a routine first — an empty plan has nothing to share.')}</div>}
     <h4 className="sec">{t('Got a plan from a friend?')}</h4>
-    <Button variant="ghost" icon="folder" onClick={() => fileRef.current?.click()}>{t('Import a plan file')}</Button>
-    <input ref={fileRef} type="file" accept="application/json,.json" onChange={pickFile} hidden />
+    <PickShared onOpened={close}>{t('Import a plan file')}</PickShared>
   </>
 }
 
 export const planImportSheet = bundle => ui().openSheet(close => <PlanImport bundle={bundle} close={close} />)
 
 function PlanImport({ bundle, close }) {
+  const st = useStore(s => s.S)
   const [schedule, setSchedule] = useState(false)
   const apply = () => {
     update(s => mergePlan(s, bundle, { schedule }))
@@ -1308,6 +1300,7 @@ function PlanImport({ bundle, close }) {
       <div><div className="tt" style={{ fontSize: 15 }}>{t('Use this weekly schedule')}</div><div className="small dim">{t('Replaces your current Mon–Sun assignments.')}</div></div>
       <Switch checked={schedule} onChange={setSchedule} />
     </div>}
+    {!isOn(st, 'training') && <div className="muted small" style={{ marginBottom: 14 }}>{t('Training is hidden: show it in Settings to see them.')}</div>}
     <Button variant="primary" onClick={apply}>{t('Add to my plan')}</Button>
     <div style={{ height: 8 }} />
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
