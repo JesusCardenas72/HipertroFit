@@ -124,7 +124,7 @@ function Sheet({ sheet }) {
     return (
       <div ref={wrapRef}>
         <div className="mback" onClick={() => { if (!sheet.locked) close() }} />
-        <div className="center">{sheet.render(close)}</div>
+        <div className={'center' + (sheet.className ? ' ' + sheet.className : '')}>{sheet.render(close)}</div>
       </div>
     )
   }

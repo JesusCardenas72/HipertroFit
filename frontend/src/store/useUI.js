@@ -164,6 +164,7 @@ export const useUI = create((set, get) => ({
   resumePending: false, // set with it, consumed by the workout screen once it has acted on it
 
   foodClip: null,      // copied or cut in the food diary: { cut, what } (lookUp in lib/food-move.js)
+  statsTab: 'muscles', // the section of Stats open (views/Stats.jsx)
   foodOpen: {},        // recipes unfolded in the food diary, by id
   openFood(id, on = true) { set(s => ({ foodOpen: { ...s.foodOpen, [id]: on } })) },
 

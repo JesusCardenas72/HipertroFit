@@ -83,7 +83,7 @@ describe('the board', () => {
     renderWorkout()
     expect($('.wdock')).toBeNull()
     expect($('.wnav')).toBeNull()
-    expect($$('.wfoot .wtool')).toHaveLength(3)
+    expect($$('.wfoot .wtool')).toHaveLength(2)
   })
 
   it('opens on the next set of the exercise in front', () => {

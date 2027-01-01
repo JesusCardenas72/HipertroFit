@@ -95,7 +95,7 @@ export default function MicrocycleCard() {
     {meso.suggest && <DeloadBanner meso={meso} />}
     {over && <CycleOverBanner S={S} number={meso.number} />}
     <DeloadStatus />
-    {/* The deload / close / programming buttons live in the row under this card (MicrocycleActions). */}
+    {/* The deload / close / programming buttons live in Plan (MicrocycleActions). */}
     <div className="row between" style={{ marginBottom: 8, flexWrap: 'nowrap', alignItems: 'center' }}>
       <div className="row" style={{ gap: 7, minWidth: 0, flex: '1 1 auto', flexWrap: 'nowrap' }}>
         <div className="small muted" style={{ fontWeight: 500, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...(meso.deload ? { color: 'var(--deload)' } : {}) }}>

@@ -330,11 +330,30 @@ describe('Stats muscle recovery view runtime', () => {
 })
 
 describe('Stats exercise progress picker', () => {
+  it('splits the screen in sections, one on screen at a time', async () => {
+    resetFixture(exercisePickerWorkouts())
+    await mountStats()
+    const tabs = () => [...container.querySelectorAll('.stats-tabs button')]
+    const heads = () => [...container.querySelectorAll('.card h2')].map(h => h.textContent)
+    expect(tabs().map(b => b.textContent)).toEqual(['Muscles', 'Strength', 'Body', 'Nutrition'])
+    expect(container.querySelector('.micro-actions')).toBeNull()
+    await click(tabs()[0])
+    expect(container.querySelector('[data-body-map]')).toBeTruthy()
+    expect(heads()).not.toContain('Exercise progress')
+    await click(tabs()[1])
+    expect(heads()).toContain('Exercise progress')
+    expect(container.querySelector('[data-body-map]')).toBeNull()
+    await click(tabs()[3])
+    expect(container.textContent).toContain('Log what you eat to see your averages here.')
+    await click(tabs()[0])
+  })
+
   it('filters with the shared exercise matcher and still selects from the mounted sheet', async () => {
     resetFixture(exercisePickerWorkouts())
     await mountStats()
     expect(EXIDX[LEGACY_SNAPSHOT_ID]).toBeUndefined()
 
+    await click([...container.querySelectorAll('.stats-tabs button')].find(b => b.textContent === 'Strength'))
     const card = [...container.querySelectorAll('.card')].find(el => el.querySelector('h2')?.textContent.trim() === 'Exercise progress')
     const selector = [...card.querySelectorAll('button')].find(button => button.querySelector('.lrow-t')?.textContent.trim() === 'Exercise')
     await click(selector)

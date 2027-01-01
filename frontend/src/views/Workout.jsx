@@ -11,11 +11,10 @@ import { api } from '../lib/api.js'
 import { insertionAfterEntry, insertionIndexAfterCurrentUnit, markResumeAt, nextUnfinishedUnit, resumeEntryIdx, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, restSecAfterSet, unitEntryIdx } from '../lib/supersetFlow.js'
 import { exerciseRestChoice, restBetweenExercisesSec } from '../lib/rest-between.js'
 import { sessionHasRestPicks } from '../lib/session-rest.js'
-import { Thumb } from '../components/Media.jsx'
 import { startFlow, exercisePicker, exConfigSheet, topWeightSheet, finishWorkout, workoutCompleteSheet, confirmSheet, sessionNoteSheet, swapActiveWorkoutExercise, pauseWorkout, resumePausedWorkout, discardPausedWorkout } from '../sheets.jsx'
 import { pausedList } from '../lib/paused-workout.js'
 import Icon from '../components/Icon.jsx'
-import { Button } from '../components/ui.jsx'
+import { Button, Row } from '../components/ui.jsx'
 import { applyPrescription, loadScaleFor } from '../lib/progression.js'
 import { prescriptionFor } from '../lib/overload-check.js'
 import { ladderOf, snapLoad } from '../lib/load-scale.js'
@@ -675,6 +674,23 @@ function ActiveWorkout() {
     } else confirmRemoveExercise(cur)
   }
 
+  // What takes something away from the session sits behind the header's "⋯", so that no tap meant
+  // for the buttons used between sets can land on it.
+  const discard = () => confirmSheet({
+    title: t('Discard workout?'),
+    message: A.filedMs ? t('What you did before pausing stays in your history. The sets logged since then will be lost.') : t('The sets you logged in this session will be lost.'),
+    confirmText: t('Discard'), danger: true,
+    onConfirm: () => { update(s => { s.active = null }); stopRest(); stopWork(); nav('/home') }
+  })
+  const openOptions = () => useUI.getState().openSheet(close => <>
+    <h3>{A.name}</h3>
+    <div className="sect-b">
+      {!!A.entries.length && !work && <Row icon="trash" iconTint="var(--red)" title={t('Remove exercise')}
+        subtitle={unit.length > 1 ? undefined : exerciseNameFor(exOr(A.entries[cur]?.id))} onClick={() => { close(); removeExerciseSheet() }} />}
+      <Row icon="xmark" iconTint="var(--red)" danger title={t('Discard workout')} onClick={() => { close(); discard() }} />
+    </div>
+  </>)
+
   // A timed set is held, not typed. The work timer records what was actually held — an early
   // finish logs 0:38 of a 0:45 target rather than crediting the full prescription — and then
   // checks the set off through the normal path, so rest, supersets and the finish prompt all
@@ -970,9 +986,8 @@ function ActiveWorkout() {
         memberLabel={idx => exerciseNameFor(exOr(A.entries[idx].id))}
         renderHead={head}
         headOpen={idx => !!openHeads[idx]} onToggleHead={preview ? undefined : toggleHead}
-        renderThumb={idx => <Thumb ex={exOr(A.entries[idx].id)} muscle />}
         renderHero={ch => <DrumHero chamber={ch} members={members.length}
-          onToggle={toggle} onToggleDrop={toggleDrop} onOpenSet={preview ? undefined : openSet} onField={setField} onStartTimed={startTimed} onRemoveSetAt={removeSetAt}
+          onToggle={toggle} onToggleDrop={toggleDrop} onOpenSet={preview ? undefined : openSet} onField={setField} onStartTimed={startTimed}
           onAddWarmup={addWarmup} onAddSet={idx => askAddSet(idx, members)} />}
         renderStrip={ch => {
           const e = A.entries[ch.entry], row = e.sets[ch.set]
@@ -1076,7 +1091,7 @@ function ActiveWorkout() {
             the session keeps running and the tab bar's Resume brings you back to it. */}
         <div className="row" style={{ gap: 2, flex: 'none' }}>
         <button className="iconbtn" aria-label={t('Home')} title={t('Home')} onClick={() => nav('/home')}><Icon name="house" /></button>
-        <button className="iconbtn" aria-label={t('Discard')} onClick={() => confirmSheet({ title: t('Discard workout?'), message: A.filedMs ? t('What you did before pausing stays in your history. The sets logged since then will be lost.') : t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true, onConfirm: () => { update(s => { s.active = null }); stopRest(); stopWork(); nav('/home') } })}><Icon name="xmark" /></button>
+        <button className="iconbtn" aria-label={t('Workout options')} title={t('Workout options')} onClick={openOptions}><Icon name="more" /></button>
         </div>
         {/* Tapping the title folds the session's own line (position, note, rest between
             exercises) away and back, in every view. */}
@@ -1169,7 +1184,7 @@ function ActiveWorkout() {
 
     {/* The foot of the session: paging between exercises, then, in its bottom left corner, the
         view of the sets, and one bar for the running order. Finishing (✓), swapping an exercise
-        (its header) and the session note (the header's details) are all up top, so none of them
+        (its header), removing one (the header's "⋯") and the session note (the header's details) are all up top, so none of them
         is repeated down here. The view toggle is here rather than in the header so it is one
         thumb away in every view, the drum's folded header included. */}
     <div className="wfoot" ref={footEl}>
@@ -1185,8 +1200,6 @@ function ActiveWorkout() {
         ? <div className="wtools" role="toolbar" aria-label={t('Exercises')}>
           <button type="button" className="wtool" aria-label={t('Add exercise')} onClick={addExercise}>
             <Icon name="plus" /><span>{boardView ? t('Add') : t('Add exercise')}</span></button>
-          <button type="button" className="wtool del" aria-label={t('Remove exercise')} disabled={!!work} onClick={removeExerciseSheet}>
-            <Icon name="trash" /><span>{boardView ? t('Remove') : t('Remove exercise')}</span></button>
         </div>
         : <Button onClick={addExercise} icon="plus">{t('Add exercise')}</Button>}
     </div>

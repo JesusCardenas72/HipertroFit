@@ -56,6 +56,11 @@ function renderTopSheet() {
   return sheetContainer
 }
 
+const deleteSet = () => {
+  click(container.querySelector('.drum-ch.hero .dh-more'))
+  click([...renderTopSheet().querySelectorAll('button')].find(b => b.textContent === 'Delete set'))
+}
+
 beforeEach(() => {
   localStorage.clear()
   useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
@@ -106,7 +111,9 @@ describe('the set drum', () => {
     expect(sets()[0].drops).toHaveLength(1)
     // A drop set takes no burst: the slot stays where it is, greyed.
     expect(tool('Burst').disabled).toBe(true)
-    click(tool('Remove'))
+    // Deleting the set is not among them: it is in the set's sheet, behind the corner's "⋯".
+    expect(tool('Remove')).toBeUndefined()
+    deleteSet()
     expect(sets()).toHaveLength(1)
     click(tool('Warm up'))
     expect(sets()).toHaveLength(2)
@@ -151,7 +158,7 @@ describe('the set drum', () => {
       expect(cur()).toBe(1)
     })
 
-    it('never deletes a set by dragging: only the Remove button does', () => {
+    it('never deletes a set by dragging: only its sheet does', () => {
       renderWorkout(two())
       const surface = container.querySelector('[data-testid="workout-swipe-surface"]')
       expect(container.querySelector('[data-swipe-removable]')).toBeNull()
@@ -162,7 +169,7 @@ describe('the set drum', () => {
       // from a fresh screen to press the button.
       act(() => root.unmount()); container.remove()
       renderWorkout(two())
-      click(tool('Remove'))
+      deleteSet()
       expect(sets()).toHaveLength(2)
     })
   })
@@ -292,14 +299,14 @@ describe('the set drum', () => {
     expect(container.querySelector('.exnote').textContent).toBe('Slow on the way down')
   })
 
-  it('keeps the foot to paging, the view and adding / removing, with the session note up top', () => {
+  it('keeps the foot to paging, the view and adding, with the session note up top', () => {
     renderWorkout([
       { id: 'a', target: { sets: 2, reps: 10 }, sets: rows(2) },
       { id: 'b', target: { sets: 2, reps: 10 }, sets: rows(2) },
     ])
     const foot = container.querySelector('.wfoot')
     expect([...foot.querySelectorAll('.wtool')].map(b => b.textContent))
-      .toEqual(['List', 'Add exercise', 'Remove exercise'])
+      .toEqual(['List', 'Add exercise'])
     // The view sits on its own, before the bar of the running order: the bottom left corner.
     expect(foot.querySelector('.wview [data-testid="set-view"]')).not.toBeNull()
     expect(foot.querySelector('.wview').nextElementSibling.classList.contains('wtools')).toBe(true)

@@ -34,14 +34,6 @@ const STRIP = 50      // a resting chamber's height, px
 const GAP = 10        // between chambers
 const PERSPECTIVE = 900 // px, the .drum-stage perspective in index.css
 const LETTERS = 'ABCDEFGH'
-const RAIL = 0.8      // the rail's height, as a share of the hero's
-const RAIL_W = 36     // the rail's width, px
-const THUMB = 36      // the exercise thumbnail's smallest side, px (the rail's width)
-const THUMB_MAX = 140 // ... and its largest: the hero gives up the difference in width
-const THUMB_SHARE = 0.27 // the most of the drum's width the thumbnail's column may take
-const HERO_MIN = 240  // the narrowest the hero may get, px: its tool bar still fits its labels
-const RAIL_SLOT = 24 // the least a pip's slot may shrink to, px: the rail never gets cramped
-const THUMB_GAP = 8   // between the thumbnail and the rail below it
 const PAD = 8         // air round the hero inside the stage: the mask clips whatever pokes out of it
 const BANDS = 9       // a bent face is cut into this many bands, each laid on the cylinder on its own
 
@@ -79,7 +71,7 @@ function BentFace({ chamber, bands, className, onClick, full: fallback }) {
 
 export default function SetDrum({
   chambers, entries, members = 1, inert = false,
-  renderHead, renderHero, renderStrip, renderThumb, onNav, onSwipe, onSwipeEnd, onHeroRef, memberLabel,
+  renderHead, renderHero, renderStrip, onNav, onSwipe, onSwipeEnd, onHeroRef, memberLabel,
   headOpen, onToggleHead, start = null, onFocus,
 }) {
   const count = chambers.length
@@ -195,7 +187,7 @@ export default function SetDrum({
     return () => { ro.disconnect(); window.removeEventListener('drum:measure', now) }
   }, [f, count, chamberKeys])
 
-  // The drum's width sets how big the exercise's thumbnail may be (see thumbSize).
+  // The drum's width: the fuse is placed again when it changes.
   useLayoutEffect(() => {
     const el = bodyEl.current
     if (!el) return
@@ -226,36 +218,25 @@ export default function SetDrum({
   const armed = drag?.axis === 'y' && drumArmed({ from: f, drag: drag.dy, pitch, count })
   const aim = drag?.axis === 'y' ? drumSettle({ from: f, drag: drag.dy, pitch, count }) : f
 
-  // The column beside the drum — the exercise's thumbnail over the rail — stays put at the top of
-  // the drum and keeps one size: as the drum rolls, the room for the neighbour above opens and the
-  // hero moves down, but the column does not follow it, and it is cut to the tallest hero shown so
+  // The rail beside the drum stays put at the top of the drum and keeps one size: as the drum rolls, the room for the neighbour above opens and the
+  // hero moves down, but the rail does not follow it, and it is cut to the tallest hero shown so
   // far (colH), so a shorter set, or a superset member's, does not shrink it. The rail is a window
   // five pips tall: the set on screen in the middle, the two before it above and the two after
-  // below. The track of pips rolls behind it with the drum, so the live pip never moves. Everything
-  // the rail leaves free above it, up to THUMB_MAX, goes to the thumbnail, level with the first
-  // hero's top; the column is as wide as the thumbnail, the hero takes the rest.
+  // below. The track of pips rolls behind it with the drum, so the live pip never moves.
+  // The exercise is not pictured here — the dock and the title already do — so that the hero, whose
+  // buttons are pressed between sets, gets the width.
   // The hero's face sits a little behind the front of the cylinder, so on screen the box is
   // smaller than its layout height: the column goes by the box as drawn.
   const faceH = heroH * PERSPECTIVE / (PERSPECTIVE - drumCylinder({ pos: f, count, hero: heroH, strip: STRIP, gap: GAP, radius })[f].z)
   const tallH = Math.max(heroH, colH)
   const colFace = tallH * faceH / heroH
-  // The thumbnail is as large as the room allows, on both axes: no wider than its share of the
-  // drum (the hero keeps the rest) and no taller than what the face leaves above a rail that
-  // still has its five readable pips. It follows the drum's measured width and the hero's
-  // height, so a phone, a tablet and a rotated screen each get the biggest picture that fits.
-  const thumbSize = renderThumb
-    ? Math.max(THUMB, Math.min(THUMB_MAX,
-      bodyW ? 2 * Math.floor(Math.min(bodyW * THUMB_SHARE, bodyW - HERO_MIN - 10) / 2) : THUMB_MAX,
-      2 * Math.floor((colFace - 5 * RAIL_SLOT - THUMB_GAP) / 2)))
-    : RAIL_W
-  const railH = renderThumb ? Math.max(5 * RAIL_SLOT, colFace - thumbSize - THUMB_GAP) : colFace * RAIL
-  const colTop = Math.round(PAD + (tallH - colFace) / 2)
-  const railTop = colTop + colFace - railH
+  const railH = colFace
+  const railTop = Math.round(PAD + (tallH - colFace) / 2)
   // A set shorter than the column, alone or last with nothing below it, still has the whole
   // column beside it: the drum is never shorter than the column.
   const bodyH = Math.max(stageH, railTop + railH + PAD)
   const slot = railH / 5
-  const pipSize = Math.max(14, Math.min(28, slot - 8))
+  const pipSize = Math.max(14, Math.min(32, slot - 8))
   const track = railH / 2 - pos * slot - pipSize / 2
   const railMid = railTop + railH / 2
 
@@ -267,7 +248,7 @@ export default function SetDrum({
     if (!rail) return
     const x1 = rail.offsetLeft + rail.offsetWidth - 4
     setFuse(was => (was?.x1 === x1 ? was : { x1 }))
-  }, [count, heroH, thumbSize, bodyW])
+  }, [count, heroH, bodyW])
   const fuseY1 = railMid + (aim - pos) * slot
 
   /* ---------- the gesture ---------- */
@@ -403,13 +384,11 @@ export default function SetDrum({
       })}
     </div>}
     <div className="drum-body" ref={bodyEl} style={{ height: bodyH }}>
-      {renderThumb && fc && <div className="drum-thumb" key={fc.entry} aria-hidden="true"
-        style={{ top: colTop, width: thumbSize, height: thumbSize }}>{renderThumb(fc.entry)}</div>}
       <div className="drum-rail" data-swipe-ignore ref={railEl} role="tablist" aria-label={t('Sets')} aria-orientation="vertical"
         onPointerDown={e => onDown(e, { onRail: true })} onPointerMove={onMove}
         onPointerUp={e => onUp(e, true)} onPointerCancel={e => onUp(e, false)}
         onClickCapture={e => { if (swallowClick.current) { swallowClick.current = false; e.preventDefault(); e.stopPropagation() } }}
-        style={{ height: railH, marginTop: railTop, marginInline: (thumbSize - RAIL_W) / 2,'--pip': pipSize + 'px', '--pip-gap': slot - pipSize + 'px' }}>
+        style={{ height: railH, marginTop: railTop, '--pip': pipSize + 'px', '--pip-gap': slot - pipSize + 'px' }}>
         <span className="drum-axis" aria-hidden="true" />
         <div className="drum-track" style={{ transform: `translateY(${track}px)` }}>
         {chambers.map((c, i) => {

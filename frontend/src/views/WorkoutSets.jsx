@@ -969,7 +969,7 @@ export function BoardNow({ chamber, onToggle, onToggleDrop, onField, onKind, onR
   </div>
 }
 
-export function DrumHero({ chamber, members, onToggle, onToggleDrop, onOpenSet, onField, onStartTimed, onRemoveSetAt, onAddWarmup, onAddSet }) {
+export function DrumHero({ chamber, members, onToggle, onToggleDrop, onOpenSet, onField, onStartTimed, onAddWarmup, onAddSet }) {
   const S = useStore(s => s.S)
   const dbl = useDoubleTap()
   const { entry: entryIdx, set: i } = chamber
@@ -1000,6 +1000,9 @@ export function DrumHero({ chamber, members, onToggle, onToggleDrop, onOpenSet, 
         <small> / {chamber.of}</small>
       </button>
       {members > 1 && <div className="dh-ex">{exerciseNameFor(exOr(entry.id))}</div>}
+      {/* The set's sheet: its kind, its wheels and, away from the thumb, deleting it. */}
+      <button type="button" className="iconbtn dh-more" aria-label={t('Set options')} title={t('Set options')}
+        onClick={() => onOpenSet?.(entryIdx, i)}><Icon name="more" /></button>
     </div>
     {/* Today's numbers are the steppers' own, so they are not spelled out again: one line says
         what this set did last time and, beside it, the lever that moved since — so "the same
@@ -1023,11 +1026,10 @@ export function DrumHero({ chamber, members, onToggle, onToggleDrop, onOpenSet, 
         onBadge={key => { if (dbl(key)) onOpenSet?.(entryIdx, i) }} />
     </div>}
     {/* Everything else you can do to the set list, in one bar: what extends this set (a drop, a
-        burst), then what changes the list around it (a warm-up before, a set after, this one
-        gone). A slot that does not apply stays put, greyed, so nothing jumps under the thumb —
+        burst), then what changes the list around it (a warm-up before, a set after). Deleting
+        it is in its sheet ("⋯"). A slot that does not apply stays put, greyed, so nothing jumps under the thumb —
         except "One more", which only the last set carries. */}
-    <SetBar entryIdx={entryIdx} i={i} onAddWarmup={() => onAddWarmup(entryIdx)} onAddSet={lastSet ? () => onAddSet(entryIdx) : undefined}
-      onRemove={() => onRemoveSetAt(entryIdx, i)} />
+    <SetBar entryIdx={entryIdx} i={i} onAddWarmup={() => onAddWarmup(entryIdx)} onAddSet={lastSet ? () => onAddSet(entryIdx) : undefined} />
     <SetAct s={s} timed={timed} onToggle={() => onToggle(entryIdx, i)} onStartTimed={() => onStartTimed(entryIdx, i)} />
   </div>
 }

@@ -16,7 +16,7 @@ export default function FoodTrends() {
     {(S.foodLog || []).length ? <><NutritionTrend S={S} /><NutritionMetrics S={S} /></>
       : <p className="muted small">{t('With a few days of diary, your averages and measures show up here.')}</p>}
     <Section>
-      <Row icon="scale" title={t('Weight and body measurements')} subtitle={training ? t('In Progress') : undefined} accessory="chevron" onClick={() => { useUI.getState().closeAll(); nav(training ? '/stats' : '/body') }} />
+      <Row icon="scale" title={t('Weight and body measurements')} subtitle={training ? t('In Progress') : undefined} accessory="chevron" onClick={() => { useUI.getState().closeAll(); useUI.setState({ statsTab: 'body' }); nav(training ? '/stats' : '/body') }} />
     </Section>
   </div>
 }

@@ -931,7 +931,7 @@ h4.sec{
    even a row of its own is too narrow for it */
 .wpos{flex-wrap:wrap;min-width:0;row-gap:6px}
 .wpos>*{white-space:nowrap;flex-shrink:0}
-.wpos>.giftoggle.inline{min-width:0}
+.wpos>.giftoggle.inline{min-width:0;min-height:36px;padding:3px 14px;font-size:calc(14px * var(--fs))}
 .wpos>[data-testid="rest-ex"]{flex-shrink:1;overflow:hidden;max-width:100%}
 .wpos>[data-testid="rest-ex"] .icn{flex-shrink:0}
 .wpos>[data-testid="rest-ex"]>span{overflow:hidden;text-overflow:ellipsis}
@@ -1164,6 +1164,20 @@ h4.sec{
   overscroll-behavior:contain;touch-action:pan-y;
 }
 :root[data-theme="light"] .center{background:#fff}
+/* A dialog that takes the whole screen (the finish summary): its body scrolls, its foot stays. */
+.center.full{inset:0;transform:none;width:auto;max-height:none;padding:0;border-radius:0;overflow:hidden;background:var(--bg);animation:fullin .28s var(--ease)}
+.sheet-ghost .center.full{animation-name:ghost-fade}
+@keyframes fullin{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.fin{display:flex;flex-direction:column;height:100%;text-align:center}
+.fin-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding:calc(20px + var(--sat)) max(18px,calc(50% - 280px)) 20px}
+.fin-foot{flex:none;padding:12px max(18px,calc(50% - 280px)) calc(14px + var(--sab));border-top:var(--hair) solid var(--sep)}
+.fin-pr{gap:6px;flex-wrap:nowrap;align-items:flex-start;padding:2px 0}
+.fin-pr>.icn{flex:none;font-size:calc(13px * var(--fs));margin-top:2px}
+/* The sections of Stats, told apart from the switches inside their cards by the accent. */
+.stats-tabs{margin-bottom:14px}
+:root[data-theme] .stats-tabs .seg-sel{background:var(--acc)}
+:root[data-theme] .stats-tabs button.on{color:var(--on-acc);font-weight:600}
 @keyframes pop{from{transform:translate(-50%,-50%) scale(.94);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
 
 /* --- RIR/RPE conversion table (effort help sheet) ---
@@ -1633,6 +1647,10 @@ h4.sec{
    than the same block does when it is just the top of a page. */
 .wtop .hdr{margin-bottom:10px}
 .wtop .wprog{margin-bottom:10px}
+/* Pressed between sets, with tired hands: a finger's size each. */
+.wtop .hdr .iconbtn{width:44px;height:44px;font-size:calc(20px * var(--fs))}
+.wtop .hdr .iconbtn::before{inset:-4px -1px}
+@media (max-width:359px){.wtop .hdr .iconbtn{width:40px;height:40px}}
 /* the drum folds the header to its title bar; the title is the toggle for the rest */
 .wtop.slim .hdr{align-items:center;margin:2px 0 8px}
 .wtop.slim .wprog{margin-bottom:8px}
@@ -1867,7 +1885,7 @@ h4.sec{
 .extools{gap:6px;flex-wrap:nowrap;margin:-2px 0 8px}
 /* the exercise's tools share the whole width: each button grows into an equal pill, sized with the
    UI scale (--fs) so the row keeps its proportions at every Appearance size */
-.extools>.iconbtn{flex:1 1 0;min-width:0;width:auto;height:calc(36px * var(--fs));border-radius:calc(18px * var(--fs))}
+.extools>.iconbtn{flex:1 1 0;min-width:0;width:auto;height:calc(44px * var(--fs));border-radius:calc(22px * var(--fs))}
 .extools>.iconbtn::before{inset:-6px -3px}
 /* in the drum the animation waits behind a thumbnail beside the name; tap it for the full one */
 .exthumb{position:relative;flex:none;width:44px;height:44px;padding:0;border-radius:11px;overflow:hidden;background:#fff;
@@ -1957,14 +1975,10 @@ h4.sec{
 /* the rail: a brushed capsule with the drum's axis down its middle, as tall as the hero — a
    window onto five pips (two sets before, the live one, two after) that rolls with the drum */
 .drum-rail{
-  position:relative;flex:none;align-self:flex-start;width:36px;overflow:hidden;border-radius:99px;touch-action:none;
+  position:relative;flex:none;align-self:flex-start;width:44px;overflow:hidden;border-radius:99px;touch-action:none;
   background:linear-gradient(90deg,var(--surface-2),var(--surface) 46%,var(--surface-2));
   box-shadow:inset 0 0 0 var(--hair) var(--sep),inset 0 14px 16px -12px rgba(0,0,0,.55),inset 0 -14px 16px -12px rgba(0,0,0,.55);
 }
-/* the exercise on screen, as a thumbnail in a rounded box just above the rail */
-.drum-thumb{position:absolute;left:0;border-radius:10px;overflow:hidden;background:#fff;pointer-events:none;
-  box-shadow:0 0 0 var(--hair) var(--sep);animation:drumFade var(--med) var(--ease)}
-.drum-thumb .thumb{display:block;width:100%;height:100%;border-radius:0}
 .drum-axis{position:absolute;top:14px;bottom:14px;left:50%;width:1px;background:var(--sep);transform:translateX(-50%)}
 .drum-track{
   position:absolute;top:0;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:var(--pip-gap);
@@ -2080,6 +2094,8 @@ h4.sec{
 }
 @keyframes stampIn{from{opacity:0;transform:rotate(-11deg) scale(2.2)}}
 .dh-top{display:flex;align-items:center;gap:8px;min-height:32px}
+/* the set's own sheet: quiet, in the corner, its tap area a finger wide */
+.dh-more{margin:-6px -6px -6px auto;background:transparent;color:var(--label-2)}
 .dh-kind{display:flex;align-items:center;gap:5px;flex:none;font-size:calc(13px * var(--fs));font-weight:700;letter-spacing:.09em;
   text-transform:uppercase;color:var(--hc)}
 .dh-kind small{font-size:calc(13px * var(--fs));font-weight:500;color:var(--label-3);letter-spacing:.02em}
@@ -2138,7 +2154,7 @@ h4.sec{
 .dh-bar,.wtools,.wview{display:flex;align-items:stretch;margin-top:10px;border-radius:14px;overflow:hidden;
   background:color-mix(in srgb,var(--surface-2) 70%,transparent);box-shadow:inset 0 0 0 var(--hair) var(--sep),var(--lift)}
 .dh-tool,.wtool{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  padding:8px 2px 7px;color:var(--label-2);font-size:calc(10.5px * var(--fs));font-weight:600;letter-spacing:.01em;
+  padding:7px 2px 6px;min-height:50px;color:var(--label-2);font-size:calc(12px * var(--fs));font-weight:600;letter-spacing:0;
   transition:background var(--fast),color var(--fast)}
 .dh-tool + .dh-tool,.wtool + .wtool{box-shadow:inset var(--hair) 0 0 var(--sep)}
 .dh-tool .icn,.wtool .icn{font-size:calc(17px * var(--fs));color:var(--hc,var(--acc));--icon-stroke:2.2}
@@ -2147,12 +2163,12 @@ h4.sec{
 .dh-tool:disabled,.wtool:disabled{opacity:.32}
 .dh-tool.del .icn,.wtool.del .icn{color:var(--red)}
 /* The foot of the workout: paging, then the view of the sets (.wview, the bottom left corner) and
-   add / remove exercise (reordering is the dock's drag). It comes in three sizes and Workout.jsx
+   add exercise (reordering is the dock's drag). It comes in three sizes and Workout.jsx
    picks the largest that leaves nothing to scroll to (data-fit on the page): 0 two rows, the tools
    with their labels, the view a slot as wide as each of the others; 1 one row, the view first and
    the tools as icons; 2 the same, tighter; 3 and 4 keep that and shrink the set in front. */
 .wtools,.wview{border-radius:var(--r);margin-top:10px}
-.wtool{padding:10px 4px 9px;font-size:calc(11.5px * var(--fs));justify-content:flex-start}
+.wtool{min-height:44px;padding:10px 4px 9px;font-size:calc(11.5px * var(--fs));justify-content:flex-start}
 .wtool .icn{font-size:calc(19px * var(--fs))}
 .wtool span{max-width:100%;line-height:1.2;text-align:center;overflow-wrap:anywhere}
 .wfoot{margin-top:12px;display:grid;grid-template-columns:1fr 2fr;column-gap:10px}
@@ -2164,7 +2180,7 @@ h4.sec{
 body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 /* previous / next side by side, the two halves of one control */
 .wnav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.wnav .btn{min-width:0}
+.wnav .btn{min-width:0;min-height:44px}
 .wnav .btn:disabled{opacity:.35}
 .narrow:not([data-fit="0"]) .wfoot{display:flex;align-items:stretch;gap:8px;margin-top:8px}
 .narrow:not([data-fit="0"]) .wnav{flex:1;min-width:0;gap:8px}
@@ -2189,7 +2205,7 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .narrow:is([data-fit="3"],[data-fit="4"]) .dh-cols,.narrow:is([data-fit="3"],[data-fit="4"]) .dh-bar,.narrow:is([data-fit="3"],[data-fit="4"]) .dh-act{margin-top:6px}
 .narrow:is([data-fit="3"],[data-fit="4"]) .dh-l{padding-top:6px}
 .narrow:is([data-fit="3"],[data-fit="4"]) .dh-b{height:clamp(30px,calc(5 * var(--vh)),46px)}
-.narrow:is([data-fit="3"],[data-fit="4"]) .dh-tool{padding:5px 2px 4px}
+.narrow:is([data-fit="3"],[data-fit="4"]) .dh-tool{padding:4px 2px 3px;min-height:44px}
 .narrow:is([data-fit="3"],[data-fit="4"]) .dh-go,.narrow:is([data-fit="3"],[data-fit="4"]) .dh-play{height:clamp(44px,calc(6 * var(--vh)),54px)}
 .narrow:is([data-fit="3"],[data-fit="4"]) .dh-play{width:clamp(44px,calc(6 * var(--vh)),54px)}
 .narrow[data-fit="4"] .dh{padding:8px 10px 8px}
@@ -2202,7 +2218,7 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .narrow[data-fit="4"] .dh-cols,.narrow[data-fit="4"] .dh-bar,.narrow[data-fit="4"] .dh-act{margin-top:5px}
 .narrow[data-fit="4"] .dh-go,.narrow[data-fit="4"] .dh-play{height:40px}
 .narrow[data-fit="4"] .dh-play{width:40px}
-.narrow[data-fit="4"] .dh-tool{padding:4px 2px 3px}
+.narrow[data-fit="4"] .dh-tool{min-height:40px}
 .narrow[data-fit="4"] .dh-tool .icn{font-size:calc(15px * var(--fs))}
 /* the intensifiers act on this set, the rest on the list: a wider seam between the two groups */
 .dh-bar-sep{flex:none;width:3px;background:var(--sep)}
@@ -2222,20 +2238,19 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .dh-play:disabled{opacity:.4}
 .dh-go{min-width:0}
 .dh-go > span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* The hero is as wide as what the thumbnail column leaves it: when that is little, the furniture
+/* The hero is as wide as what the rail leaves it: when that is little, the furniture
    round the numbers gives up a few pixels rather than cutting its labels. */
 @container (max-width:290px){
   .dh-cols{gap:6px}
   .dh-l{font-size:calc(9.5px * var(--fs));letter-spacing:.04em;padding-top:7px}
-  .dh-tool{font-size:calc(9.5px * var(--fs));letter-spacing:0}
-  .dh-tool .icn{font-size:calc(15px * var(--fs))}
+  .dh-tool{font-size:calc(11px * var(--fs));letter-spacing:-.01em}
   .dh-go{gap:7px;font-size:calc(14px * var(--fs))}
   .dh-go.on{font-size:calc(13px * var(--fs))}
   .dh-go-ic{width:24px;height:24px;font-size:calc(13px * var(--fs))}
   .dh-tag{min-width:0}
 }
 @container (min-width:420px){
-  .dh-tool{font-size:calc(12px * var(--fs))}
+  .dh-tool{font-size:calc(13px * var(--fs))}
   .dh-tool .icn{font-size:calc(19px * var(--fs))}
   .dh-l{font-size:calc(11.5px * var(--fs))}
 }

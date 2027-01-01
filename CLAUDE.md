@@ -102,6 +102,11 @@ signed Android APK, and deploys the demo/docs site. The Gitea and GitHub workflo
   exercise in front is drawn whole, and the rest timer takes the foot's place at its very height.
   Under the exercise in front the board draws its last sessions as steps (`components/ExerciseMarks.jsx`); what a session comes
   to and whether it went over the one before is `lib/exercise-marks.js`, which the progress sheet's full history also reads.
+- What removes something from a running workout (discard, remove an exercise, delete a set) goes behind a "⋯"
+  (the header's or the set's), never beside the buttons pressed between sets, which are 44 px. The board keeps its
+  own *Remove*, which also takes a drop or a burst.
+- Stats (`views/Stats.jsx`) is four sections, `useUI.statsTab`: muscles, strength, body and nutrition (only with its
+  module on). A new card goes in one of them. The microcycle's buttons (`MicrocycleActions`) are only in Plan.
 - Settings (`views/Settings.jsx`) is a short menu by topic plus one page per topic (`/settings/<page>`, the
   `PAGES` table). A new setting goes on the page of what it changes, never loose in the menu (only the module
   switches live there), and in `Settings.pages.test.jsx`, which pins where each one is.

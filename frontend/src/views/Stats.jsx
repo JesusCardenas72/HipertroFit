@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
+import { isOn } from '../lib/modules.js'
 import { EXIDX, matchExercise, exOr } from '../lib/exercises.js'
 import { lastBW, streakWeeks, setLabel, modeOf, effortOf, metricModeForEntry, metricRowsForEntry, bestWeightForEntry } from '../lib/history.js'
 import { fmtNum, fmtDate, fmtVol, todayISO } from '../lib/format.js'
@@ -8,7 +10,6 @@ import { entryIn, oneOfEach, sameEx } from '../lib/exercise-links.js'
 import { t, exerciseNameFor, getLang } from '../lib/i18n.js'
 import { calendarSheet, workoutDetailSheet, WorkoutRow, bwDeltaColor } from '../sheets.jsx'
 import { DeloadStatus, DeloadTitleTag } from '../components/Deload.jsx'
-import MicrocycleActions from '../components/MicrocycleActions.jsx'
 import LineChart from '../components/LineChart.jsx'
 import Heatmap from '../components/Heatmap.jsx'
 import Icon from '../components/Icon.jsx'
@@ -339,12 +340,19 @@ function EffortCard({ S }) {
   </div>
 }
 
-// Stats = the analytics hub: all charts, progress and history live here.
+// Stats = the analytics hub: all charts, progress and history live here, in sections by what they
+// answer: which muscles get the work, whether the lifts go up, the body, and the food. The section
+// open is kept while the app runs (useUI.statsTab). A new card goes in one of them.
 export default function Stats() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const [exId, setExId] = useState(null)
   const [exMetric, setExMetric] = useState('top')
+  const tabs = [{ value: 'muscles', label: t('Muscles') }, { value: 'strength', label: t('Strength') }, { value: 'body', label: t('Body') },
+    ...(isOn(S, 'nutrition') ? [{ value: 'food', label: t('Nutrition') }] : [])]
+  const kept = useUI(s => s.statsTab)
+  const tab = tabs.some(x => x.value === kept) ? kept : 'muscles'
+  const setTab = v => useUI.setState({ statsTab: v })
   const now = Date.now()
   const kind = displayScale(S)
   const hd = scaleName(kind)
@@ -491,7 +499,6 @@ export default function Stats() {
         <button className="iconbtn" onClick={() => nav('/history')} aria-label={t('History')}><Icon name="history" /></button>
       </div></div>
     <DeloadStatus />
-    <MicrocycleActions />
 
     <div className="tiles">
       <div className="tile halo"><div className="l"><Icon name="dumbbell" />{t('Workouts')}</div><div className="v">{workouts.length}</div></div>
@@ -501,27 +508,26 @@ export default function Stats() {
 
     </div>
 
-    <div className="card">
-      <h2>{t('Activity — last 12 months')} <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}>· {t('by time trained')}</span></h2>
-      <Heatmap S={S} onDay={iso => { const ws = workouts.filter(w => w.d === iso); if (ws.length === 1) workoutDetailSheet(ws[0]); else if (ws.length) calendarSheet(iso) }} />
-    </div>
+    <Segmented className="seg-range stats-tabs" value={tab} onChange={setTab} options={tabs} />
 
-    {workouts.length > 0 && <MuscleBalance S={S} />}
-    {hasEffort(S) && <EffortCard S={S} />}
+    {tab === 'muscles' && <>
+      {workouts.length > 0 && <MuscleBalance S={S} />}
 
-    <div className="cols">
-      <BodyWeightCard S={S} />
+      <div className="card">
+        <h2>{t('Activity — last 12 months')} <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}>· {t('by time trained')}</span></h2>
+        <Heatmap S={S} onDay={iso => { const ws = workouts.filter(w => w.d === iso); if (ws.length === 1) workoutDetailSheet(ws[0]); else if (ws.length) calendarSheet(iso) }} />
+      </div>
 
-      <NutritionTrend S={S} />
+      {workouts.length > 0 && <>
+        <div className="row between" style={{ marginBottom: 10 }}>
+          <h4 className="sec" style={{ margin: 0 }}>{t('Recent workouts')}</h4>
+          <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={() => nav('/history')}>{t('All')} {workouts.length}</Button>
+        </div>
+        <div className="list">{[...workouts].reverse().slice(0, 6).map(w => <WorkoutRow key={w.id} w={w} onClick={() => workoutDetailSheet(w)} />)}</div>
+      </>}
+    </>}
 
-      <NutritionMetrics S={S} />
-
-      <MesoReportCard S={S} />
-
-      <MeasuresCard S={S} />
-
-      <DoubleProgressCard S={S} />
-
+    {tab === 'strength' && <div className="cols">
       <StalledCard S={S} onPick={x => { setExId(x.id); setExMetric(x.metric === 'e1rm' ? 'e1rm' : 'top') }} />
 
       <div className="card">
@@ -557,14 +563,24 @@ export default function Stats() {
           </div>}
         </> : <div className="muted small">{t('Finish your first workout to see progress curves here.')}</div>}
       </div>
-    </div>
 
-    {workouts.length > 0 && <>
-      <div className="row between" style={{ marginBottom: 10 }}>
-        <h4 className="sec" style={{ margin: 0 }}>{t('Recent workouts')}</h4>
-        <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={() => nav('/history')}>{t('All')} {workouts.length}</Button>
-      </div>
-      <div className="list">{[...workouts].reverse().slice(0, 6).map(w => <WorkoutRow key={w.id} w={w} onClick={() => workoutDetailSheet(w)} />)}</div>
-    </>}
+      <DoubleProgressCard S={S} />
+
+      {hasEffort(S) && <EffortCard S={S} />}
+
+      <MesoReportCard S={S} />
+    </div>}
+
+    {tab === 'body' && <div className="cols">
+      <BodyWeightCard S={S} />
+
+      <MeasuresCard S={S} />
+    </div>}
+
+    {tab === 'food' && ((S.foodLog || []).length ? <div className="cols">
+      <NutritionTrend S={S} />
+
+      <NutritionMetrics S={S} />
+    </div> : <div className="card muted small">{t('Log what you eat to see your averages here.')}</div>)}
   </>
 }

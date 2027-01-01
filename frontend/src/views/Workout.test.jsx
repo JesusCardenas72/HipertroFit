@@ -181,9 +181,18 @@ async function pressProgression(index = 0) {
 }
 
 async function requestDiscard() {
-  const button = container.querySelector('button[aria-label="Discard"]')
-  expect(button).toBeTruthy()
-  await act(async () => { button.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+  const press = async button => {
+    expect(button).toBeTruthy()
+    await act(async () => { button.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+  }
+  // Behind the header's "⋯", in its menu.
+  await press(container.querySelector('button[aria-label="Workout options"]'))
+  const host = document.body.appendChild(document.createElement('div'))
+  const menu = createRoot(host)
+  await act(async () => { menu.render(mocks.sheet.render(() => {})) })
+  await press([...host.querySelectorAll('button')].find(b => b.textContent === 'Discard workout'))
+  await act(async () => { menu.unmount() })
+  host.remove()
 }
 
 async function rerender() {
@@ -1170,7 +1179,7 @@ describe('active workout foot', () => {
     expect(action('Move up')).toBeNull()
     expect(action('Move down')).toBeNull()
     expect(action('Add exercise')).not.toBeNull()
-    expect(action('Remove exercise')).not.toBeNull()
+    expect(action('Workout options')).not.toBeNull()
   })
 
   // The page is drawn at the largest of its sizes that leaves nothing to scroll to; there is no
