@@ -62,7 +62,7 @@ export function breakSays(S, today = todayISO()) {
   const { now, next, deload } = breakState(S, today)
   if (now) return t('Now, until {0}', fmtDate(now.to, true))
   if (next) return t('From {0} to {1}', fmtDate(next.from, true), fmtDate(next.to, true))
-  if (S.nutrition?.breakDeload) return deload === 'next' ? t('With your next microcycle, a deload') : t('With every deload')
+  if (S.nutrition?.breakDeload && isOn(S, 'training')) return deload === 'next' ? t('With your next microcycle, a deload') : t('With every deload')
   return t('None planned')
 }
 
@@ -93,9 +93,9 @@ function BreakSheet({ close }) {
           <Button size="sm" onClick={() => { update(s => endBreak(s, today)); useUI.getState().toast(t('Back to the deficit from today')) }}>{t('End it today')}</Button>
         </div>
       </div>}
-      <div className="sect-b"><div className="lrow">
+      {isOn(S, 'training') && <div className="sect-b"><div className="lrow">
         <span className="lrow-m"><span className="lrow-t">{t('With every deload')}</span><span className="lrow-s">{t('It starts and ends with the deload microcycle, two weeks at most.')}</span></span>
-        <Switch checked={!!S.nutrition.breakDeload} aria-label={t('With every deload')} onChange={v => update(s => breakWithDeloads(s, v, today))} /></div></div>
+        <Switch checked={!!S.nutrition.breakDeload} aria-label={t('With every deload')} onChange={v => update(s => breakWithDeloads(s, v, today))} /></div></div>}
       {planned.length > 0 && <><h4 className="sec">{t('Planned')}</h4>
         <div className="sect-b">{planned.map(b => <div key={b.from} className="lrow">
           <span className="lrow-m"><span className="lrow-t">{range(b)}</span></span>

@@ -6,7 +6,7 @@ import { lastBW, streakWeeks, setLabel, modeOf, effortOf, metricModeForEntry, me
 import { fmtNum, fmtDate, fmtVol, todayISO } from '../lib/format.js'
 import { entryIn, oneOfEach, sameEx } from '../lib/exercise-links.js'
 import { t, exerciseNameFor, getLang } from '../lib/i18n.js'
-import { bwSheet, goalSheet, calendarSheet, workoutDetailSheet, WorkoutRow, bwDeltaColor } from '../sheets.jsx'
+import { calendarSheet, workoutDetailSheet, WorkoutRow, bwDeltaColor } from '../sheets.jsx'
 import { DeloadStatus, DeloadTitleTag } from '../components/Deload.jsx'
 import MicrocycleActions from '../components/MicrocycleActions.jsx'
 import LineChart from '../components/LineChart.jsx'
@@ -33,6 +33,7 @@ import { doubleProgressExercises, doubleProgressStatus } from '../lib/double-pro
 import { DoubleProgressMeter } from '../components/DoubleProgress.jsx'
 import { aiAnalysisSheet } from '../components/AiAnalysis.jsx'
 import StalledCard from '../components/StalledCard.jsx'
+import BodyWeightCard from '../components/BodyWeightCard.jsx'
 import MeasuresCard from '../components/MeasuresCard.jsx'
 import NutritionTrend from '../components/NutritionTrend.jsx'
 import NutritionMetrics from '../components/NutritionMetrics.jsx'
@@ -342,15 +343,12 @@ function EffortCard({ S }) {
 export default function Stats() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
-  const [range, setRange] = useState(90)
   const [exId, setExId] = useState(null)
   const [exMetric, setExMetric] = useState('top')
   const now = Date.now()
   const kind = displayScale(S)
   const hd = scaleName(kind)
 
-  const bwPts = S.bodyweight.filter(b => range === 0 || (b.t || new Date(b.d).getTime()) > now - range * 86400000)
-    .map(b => ({ t: b.t || new Date(b.d).getTime(), y: b.w, d: b.d }))
   const bw30 = S.bodyweight.filter(b => (b.t || new Date(b.d).getTime()) > now - 30 * 86400000)
   const bwDelta30 = bw30.length > 1 ? bw30[bw30.length - 1].w - bw30[0].w : null
   const workouts = S.workouts
@@ -512,18 +510,7 @@ export default function Stats() {
     {hasEffort(S) && <EffortCard S={S} />}
 
     <div className="cols">
-      <div className="card">
-        <div className="row between" style={{ marginBottom: 8 }}>
-          <h2 style={{ margin: 0 }}>{t('Body weight')}</h2>
-          <div className="row" style={{ gap: 8 }}>
-            <Button size="sm" icon="target" style={S.targetW ? { color: 'var(--yellow)' } : undefined} onClick={goalSheet}>{S.targetW ? fmtNum(S.targetW) : t('Goal')}</Button>
-            <Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>
-          </div>
-        </div>
-        <Segmented className="seg-range" value={range} onChange={setRange}
-          options={[{ value: 30, label: '1M' }, { value: 90, label: '3M' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
-        <div className="chart"><LineChart points={bwPts} h={160} unit={S.unit} goal={S.targetW} /></div>
-      </div>
+      <BodyWeightCard S={S} />
 
       <NutritionTrend S={S} />
 

@@ -10,13 +10,15 @@ import { todayISO } from './format.js'
 import { activityOf, tracked } from './activity.js'
 import { FLOOR, GOAL_DEFAULTS, profileOf, sexOf, targets } from './nutrition-math.js'
 import { atMaintenance, breakOn } from './diet-break.js'
+import { isOn } from './modules.js'
 
 /** Training minus rest day, as a share of the daily energy. */
 export const SPLITS = [0, 0.1, 0.2]
 // Carbohydrate a rest day keeps, whatever the difference asked for.
 const MIN_CARBS = 50
 
-const trains = (S, x) => x.state === 'done' || (x.state === 'planned' && (S.routines || []).some(r => r.id === x.routineId))
+// A plan that is hidden with its module is not being followed: only what was trained counts.
+const trains = (S, x) => x.state === 'done' || (x.state === 'planned' && isOn(S, 'training') && (S.routines || []).some(r => r.id === x.routineId))
 
 /** The Monday-to-Sunday week of a day: [{ iso, train }], as trained and, from today on, as planned. */
 export function weekTypes(S, iso, today = todayISO()) {

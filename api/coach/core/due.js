@@ -2,6 +2,11 @@
  * the phone that brings its own API key (frontend/src/lib/coach-local.js), which has no server
  * to run the tick for it. Pure: the caller hands in the clock, the run marker and the zone. */
 
+/** Whether the AI Coach is off for this state: switched off itself, or training hidden and only
+ *  nutrition shown (isOn in frontend/src/lib/modules.js). */
+export const coachOff = S => S?.modules?.coach === false || trainingHidden(S);
+export const trainingHidden = S => S?.modules?.training === false && S.modules.nutrition !== false;
+
 /** Weekly cadence fires within the minute; everyWorkouts fires as soon as the count is met.
  *  `reviewedAt` is when the server last finished a review for this person: the client stamps
  *  lastReview only once someone acts on a proposal, and a review nobody has opened yet — or
@@ -10,7 +15,7 @@ export function isDue(coach, S, now, reviewedAt = 0, tz = null) {
   const cadence = coach.cadence;
   if (!cadence || cadence === 'off') return false;
   // Settings → Modules: the AI Coach switched off pauses the reviews, on a server and on a phone.
-  if (S?.modules?.coach === false) return false;
+  if (coachOff(S)) return false;
   const lastAt = Math.max(coach.lastReview?.at || 0, reviewedAt);
 
   // Nothing new to read is the most common reason not to run, and it applies to both modes.

@@ -20,6 +20,7 @@ import * as coachConfig from './coach/config.js';
 import * as coachJobs from './coach/jobs.js';
 import { coachRoutes } from './coach/routes.js';
 import { startCadence } from './coach/cadence.js';
+import { trainingHidden } from './coach/core/due.js';
 import { startWarmup } from './coach/warmup.js';
 
 const PORT = +(process.env.PORT || 3000);
@@ -231,6 +232,7 @@ setInterval(() => {
     if (!db.subs.some(s => s.userId === user.id)) continue;
     const S = readState(user.id);
     if (!S?.reminder?.on) continue;
+    if (trainingHidden(S)) continue; // only Nutrition is shown: its plan is out of sight
     const now = userNow(S.reminder.tz || 'UTC');
     if (!now || S.reminder.time !== now.hhmm) continue;
     if (user.lastReminder === now.date) continue;

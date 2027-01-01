@@ -90,9 +90,34 @@ describe('Settings menu', () => {
     await open('/settings')
     expect(titles()).toEqual(['Alex',
       'During a workout', 'Rest and sounds', 'Progression and mesocycle', 'Training volume', 'Equipment and plates',
-      'Nutrition', 'Nutrition settings', 'AI Coach',
+      'Training and nutrition', 'Only training', 'Only nutrition', 'Nutrition settings', 'AI Coach',
       'Appearance', 'Language and units', 'Notifications', 'Data and backups',
       'In Safari: Share → Add to Home Screen'])
+  })
+
+  it('shows both main modules or one alone, and only its settings', async () => {
+    const picked = () => [...host.querySelectorAll('button[aria-pressed="true"] .lrow-t')].map(e => e.textContent)
+    await open('/settings')
+    expect(picked()).toEqual(['Training and nutrition'])
+
+    await tap('Only nutrition')
+    await open('/settings#n')
+    expect(picked()).toEqual(['Only nutrition'])
+    expect(titles()).toEqual(['Alex', 'Training and nutrition', 'Only training', 'Only nutrition', 'Nutrition settings',
+      'Appearance', 'Language and units', 'Data and backups', 'In Safari: Share → Add to Home Screen'])
+
+    await tap('Only training')
+    await open('/settings#t')
+    expect(picked()).toEqual(['Only training'])
+    expect(titles()).toEqual(expect.arrayContaining(['During a workout', 'AI Coach', 'Notifications']))
+    expect(titles()).not.toContain('Nutrition settings')
+  })
+
+  it('does not hide training with a workout in progress', async () => {
+    mocks.S.active = { id: 'w' }
+    await open('/settings')
+    await tap('Only nutrition')
+    expect(mocks.S.modules).toBe(undefined)
   })
 
   for (const [title, rows] of Object.entries(WHERE)) {

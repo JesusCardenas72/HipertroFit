@@ -1,20 +1,26 @@
 /**
  * Which screen a sideways swipe on a tab page lands on.
  *
- * The tab bar's four destinations are a row, so a horizontal swipe walks along it — the same
+ * The tab bar's destinations are a row, so a horizontal swipe walks along it — the same
  * order left to right as the buttons themselves, which is what makes the gesture guessable
  * without being taught. Sub-pages reached from a tab (a routine being edited, the history
  * list) are deliberately *not* swipeable: they are a level down, not a neighbour, and paging
  * sideways out of a half-finished edit is not what the finger meant.
  */
 
+const BARS = {
+  training: ['/home', '/plan', '/stats', '/library'],
+  // The library is then a level down from Plan, not a neighbour.
+  both: ['/home', '/plan', '/stats', '/nutrition'],
+  // Weight and measurements live in Progress, which goes with training: here they have their own tab.
+  nutrition: ['/nutrition', '/body', '/settings'],
+}
 /**
- * The tab bar's destinations, in the order it draws them (see components/TabBar.jsx). The last one
- * is the exercise library, or the food diary while the nutrition module is on — the library is
- * then a level down from Plan, not a neighbour. App.jsx says which.
+ * The tab bar's destinations, in the order it draws them (see components/TabBar.jsx), for the modules
+ * shown (shownModules in lib/modules.js). App.jsx says which. The first one is where the app opens.
  */
-export const TAB_ROUTES = ['/home', '/plan', '/stats', '/library']
-export function setNutritionTab(on) { TAB_ROUTES[3] = on ? '/nutrition' : '/library' }
+export const TAB_ROUTES = [...BARS.training]
+export function setTabs(shown) { TAB_ROUTES.splice(0, TAB_ROUTES.length, ...BARS[shown]) }
 
 /** Which tab a path belongs to (sub-pages included), or -1 for anything outside the bar. */
 export function tabIndexOf(pathname) {

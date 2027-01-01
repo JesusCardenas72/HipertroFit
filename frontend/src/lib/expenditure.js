@@ -19,6 +19,7 @@ import { shiftDay } from './food-log.js'
 import { KCAL_PER_KG, currentTdee, profileOf, targets } from './nutrition-math.js'
 import { averageActivity, tracked } from './activity.js'
 import { mesoState } from './mesocycle.js'
+import { isOn } from './modules.js'
 import { breaksOf, settledFrom, unsettled } from './diet-break.js'
 import { todayISO } from './format.js'
 
@@ -144,7 +145,8 @@ const due = (iso, today) => !iso || shiftDay(iso, WAIT) <= today
 export function proposal(S, today = todayISO()) {
   const n = S.nutrition
   if (!n || n.kcalOverride > 0 || !due(n.learned?.at, today) || !due(n.askedAt, today)) return null
-  if (mesoState(S).deload) return null
+  // A deload left half way when training was hidden would hold this back for good.
+  if (isOn(S, 'training') && mesoState(S).deload) return null
   const m = measured(S, today)
   if (!m.ok) return null
   const year = Number(today.slice(0, 4))

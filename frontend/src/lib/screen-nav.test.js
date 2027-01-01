@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { TAB_ROUTES, tabIndexOf, neighbourTab, screenDirection, setNutritionTab } from './screen-nav.js'
+import { TAB_ROUTES, tabIndexOf, neighbourTab, screenDirection, setTabs } from './screen-nav.js'
 
 describe('tabIndexOf', () => {
   it('places each tab at its position in the bar', () => {
@@ -52,15 +52,28 @@ describe('screenDirection', () => {
   })
 })
 
-describe('with the nutrition module on', () => {
+describe('with both modules shown', () => {
   it('its tab takes the last place and the library becomes a level down from Plan', () => {
-    setNutritionTab(true)
+    setTabs('both')
     try {
       expect(neighbourTab('/stats', 1)).toBe('/nutrition')
       expect(neighbourTab('/library', -1)).toBe(null)
       expect(screenDirection('/plan', '/library', false)).toBe(1)
       expect(screenDirection('/library', '/plan', true)).toBe(-1)
-    } finally { setNutritionTab(false) }
+    } finally { setTabs('training') }
     expect(neighbourTab('/stats', 1)).toBe('/library')
+  })
+})
+
+describe('with nutrition alone', () => {
+  it('walks the diary, the weight and the settings, and opens on the diary', () => {
+    setTabs('nutrition')
+    try {
+      expect(TAB_ROUTES).toEqual(['/nutrition', '/body', '/settings'])
+      expect(neighbourTab('/body', 1)).toBe('/settings')
+      expect(neighbourTab('/nutrition', -1)).toBe(null)
+      expect(neighbourTab('/settings/data', -1)).toBe(null)
+      expect(tabIndexOf('/home')).toBe(-1)
+    } finally { setTabs('training') }
   })
 })

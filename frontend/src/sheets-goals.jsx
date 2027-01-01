@@ -17,6 +17,7 @@ import { MIN_DAYS, measured } from './lib/expenditure.js'
 import { SPLITS, dayTargets, waterGoal } from './lib/food-day.js'
 import { MEAL_NAME, mealsOf, shiftDay } from './lib/food-log.js'
 import { quiet } from './lib/food-quiet.js'
+import { isOn } from './lib/modules.js'
 import { goalBase, saveGoals, withPatch } from './lib/nutrition-goals.js'
 import {
   ACTIVITY, BMI_ADJUST, DEFAULT_FAT, FAT_RANGE, GOAL_DEFAULTS, PROTEIN_RANGE, bmiOf, latestKg, macroKg, profileOf, targets
@@ -249,7 +250,7 @@ export function GoalIndex() {
     <Section title={t('Your details')}>
       {row('you', t('About you'), [n.birthYear, n.heightCm && fmtNum(n.heightCm) + ' cm', kg && fmtNum(kg) + ' kg'].filter(Boolean).join(' · ') || t('Year of birth, height and weight'), 'person')}
       {row('activity', t('Activity'), on ? t('Your steps and training, added each day') : t(ACT[n.activity]?.[0] || ACT.low[0]) + ' · ' + t('a fixed level'), 'figureRun')}
-      {!hush && !on && row('split', t('Training and rest days'), t(SPLIT_NAME[Math.max(0, SPLITS.indexOf(n.split || 0))]), 'dumbbell')}
+      {!hush && !on && isOn(S, 'training') && row('split', t('Training and rest days'), t(SPLIT_NAME[Math.max(0, SPLITS.indexOf(n.split || 0))]), 'dumbbell')}
     </Section>
   </div>
 }

@@ -126,8 +126,13 @@ signed Android APK, and deploys the demo/docs site. The Gitea and GitHub workflo
 
 ### Nutrition (`views/Nutrition.jsx`, `components/FoodDay.jsx`, `sheets-food.jsx`, `sheets-goals.jsx`)
 
-Switchable module `'nutrition'` (`lib/modules.js`). On, its tab replaces *Exercises* in the bar
-(`setNutritionTab` in `lib/screen-nav.js`) and the library opens from Plan. Plan and phases:
+The app is two main modules, `'training'` and `'nutrition'` (`lib/modules.js`): both shown, or one alone
+(Settings → Modules, `shownModules`/`showModules`; never both off). The bar of each case is in
+`lib/screen-nav.js` (`setTabs`): with both, Nutrition takes the place of *Exercises* and the library opens
+from Plan; nutrition alone has Nutrition, Weight (`views/Body.jsx`) and Settings. A hidden module has no
+routes, and nothing in the one shown may depend on it: ask `isOn(S, 'training')` before following the plan
+or a deload from nutrition, and send people to `TAB_ROUTES[0]`, not to `/home`. The Coach goes with
+training; `trainingHidden`/`coachOff` in `api/coach/core/due.js` repeat the rule for the server. Plan and phases:
 `docs/PLAN_NUTRICION.md`.
 
 - Three views of the same pieces, picked in the Nutrition settings (`S.nutrition.layout`, `layoutOf`

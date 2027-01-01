@@ -7,7 +7,7 @@ import { effortOf } from '../lib/history.js'
 import { api, webauthnOK, passkeyLogin, passkeyRegister, IS_ANDROID } from '../lib/api.js'
 import { pushSupported, enablePush, disablePush, sendTestPush } from '../lib/push.js'
 import { wakeLockSupported } from '../lib/wakelock.js'
-import { isOn } from '../lib/modules.js'
+import { isOn, showModules, shownModules } from '../lib/modules.js'
 import { t, LANGS, INSTR_LANGS, EXERCISE_NAME_LANGS } from '../lib/i18n.js'
 import { DEMO, REPO } from '../lib/demo.js'
 import { MOBILE, shareExport, syncReminder, backupFolderStatus, pickBackupFolder, clearBackupFolder, BACKUPS_KEPT } from '../lib/mobile.js'
@@ -132,12 +132,35 @@ export default function Settings() {
   </div>
 }
 
+/* Which of the two main modules are shown (lib/modules.js): both, or one alone. */
+const SHOWN = [
+  ['both', 'board', 'var(--acc)', 'Training and nutrition', 'Everything in the same bar. Exercises opens from Plan.'],
+  ['training', 'dumbbell', 'var(--blue)', 'Only training', 'Your plan, workouts and progress, without the food diary.'],
+  ['nutrition', 'fork', 'var(--orange)', 'Only nutrition', 'The food diary, with your weight and measurements. No plan or workouts.'],
+]
+function ShownModules() {
+  const shown = useStore(s => shownModules(s.S))
+  const { update } = useStore()
+  const pick = which => {
+    // Its screen would go with the module, and the sets in it could be neither finished nor discarded.
+    if (which === 'nutrition' && useStore.getState().S.active) { useUI.getState().toast(t('Finish or discard the workout in progress first')); return }
+    update(s => showModules(s, which))
+  }
+  return SHOWN.map(([which, icon, tint, title, says]) =>
+    <button key={which} type="button" className="lrow tap" aria-pressed={shown === which} onClick={() => pick(which)}>
+      <span className="lrow-i" style={{ '--tint': tint }}><Icon name={icon} /></span>
+      <span className="lrow-m"><span className="lrow-t">{t(title)}</span><span className="lrow-s">{t(says)}</span></span>
+      {shown === which && <Icon name="check" className="lrow-k" />}
+    </button>)
+}
+
 function SettingsMenu() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const driveOn = useStore(s => !!s.drive?.on)
   const { update } = useStore()
+  const training = isOn(S, 'training')
   const link = (page, icon, tint, subtitle, title = PAGES[page].title()) =>
     <Row icon={icon} iconTint={tint} title={title} subtitle={subtitle} accessory="chevron" onClick={() => nav('/settings/' + page)} />
   const accountLine = MOBILE
@@ -147,36 +170,33 @@ function SettingsMenu() {
 
   return <div className="narrow">
     <div className="hdr">
-      <button className="iconbtn" onClick={() => nav('/home')} aria-label={t('Home')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginLeft: 10 }}><h1>{t('Settings')}</h1></div>
+      {/* With nutrition alone Settings is a tab of its own: there is no Home to go back to. */}
+      {training && <button className="iconbtn" onClick={() => nav('/home')} aria-label={t('Home')}><Icon name="chevronLeft" /></button>}
+      <div style={{ flex: 1, marginLeft: training ? 10 : 0 }}><h1>{t('Settings')}</h1></div>
     </div>
 
     <Section>
       {link('account', 'personCircle', 'var(--grey)', accountLine, user ? user.name : undefined)}
     </Section>
 
-    <Section title={t('Training')}>
+    {training && <Section title={t('Training')}>
       {link('workout', 'figureRun', 'var(--green)', t('Effort per set, animations and screen'))}
       {link('rest', 'timer', 'var(--orange)', t('Rest times, sounds and screen flash'))}
       {link('progression', 'chartLine', 'var(--purple)', t('Target RIR, volume ramp and your feedback'))}
       {link('volume', 'target', 'var(--teal)', t('Sets per muscle group and how they count'))}
       {link('equipment', 'dumbbell', 'var(--blue)', t('Equipment profiles, bar and plates'))}
-    </Section>
+    </Section>}
 
-    <Section title={t('Modules')}>
-      {/* Nutrition (lib/modules.js): off gives its tab back to the exercise library and hides the
-          diary; nothing logged is deleted. */}
-      <Row icon="fork" iconTint="var(--orange)" title={t('Nutrition')} subtitle={t('Food diary with calorie and macro targets. Takes the place of Exercises in the bar; that opens from Plan.')}>
-        <Switch checked={isOn(S, 'nutrition')} onChange={v => update(s => { s.modules = { ...(s.modules || {}), nutrition: v } })} />
-      </Row>
+    <Section title={t('Modules')} footer={t('What you hide is not deleted: show it again and it is all there.')}>
+      <ShownModules />
       {/* The sheet its gear opens in any of its three views (sheets-nutrition.jsx). */}
       {isOn(S, 'nutrition') && <Row icon="gear" iconTint="var(--orange)" title={t('Nutrition settings')} subtitle={t('View, targets, meals, water, mode without figures and guide')}
         accessory="chevron" onClick={openNutritionSettings} />}
       {/* The AI Coach (Plan → Coach): off hides it everywhere and pauses its scheduled reviews;
-          nothing it saved is deleted (lib/modules.js). */}
-      <Row icon="sparkles" iconTint="var(--green)" title={t('AI Coach')} subtitle={t('Reviews your training and suggests changes. You still say yes or no.')}>
+          nothing it saved is deleted (lib/modules.js). It is part of training. */}
+      {training && <Row icon="sparkles" iconTint="var(--green)" title={t('AI Coach')} subtitle={t('Reviews your training and suggests changes. You still say yes or no.')}>
         <Switch checked={isOn(S, 'coach')} onChange={v => update(s => { s.modules = { ...(s.modules || {}), coach: v } })} />
-      </Row>
+      </Row>}
       {/* On the phone the Coach runs here, with no server: a model on this device (Ollama in
           Termux), on the home network, or a provider with your own key (views/CoachSetup.jsx). */}
       {MOBILE && isOn(S, 'coach') && <Row icon="wrench" iconTint="var(--green)" title={t('Set up the Coach on this phone')}
@@ -186,7 +206,7 @@ function SettingsMenu() {
     <Section title={t('App')}>
       {link('appearance', 'moon', 'var(--indigo)', t('Theme, color, size and body diagram'))}
       {link('language', 'globe', 'var(--blue)', (LANGS[S.lang || 'en'] || LANGS.en) + ' · ' + S.unit)}
-      {(user || MOBILE) && link('notifications', 'bell', 'var(--red)', t('Workout day reminder'))}
+      {training && (user || MOBILE) && link('notifications', 'bell', 'var(--red)', t('Workout day reminder'))}
       {link('data', 'folder', 'var(--teal)', t('Backups, sync, import and reset'))}
       {MOBILE && <UpdateRow />}
     </Section>
@@ -457,7 +477,7 @@ function LanguagePage() {
   // everywhere else both options would render the identical English name.
   const names = EXERCISE_NAME_LANGS.includes(S.lang || 'en')
   return <>
-  <Section footer={names ? t('Show the English term next to the translation, or the translation on its own. Any single exercise can also be renamed by hand from its detail page.') : null}>
+  <Section footer={names && isOn(S, 'training') ? t('Show the English term next to the translation, or the translation on its own. Any single exercise can also be renamed by hand from its detail page.') : null}>
     <SelectRow
       icon="globe" iconTint="var(--blue)" title={t('Language')}
       value={S.lang || 'en'} onChange={v => update(s => { s.lang = v })}
@@ -466,7 +486,7 @@ function LanguagePage() {
         subtitle: INSTR_LANGS.includes(k) ? null : t("Exercise instructions aren't available in this language yet — they stay in English."),
       }))}
     />
-    {names && <Row icon="pencil" iconTint="var(--purple)" title={t('Exercise names')}>
+    {names && isOn(S, 'training') && <Row icon="pencil" iconTint="var(--purple)" title={t('Exercise names')}>
       <Segmented className="seg-inline"
         options={[{ value: 'bilingual', label: t('With English') }, { value: 'local', label: t('Translated only') }]}
         value={S.exNameStyle === 'local' ? 'local' : 'bilingual'} onChange={v => update(s => { s.exNameStyle = v })} />
@@ -554,10 +574,10 @@ function DataPage() {
       <Row icon="shuffle" iconTint="var(--teal)" title={t('Import from another app')}
         subtitle={t('FitNotes, Strong, Hevy — or body weight from Apple Health')}
         accessory="chevron" onClick={() => importRef.current.click()} />
-      <Row icon="key" iconTint="var(--teal)" title={t('Import from Hevy')}
+      {isOn(S, 'training') && <Row icon="key" iconTint="var(--teal)" title={t('Import from Hevy')}
         subtitle={t('Pull your history with a Hevy Pro API key')}
-        accessory="chevron" onClick={importFromHevy} />
-      <Row icon="sparkles" iconTint="var(--acc)" title={t('Load starter plan (PPL)')} accessory="chevron" onClick={loadStarterPlan} />
+        accessory="chevron" onClick={importFromHevy} />}
+      {isOn(S, 'training') && <Row icon="sparkles" iconTint="var(--acc)" title={t('Load starter plan (PPL)')} accessory="chevron" onClick={loadStarterPlan} />}
     </Section>
     <Section>
       <Row icon="trash" iconTint="var(--red)" title={t('Reset everything')} danger onClick={() => confirmSheet({ title: t('Reset everything?'), message: t('Deletes your plan, workouts and body weight on this device. This cannot be undone.'), confirmText: t('Delete everything'), danger: true, onConfirm: () => { replaceState(JSON.parse(JSON.stringify(DEF)), true); nav('/home'); toast(t('All data reset')) } })} />

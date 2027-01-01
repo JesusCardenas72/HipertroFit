@@ -6,7 +6,7 @@ import { todayISO } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
 import { mesoState } from '../lib/mesocycle.js'
-import { isOn } from '../lib/modules.js'
+import { shownModules } from '../lib/modules.js'
 import { pausedFor } from '../lib/paused-workout.js'
 import { resumePausedWorkout } from '../sheets.jsx'
 
@@ -27,8 +27,8 @@ export default function TabBar({ onStart }) {
   // view from every screen, not only once you are on one of them.
   const deload = mesoState(S).deload
   // With nutrition on, its tab takes the library's place and the library opens from Plan.
-  const food = isOn(S, 'nutrition')
-  const on = k => cur === k || (food && cur === 'library' && k === 'plan') || (cur === 'history' && k === 'stats') || (cur === 'settings' && k === 'home')
+  const shown = shownModules(S), food = shown !== 'training'
+  const on = k => cur === k || (food && cur === 'library' && k === 'plan') || (cur === 'history' && k === 'stats') || (cur === 'settings' && k === (shown === 'nutrition' ? 'settings' : 'home'))
 
   // Today's routine left paused: the button resumes it, with the pause glyph.
   const todayR = S.active ? null : effectiveRoutine(S, todayISO())
@@ -46,6 +46,15 @@ export default function TabBar({ onStart }) {
       <span className="tabicn"><Icon name={icon} />{mark && <i className="tab-deload" aria-hidden="true"><Icon name="arrowDown" /></i>}</span>
       <span>{label}</span>
     </button>
+  )
+
+  // Nutrition alone: the diary, the weight it works from, and Settings, which Home's gear opens otherwise.
+  if (shown === 'nutrition') return (
+    <nav id="tabbar">
+      <Tab k="nutrition" icon="fork" to="/nutrition" label={t('Nutrition')} />
+      <Tab k="body" icon="scale" to="/body" label={t('Weight')} />
+      <Tab k="settings" icon="gear" to="/settings" label={t('Settings')} />
+    </nav>
   )
 
   return (

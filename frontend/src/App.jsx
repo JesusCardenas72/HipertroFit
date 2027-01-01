@@ -21,7 +21,7 @@ import { MicrocycleEndNotifier } from './components/MicrocycleActions.jsx'
 import SessionNotifier from './components/SessionNotifier.jsx'
 import { UpdateNotifier } from './components/AppUpdate.jsx'
 import { MOBILE } from './lib/mobile.js'
-import { setNutritionTab } from './lib/screen-nav.js'
+import { TAB_ROUTES, setTabs } from './lib/screen-nav.js'
 import RestTimer from './components/RestTimer.jsx'
 import TimerFlash from './components/TimerFlash.jsx'
 import Splash from './components/Splash.jsx'
@@ -37,7 +37,8 @@ import History from './views/History.jsx'
 import Library from './views/Library.jsx'
 import Settings from './views/Settings.jsx'
 import Admin from './views/Admin.jsx'
-import { isOn } from './lib/modules.js'
+import Body from './views/Body.jsx'
+import { isOn, shownModules } from './lib/modules.js'
 // The AI Coach (ported from openGym 1.4.5): screens most sessions never open, loaded on demand.
 const CoachChat = lazy(() => import('./views/CoachChat.jsx'))
 const CoachIntake = lazy(() => import('./views/CoachIntake.jsx'))
@@ -78,8 +79,9 @@ function Shell() {
   const activeId = useStore(s => s.S.active?.id)
   const active = useStore(s => !!s.S.active)
   const coachOn = useStore(s => isOn(s.S, 'coach'))
-  const nutritionOn = useStore(s => isOn(s.S, 'nutrition'))
-  setNutritionTab(nutritionOn)   // before the slider below reads the bar's order
+  const shown = useStore(s => shownModules(s.S))
+  const trainingOn = shown !== 'nutrition', nutritionOn = shown !== 'training'
+  setTabs(shown)   // before the slider below reads the bar's order
   const keepAwake = useStore(s => s.S.keepAwake)
   const exNameStyle = useStore(s => s.S.exNameStyle)
   const exNames = useStore(s => s.S.exNames)
@@ -128,7 +130,7 @@ function Shell() {
     return () => window.cancelAnimationFrame(frame)
   }, [loc.pathname, navType])
   // bound to the workout, not to the route — checking Stats mid-session keeps the screen on
-  useWakeLock(active && keepAwake !== false)
+  useWakeLock(active && trainingOn && keepAwake !== false)
 
   const authed = user || isGuest
   if (!ready && !authed) return (
@@ -146,24 +148,28 @@ function Shell() {
   const screen = pathname => (
     <ErrorBoundary>
       <Routes location={pathname}>
-        <Route path="/home" element={<Home />} />
-        <Route path="/plan" element={<Plan />} />
-        <Route path="/plan/r/:id" element={<RoutineEdit />} />
-        <Route path="/plan/generar" element={<PlanGenerate />} />
-        <Route path="/workout" element={<Workout />} />
-        <Route path="/stats" element={<Stats />} />
-        <Route path="/history" element={<History />} />
-        <Route path="/library" element={<Library />} />
+        {/* A module that is not shown has no routes: any link to it lands on the first tab. */}
+        {trainingOn && <>
+          <Route path="/home" element={<Home />} />
+          <Route path="/plan" element={<Plan />} />
+          <Route path="/plan/r/:id" element={<RoutineEdit />} />
+          <Route path="/plan/generar" element={<PlanGenerate />} />
+          <Route path="/workout" element={<Workout />} />
+          <Route path="/stats" element={<Stats />} />
+          <Route path="/history" element={<History />} />
+          <Route path="/library" element={<Library />} />
+        </>}
+        {!trainingOn && <Route path="/body" element={<Body />} />}
         {nutritionOn && <Route path="/nutrition" element={lazyEl(Nutrition)} />}
         <Route path="/settings/:page?" element={<Settings />} />
-        <Route path="/admin" element={user?.admin ? <Admin /> : <Navigate to="/home" replace />} />
+        <Route path="/admin" element={user?.admin ? <Admin /> : <Navigate to={TAB_ROUTES[0]} replace />} />
         {/* The Coach screens gate themselves on the instance config; the routes exist whenever the
             AI Coach is switched on, so a deep link from a notification lands somewhere sane. */}
         {coachOn && <Route path="/coach" element={lazyEl(CoachChat)} />}
         {coachOn && <Route path="/coach/intake" element={lazyEl(CoachIntake)} />}
         {coachOn && <Route path="/coach/proposal" element={<Navigate to="/coach" replace />} />}
         {coachOn && <Route path="/coach/setup" element={lazyEl(CoachSetup)} />}
-        <Route path="*" element={<Navigate to="/home" replace />} />
+        <Route path="*" element={<Navigate to={TAB_ROUTES[0]} replace />} />
       </Routes>
     </ErrorBoundary>
   )
@@ -181,9 +187,9 @@ function Shell() {
       <Modals />
       <Toast />
       <TimerFlash />
-      {authed && !needsMobileOnboarding && <DeloadNotifier />}
-      {authed && !needsMobileOnboarding && <MicrocycleEndNotifier />}
-      {authed && <SessionNotifier />}
+      {authed && trainingOn && !needsMobileOnboarding && <DeloadNotifier />}
+      {authed && trainingOn && !needsMobileOnboarding && <MicrocycleEndNotifier />}
+      {authed && trainingOn && <SessionNotifier />}
       {MOBILE && <UpdateNotifier />}
     </>
   )

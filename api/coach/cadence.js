@@ -11,7 +11,7 @@
  */
 import * as jobs from './jobs.js';
 import * as cfgStore from './config.js';
-import { isDue, reviewedAtOf, retryWaiting } from './core/due.js';
+import { coachOff, isDue, reviewedAtOf, retryWaiting } from './core/due.js';
 
 // Re-exported so nothing that reached it through this module has to move.
 export { isDue };
@@ -32,7 +32,7 @@ export function startCadence(deps) {
         const coach = S?.coach;
         if (!coach?.consent?.agreedAt) continue;         // consent revoked ⇒ cadence stops
         // Settings → Modules: the AI Coach switched off pauses the reviews; its setup stays.
-        if (S?.modules?.coach === false) continue;
+        if (coachOff(S)) continue;
         // A job still running, or a proposal nobody has answered, is not a reason for another:
         // a second review would only replace the first unread. status() also retires an
         // expired proposal, which a phone that stays closed never polls for.

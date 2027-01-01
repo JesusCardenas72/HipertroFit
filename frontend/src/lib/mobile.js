@@ -13,6 +13,7 @@ import { t } from './i18n-core.js'
 import { isoOf, todayISO } from './format.js'
 import { effectiveRoutineId } from './history.js'
 import { mesoState } from './mesocycle.js'
+import { isOn } from './modules.js'
 import { nextBackupName, backupsToPrune as pruneNumbered } from './backup-name.js'
 
 export const MOBILE = import.meta.env.VITE_MOBILE === '1'
@@ -118,7 +119,7 @@ const LEGACY_REMINDER_IDS = Array.from({ length: 7 }, (_, d) => ({ id: 100 + d }
 // completed-day suppression, and today's past-time rule stay deterministic in tests.
 export function buildReminderNotifications(S, now = new Date()) {
   const r = S?.reminder
-  if (!r?.on) return []
+  if (!r?.on || !isOn(S, 'training')) return []
   const routines = Array.isArray(S.routines) ? S.routines : []
   const completed = new Set((S.workouts || []).map(w => w.d))
   const state = { ...S, routines, week: S.week || {}, dayPlan: S.dayPlan || {} }

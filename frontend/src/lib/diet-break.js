@@ -15,6 +15,7 @@ import { cycleHistory } from './cycle-history.js'
 import { isDeloadWorkout, mesoState } from './mesocycle.js'
 import { cycleLayout, isExtra } from './microcycle.js'
 import { isPartial } from './workout-parts.js'
+import { isOn } from './modules.js'
 import { shiftDay } from './food-log.js'
 import { targets } from './nutrition-math.js'
 import { todayISO } from './format.js'
@@ -80,10 +81,11 @@ export const atMaintenance = (S, protein) => {
   return { ...S, nutrition: { ...n, goal: 'keep', proteinPerKg: n.proteinPerKg > 0 ? n.proteinPerKg : protein } }
 }
 
-/** Where the breaks stand: { now, next, deload: 'now' | 'next' | null }. `next` is one on a date. */
+/** Where the breaks stand: { now, next, deload: 'now' | 'next' | null }. `next` is one on a date. With
+ *  training hidden no deload is under way, whatever its microcycle was left at. */
 export function breakState(S, today = todayISO()) {
   const l = breaksOf(S, today), m = mesoState(S)
-  return { now: l.find(covers(today)) || null, next: l.find(b => b.from > today) || null, deload: m.deload && !m.complete ? 'now' : m.next ? 'next' : null }
+  return { now: l.find(covers(today)) || null, next: l.find(b => b.from > today) || null, deload: !isOn(S, 'training') ? null : m.deload && !m.complete ? 'now' : m.next ? 'next' : null }
 }
 
 /** Days of deficit in a row up to today, since the goal, the diary or the last break; 0 with the
