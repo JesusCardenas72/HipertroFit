@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { foodRow } from './FoodDrag.jsx'
 import Icon from './Icon.jsx'
 import { Button, Stepper } from './ui.jsx'
 import { useStore } from '../store/useStore.js'
@@ -10,10 +11,15 @@ import { tappable } from '../lib/use-sheet-keyboard.js'
 import { portionLabel } from '../lib/food-portions.js'
 import { totals } from '../lib/food-log.js'
 import { addPart, addToGroup, edited, nextAmount, partsOf, removeGroup, replaceEntry, replacePart, takeOut, withAmount } from '../lib/food-parts.js'
+import { partKey } from '../lib/food-move.js'
 import { ProteinTag, amountText, macroLine, useQuiet, openEntry, openFoodPicker, openGroup, openPart, openSaveDish, openSaveMeal } from '../sheets-food.jsx'
 
-// A recipe or a saved meal in the diary: one row that opens to show what it is made of, where every
-// food can be changed on the spot (lib/food-parts.js). Only that day's record changes.
+// A recipe in the diary: one row that opens to show what it is made of, where every
+// food can be changed on the spot (lib/food-parts.js). Only that day's record changes. Held, any of
+// them is moved or opens its menu (FoodDrag.jsx).
+
+/** Cut and not pasted yet: it stays where it is, faded. */
+const useCut = key => useUI(s => !!s.foodClip?.cut && s.foodClip.what.key === key) ? ' food-cut' : ''
 
 const MACROS = [['p', 4, 'var(--blue)'], ['c', 4, 'var(--orange)'], ['f', 9, 'var(--purple)']]
 
@@ -30,8 +36,8 @@ function EnergyBar({ v, of }) {
 
 /** A food of the diary on its own: tap to change it. */
 export function FoodRow({ e }) {
-  const hush = useQuiet()
-  return <div className="food-e" {...tappable(() => openEntry(e))}>
+  const hush = useQuiet(), cut = useCut(e.id)
+  return <div className={'food-e' + cut} {...foodRow('food', e.id, e.m)} {...tappable(() => openEntry(e))}>
     <span className="grow"><span className="food-n">{e.n || t('Quick add')}</span>
       <span className="small muted">{[e.b, amountText(e)].filter(Boolean).join(' · ')}</span></span>
     {hush ? <ProteinTag v={e} g={e.g} /> : <span className="food-k"><b>{fmtNum(Math.round(e.k))}</b><span className="dim small">{macroLine(e)}</span></span>}
@@ -39,8 +45,8 @@ export function FoodRow({ e }) {
 }
 
 // One food inside: name and what it brings, and its amount to change without leaving the row.
-function Part({ item, whole, onChange, onOpen, onSwap, onRemove }) {
-  const name = item.n || t('Quick add'), hush = useQuiet()
+function Part({ id, meal, item, whole, onChange, onOpen, onSwap, onRemove }) {
+  const name = item.n || t('Quick add'), hush = useQuiet(), cut = useCut(id)
   // What the food was before this run of changes, for as long as nothing else has touched it.
   const run = useRef(null)
   const [blank, setBlank] = useState(false)   // the field emptied to type another number
@@ -55,7 +61,7 @@ function Part({ item, whole, onChange, onOpen, onSwap, onRemove }) {
   // A portion gives amounts like 33.33 g: a decimal is enough, except for what is being typed.
   const shown = run.current?.q === item.q || (item.u && item.u !== 'g') ? item.q : Math.round(item.q * 10) / 10 || item.q
   const share = whole > 0 ? Math.round(item.k / whole * 100) : null
-  return <li className="food-part">
+  return <li className={'food-part' + cut} {...foodRow('part', id, meal)}>
     <div className="food-part-h" {...tappable(onOpen)}>
       <span className="grow"><span className="food-n">{name}</span>{!hush && <span className="small muted">{macroLine(item)}</span>}</span>
       {hush ? <ProteinTag v={item} g={item.g} /> : <span className="food-k"><span><b>{fmtNum(Math.round(item.k))}</b><span className="dim small"> kcal</span></span>
@@ -73,11 +79,12 @@ function Part({ item, whole, onChange, onOpen, onSwap, onRemove }) {
   </li>
 }
 
-// The row and what unfolds under it, for a dish (`e`) and for a saved meal (`grp`, `entries`).
-function Unfold({ id, name, sub, sum, weight, changed, count, children }) {
-  const open = useUI(s => !!s.foodOpen[id]), hush = useQuiet()
+// The row and what unfolds under it, for a dish (`e`) and for one logged food by food (`grp`,
+// `entries`).
+function Unfold({ id, meal, name, sub, sum, weight, changed, count, children }) {
+  const open = useUI(s => !!s.foodOpen[id]), hush = useQuiet(), cut = useCut(id)
   const toggle = () => useUI.getState().openFood(id, !open)
-  return <div className={'food-cx' + (open ? ' open' : '')}>
+  return <div className={'food-cx' + (open ? ' open' : '') + cut} {...foodRow('recipe', id, meal, open)}>
     <div className="food-e" aria-expanded={open} aria-controls={'food-in-' + id} {...tappable(toggle)}>
       <span className="food-cx-i" aria-hidden="true"><Icon name="chevronDown" /></span>
       <span className="grow"><span className="food-n">{name}{changed && <span className="food-ed">{t('Changed')}</span>}</span>
@@ -125,8 +132,8 @@ export function DishRow({ e }) {
   if (!parts) return <FoodRow e={e} />
   const put = (id, item) => { undo.clear(); update(s => replacePart(s, e.id, id, item)) }
   const take = i => parts.length > 1 ? undo.take(e, i) : lastOne(e.n, () => undo.take(e, i))
-  return <Unfold id={e.id} name={e.n} sub={amountText(e)} sum={e} weight={e.g} changed={edited(e)} count={parts.length}>
-    <ul className="food-parts">{parts.map(i => <Part key={i.id} item={i} whole={e.k} onChange={n => put(i.id, n)}
+  return <Unfold id={e.id} meal={e.m} name={e.n} sub={amountText(e)} sum={e} weight={e.g} changed={edited(e)} count={parts.length}>
+    <ul className="food-parts">{parts.map(i => <Part key={i.id} id={partKey(e.id, i.id)} meal={e.m} item={i} whole={e.k} onChange={n => put(i.id, n)}
       onOpen={() => openPart(i, { onItem: n => put(i.id, n), onRemove: () => take(i) })}
       onSwap={() => swap(i, n => put(i.id, n))} onRemove={() => take(i)} />)}</ul>
     {undo.note}
@@ -135,15 +142,15 @@ export function DishRow({ e }) {
   </Unfold>
 }
 
-/** A saved meal eaten: its foods, each still a record of its own. */
+/** A recipe logged food by food (`grp`, lib/food-parts.js): each is still a record of its own. */
 export function GroupRow({ grp, entries }) {
   const update = useStore(s => s.update)
   const undo = useUndo()
   const sum = totals(entries)
   const put = (id, item) => { undo.clear(); update(s => replaceEntry(s, id, item)) }
   const take = e => entries.length > 1 ? undo.take(null, e) : lastOne(grp.n, () => update(s => removeGroup(s, grp.id)))
-  return <Unfold id={grp.id} name={grp.n} sum={sum} weight={entries.reduce((a, e) => a + (e.g || 0), 0)} changed={edited(null, entries)} count={entries.length}>
-    <ul className="food-parts">{entries.map(e => <Part key={e.id} item={e} whole={sum.k} onChange={n => put(e.id, n)}
+  return <Unfold id={grp.id} meal={entries[0].m} name={grp.n} sum={sum} weight={entries.reduce((a, e) => a + (e.g || 0), 0)} changed={edited(null, entries)} count={entries.length}>
+    <ul className="food-parts">{entries.map(e => <Part key={e.id} id={partKey(grp.id, e.id)} meal={e.m} item={e} whole={sum.k} onChange={n => put(e.id, n)}
       onOpen={() => openEntry(e)} onSwap={() => swap(e, n => put(e.id, n))} onRemove={() => take(e)} />)}</ul>
     {undo.note}
     <Acts onAdd={() => openFoodPicker({ onItem: n => { undo.clear(); update(s => addToGroup(s, grp.id, n)) } })}

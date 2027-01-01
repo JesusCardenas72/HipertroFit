@@ -4,6 +4,7 @@ import NumField from './NumField.jsx'
 import { Button, Row } from './ui.jsx'
 import { BreakHint, useBreakHint } from './DietBreak.jsx'
 import { Why, openEvidence } from './Evidence.jsx'
+import { foodRow } from './FoodDrag.jsx'
 import { DishRow, GroupRow } from './FoodParts.jsx'
 import { wordsOf } from './NutritionMetrics.jsx'
 import { useStore } from '../store/useStore.js'
@@ -22,6 +23,7 @@ import { metricsOf } from '../lib/nutrition-metrics.js'
 import { closeTip, tipOf } from '../lib/nutrition-tips.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { ActionBtn, EXTRA_NAME, openCopy, openFoodPicker, openSaveMeal, openScanner } from '../sheets-food.jsx'
+import { PasteHere } from '../sheets-food-move.jsx'
 import { noteText, openGoalPart, openGoals } from '../sheets-goals.jsx'
 
 // The pieces of one day of the diary. views/Nutrition.jsx puts them together in its three views.
@@ -223,7 +225,7 @@ const toastCopied = n => useUI.getState().toast(t('{0} foods copied', n))
 const openMeal = ({ d, meal, entries }) => useUI.getState().openSheet(close => {
   const go = f => () => { close(); f() }
   return <><h3>{mealName(meal, t)}</h3><div className="sect-b">
-    <Row icon="folder" title={t('Save to repeat it')} subtitle={t('Its foods together, to log them again in one go.')} onClick={go(() => openSaveMeal(entries))} />
+    <Row icon="folder" title={t('Save as a recipe')} subtitle={t('Its foods together, to log them again in one go.')} onClick={go(() => openSaveMeal(entries))} />
     {!meal.gone && <Row icon="copy" title={t('Copy from another day')} onClick={go(() => openCopy({ d, meal: meal.id }))} />}
   </div></>
 })
@@ -240,6 +242,7 @@ function MealBody({ S, d, meal, entries, T, day }) {
       {MEAL_MACROS.map(([k, n, color]) => <span key={k}><b style={{ color }}>{t(n)}</b> <b>{fmtNum(sum[k])} g</b>{share[k] != null && <span className="muted"> {share[k]} %</span>}</span>)}
     </div>}
     {entries.length > 0 && <div className="food-tight">{mealRows(entries).map(r => r.grp ? <GroupRow key={r.grp.id} grp={r.grp} entries={r.entries} /> : <DishRow key={r.e.id} e={r.e} />)}</div>}
+    {!meal.gone && <PasteHere d={d} meal={meal.id} />}
     {from && <div className="row" style={{ gap: 4 }}>
       <Button size="sm" variant="ghost" icon="copy" onClick={copy}>
         {from === shiftDay(d, -1) ? t("Copy yesterday's") : t('Copy from {0}', fmtDate(from, true))}</Button>
@@ -261,7 +264,7 @@ function MealTools({ S, d, meal, entries, T, more = true }) {
 
 /** A meal in a card of its own. The whole header adds to it: the button's hit area covers it. */
 export const Meal = x => <section className="card food-meal-c" id={'food-meal-' + x.meal.id}>
-  <div className="food-meal-h row between">
+  <div className="food-meal-h row between" {...foodRow('meal', 'meal:' + x.meal.id, x.meal.id)}>
     <h2 style={{ margin: 0 }}>{mealName(x.meal, t)}</h2>
     <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}><MealTools {...x} /></div>
   </div>
@@ -275,7 +278,7 @@ export function MealList({ meals, ...x }) {
     {meals.map(({ meal, entries }) => {
       const on = open === meal.id, id = 'food-line-' + meal.id
       return <div key={meal.id} className="food-line" id={'food-meal-' + meal.id}>
-        <div className="food-line-h" aria-expanded={on} aria-controls={id} {...tappable(() => setOpen(on ? null : meal.id))}>
+        <div className="food-line-h" {...foodRow('meal', 'meal:' + meal.id, meal.id, on)} aria-expanded={on} aria-controls={id} {...tappable(() => setOpen(on ? null : meal.id))}>
           <Icon name={on ? 'chevronDown' : 'chevronRight'} />
           <div className="grow"><b>{mealName(meal, t)}</b>{!on && <span className="small muted">{entries.length ? entries.map(e => e.n || t('Quick add')).join(', ') : t('Nothing logged')}</span>}</div>
           <MealTools {...x} meal={meal} entries={entries} more={on} />

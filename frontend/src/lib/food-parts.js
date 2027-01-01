@@ -1,10 +1,11 @@
-// What a recipe or a saved meal is made of once it is in the diary, and changing it there. Neither
-// ever touches S.recipes: what was eaten that day is one thing, the recipe another.
+// What a recipe is made of once it is in the diary, and changing it there. It
+// never touches S.recipes: what was eaten that day is one thing, the recipe another (what has been
+// moved in or out can be taken to it, if the user says so: lib/food-move.js).
 //
 // - A recipe is one record (one dish) with its ingredients in `items`, in the amounts eaten. Its
 //   values are always their sum, so everything that adds up the diary keeps reading one record.
-// - A saved meal is one record per food, held together by the same `grp`, so each food is still
-//   offered again, moved and merged between devices on its own.
+// - One logged as a "saved meal", before they were all recipes, is one record per food, held
+//   together by the same `grp`. None are made any more, but the days that have them keep them.
 //
 // Pure, as lib/food-log.js: takes the state (or a store draft), reads no store.
 import { VALUES } from './food-values.js'
@@ -56,7 +57,7 @@ export function nextAmount(q, u, dir) {
 
 /* ---------- a dish (on a store draft) ---------- */
 // What it weighs follows what goes in, keeping the water it took up or lost when cooked.
-function setParts(s, id, change) {
+export function setParts(s, id, change) {
   s.foodLog = (s.foodLog || []).flatMap(e => {
     if (e.id !== id) return [e]
     const was = partsOf(s, e)

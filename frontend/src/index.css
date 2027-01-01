@@ -2928,7 +2928,7 @@ body:has([data-view="board"]) #timer .skip{min-width:0;margin:0;padding:0 13px}
 .food-e .grow,.food-e .food-n{min-width:0;overflow-wrap:anywhere}
 .food-n{display:block;line-height:1.25}
 .food-k{display:flex;flex-direction:column;align-items:flex-end;flex:none;text-align:right}
-/* a recipe or a saved meal: a row that unfolds what it is made of (components/FoodParts.jsx) */
+/* a recipe: a row that unfolds what it is made of (components/FoodParts.jsx) */
 .food-cx{margin-top:8px;border-radius:var(--r);background:var(--surface-2);box-shadow:var(--lift);overflow:clip}
 .food-cx>.food-e{margin-top:0;box-shadow:none}
 .food-cx-i{flex:none;display:grid;place-items:center;width:28px;height:28px;margin:0 -4px 0 -4px;border-radius:50%;color:var(--acc);
@@ -2960,6 +2960,29 @@ body:has([data-view="board"]) #timer .skip{min-width:0;margin:0;padding:0 13px}
 .food-undo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 12px;border-top:1px solid var(--sep)}
 .food-cx-a .btn{flex:1 1 auto}
 .food-cx-a{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--sep)}
+/* Hold a food or a recipe of the diary to move it or open its menu (components/FoodDrag.jsx). The rows
+   ride the springs of components/routineMagnets.js, which own every transform */
+.food-drag{position:relative}
+.food-drag .food-e,.food-drag .food-part{touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.food-drag.is-reordering [data-ex-index],.food-drag.routine-live [data-ex-index]{transition:none!important}
+.food-drag.is-reordering{user-select:none;-webkit-user-select:none}
+.food-drag.is-reordering [data-ex-index]:not(.is-dragging):not(.magnet){opacity:.8}
+.food-drag[data-folded] .food-cx-w{display:none}
+/* what is lifted comes out of its recipe and of its meal, over everything after them */
+.food-drag.is-reordering :is(.food-cx,.food-cx-w>div){overflow:visible}
+.food-drag.is-reordering :is(.food-cx,.food-meal-c):has(.is-dragging){position:relative;z-index:3}
+:root[data-theme] .food-drag [data-ex-index].is-dragging{position:relative;z-index:4;pointer-events:none;border-radius:var(--r);border-top-color:transparent;
+  background:var(--surface-3)!important;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+/* these have no margin of their own */
+:root[data-theme] :is(.food-tight>.food-e,.food-part).is-dragging{box-shadow:0 0 0 8px var(--surface-3),0 10px 28px 8px rgba(0,0,0,.28)}
+.food-dock{transition:opacity var(--fast)}
+.food-drag.is-reordering~.food-dock{opacity:0}
+.food-drag [data-ex-index].magnet{position:relative;z-index:1;border-radius:var(--r);box-shadow:0 0 0 2.5px var(--acc),0 0 14px var(--acc)}
+.food-drag>.routine-drop-indicator{z-index:5}
+.food-drag>.routine-drop-indicator.in{left:28px;right:28px}
+.food-cut{opacity:.45!important}
+.food-paste{gap:4px;margin-top:10px}
+.food-paste .btn:first-child{flex:1;min-width:0}
 .food-tick{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:var(--green);background:var(--surface-3)}
 .food-tick.on{color:#fff;background:var(--green)}
 .food-pr{flex:none;padding:2px 9px;border-radius:99px;font-size:calc(12px * var(--fs));font-weight:600;color:var(--blue);

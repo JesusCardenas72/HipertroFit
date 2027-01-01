@@ -187,6 +187,12 @@ export function createListEngine({ list, svg, goo, getEntries, rowSelector = '[d
   return {
     get base() { return base },
     remeasure() { base = measure(); return base },
+    /** A row that goes by another key from now on keeps its spring, and glides like the rest. */
+    rekey(from, to) {
+      const sp = springs.get(from), row = base?.byKey.get(from)
+      if (sp) { springs.delete(from); springs.set(to, sp) }
+      if (row) { base.byKey.delete(from); base.byKey.set(to, row) }
+    },
     // After the list re-renders, every row starts from where it was drawn a moment ago and
     // springs to where it now belongs — a drop is a glide, not a jump.
     relayout() {

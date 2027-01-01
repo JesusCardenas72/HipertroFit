@@ -143,7 +143,7 @@ nutrition: { sex, birthYear, heightCm, activity, goal, rate, proteinPerKg, fatPe
 foodLog:   [{ id, d, t, m, src, n, q, u, g, k, p, c, f, fb }]  // una entrada por alimento
 myFoods:   [{ id, n, b, ean, k, p, c, f, por: { serv } }]      // valores por 100 g
 foodPrefs: { [src]: { q, u, fav, at } }                        // última cantidad y favoritos
-recipes:   [{ id, n, servings, weight, items: [] }]            // kind: 'meal' = comida guardada
+recipes:   [{ id, n, servings, weight, items: [] }]            // kind: 'meal' = antigua comida guardada, se lee como receta
 water:     { 'YYYY-MM-DD': ml }
 ```
 
@@ -168,8 +168,9 @@ water:     { 'YYYY-MM-DD': ml }
 | `lib/food-quiet.js` | Modo sin cifras: proteína en palabras y comidas por tamaño |
 | `lib/food-day.js` | Objetivos de día de entreno y de descanso, agua |
 | `lib/calorie-bank.js`, `components/CalorieBank.jsx` | Bolsa de calorías de la semana: lo que sobra un día sirve para otro, y lo que se pasa se compensa |
-| `lib/recipes.js` | Recetas y comidas guardadas |
-| `lib/food-parts.js`, `components/FoodParts.jsx` | Receta o comida guardada ya registrada: se despliega y se edita solo en ese día |
+| `lib/recipes.js` | Recetas |
+| `lib/food-parts.js`, `components/FoodParts.jsx` | Receta ya registrada: se despliega y se edita solo en ese día |
+| `lib/food-move.js`, `components/FoodDrag.jsx`, `sheets-food-move.jsx` | Mantener pulsado en el diario: arrastrar entre comidas y recetas, o eliminar, copiar, cortar y pegar; pregunta si llevar el cambio a la receta |
 | `lib/off.js` | OFF v3: límite de peticiones, unidades, validación |
 | `lib/barcode.js`, `lib/scanner.js` | Validar EAN/UPC y saber qué alimento es; leer con la cámara |
 | `lib/label-camera.js`, `lib/nutrition-label.js` | Fotografiar la tabla nutricional y sacar de ella los valores por 100 g |

@@ -40,7 +40,7 @@ beforeEach(async () => {
   localStorage.setItem('gym_guest', '1')
   // No network: the products are missing and the everyday foods have to do.
   vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('offline'))))
-  useUI.setState({ sheets: [] })
+  useUI.setState({ sheets: [], foodClip: null })
   useStore.setState({ S: { ...JSON.parse(JSON.stringify(DEF)), bodyweight: [{ d: '2026-12-01', w: 80 }] }, user: null })
   box = document.body.appendChild(document.createElement('div'))
   root = createRoot(box)
@@ -199,15 +199,15 @@ const setS = patch => act(async () => useStore.getState().update(s => Object.ass
 it('a logged meal is saved and repeated with one tap', async () => {
   await setS({ foodLog: [log('a'), log('b', { src: 'q', n: 'Sauce', g: undefined, u: undefined, q: undefined, k: 50 })] })
   await click(byText(/^Options of Lunch$/))
-  await click(byText(/^Save to repeat it/))
+  await click(byText(/^Save as a recipe/))
   type(document.querySelector('.sheet input[aria-label="Name"]'), 'My lunch')
   await click(buttons().filter(b => b.textContent === 'Save').pop())
-  expect(S().recipes[0]).toMatchObject({ n: 'My lunch', kind: 'meal' })
+  expect(S().recipes[0]).toMatchObject({ n: 'My lunch', servings: 1 })
   await click(byText(/^Add to Dinner$/))
   await click(byText(/^Recipes$/))
   await click(byText(/^My lunch/))
   await click(buttons().filter(b => b.textContent === 'Add').pop())
-  expect(S().foodLog.filter(e => e.m === 'dinner').map(e => e.k)).toEqual([360, 50])
+  expect(S().foodLog.filter(e => e.m === 'dinner')).toMatchObject([{ k: 410, items: [{ k: 360 }, { k: 50 }] }])
 })
 
 it('a recipe takes its ingredients from the picker and is logged by the serving', async () => {
@@ -288,7 +288,7 @@ it('counts steps and sessions once switched on', async () => {
 const item = more => { const { d, t, m, ...i } = log('x', more); return i }
 const row = re => [...document.querySelectorAll('.food-cx')].find(x => re.test(x.querySelector('.food-n').textContent))
 
-it('a saved meal unfolds in the diary once added, and its foods are changed there', async () => {
+it('a saved meal of before is added as a recipe: it unfolds in the diary, and its foods are changed there', async () => {
   const recipes = [{ id: 'R', n: 'My lunch', kind: 'meal', items: [item({ id: '1' }), item({ id: '2', src: 'g:2', n: 'Oil', q: 10, g: 10, k: 90, p: 0, c: 0, f: 10 })] }]
   await setS({ recipes })
   await click(byText(/^Add to Lunch$/))
@@ -302,17 +302,18 @@ it('a saved meal unfolds in the diary once added, and its foods are changed ther
 
   // Emptied and typed again, digit by digit.
   const f = box.querySelector('.food-part input')
-  type(f, ''); expect(S().foodLog[0].q).toBe(100)
+  const foods = () => S().foodLog[0].items
+  type(f, ''); expect(foods()[0].q).toBe(100)
   type(f, '1'); type(f, '15'); type(f, '150')
-  expect(S().foodLog[0]).toMatchObject({ q: 150, k: 540, p: 10.5 })
+  expect(foods()[0]).toMatchObject({ q: 150, k: 540, p: 10.5 })
   expect(head.textContent).toMatch(/Changed/)
   await click(box.querySelector('[aria-label="Increase"]'))
-  expect(S().foodLog[0].q).toBe(160)
+  expect(foods()[0].q).toBe(160)
 
   await click(byText(/^Remove Oil$/))
-  expect(S().foodLog).toHaveLength(1)
+  expect(foods()).toHaveLength(1)
   await click(byText(/^Undo$/))
-  expect(S().foodLog.map(e => e.n)).toEqual(['Rice', 'Oil'])
+  expect(foods().map(e => e.n)).toEqual(['Rice', 'Oil'])
   expect(S().recipes).toEqual(recipes)
   await click(head)
   expect(head.getAttribute('aria-expanded')).toBe('false')
@@ -530,7 +531,7 @@ it('a food of a past day goes to today in the amount and meal picked, leaving th
   expect(S().foodLog[0]).toMatchObject({ id: 'a', d: past(1), g: 100, k: 200 })
 })
 
-it('a saved meal of a past day is copied whole', async () => {
+it('a recipe logged food by food on a past day is copied whole', async () => {
   const grp = { id: 'G', n: 'Usual', c: 2 }
   await fill([{ id: 'a', d: past(1), m: 'lunch', n: 'Rice', grp }, { id: 'b', d: past(1), m: 'lunch', n: 'Tuna', grp }])
   await click(byText(/^Previous day$/))
@@ -652,13 +653,13 @@ it('four sections: the diary, the own foods, how it goes and the targets', async
   expect(box.querySelector('[data-testid=food-summary]')).not.toBe(null)
   await tab('Foods')
   const shelf = () => box.querySelector('[data-testid=food-shelf]').textContent
-  expect(shelf()).toMatch(/Saved meals.*My lunch.*Recipes.*Paella.*Own foods.*Bread/)
+  expect(shelf()).toMatch(/^(?!.*Saved meals).*Recipes.*My lunch.*Paella.*Own foods.*Bread/)
   type(box.querySelector('[data-testid=food-shelf] input'), 'pael')
   expect(shelf()).not.toMatch(/Bread|My lunch/)
   type(box.querySelector('[data-testid=food-shelf] input'), '')
   await click(byText(/^Log My lunch$/))
   await click(buttons().filter(b => b.textContent === 'Add').pop())
-  expect(today1().map(e => e.n)).toEqual(['Rice'])
+  expect(today1()).toMatchObject([{ n: 'My lunch', items: [{ n: 'Rice' }] }])
   await click([...box.querySelectorAll('[data-testid=food-shelf] .lrow')].find(x => /Bread/.test(x.textContent)))
   expect(document.querySelector('.sheet input[placeholder="Name"]').value).toBe('Bread')
   await act(async () => useUI.setState({ sheets: [] }))
@@ -734,4 +735,56 @@ it('the calorie bank: turned on in the targets, on the day in every view, and ne
   expect(document.querySelector('[data-testid=bank-sheet]')).toBeTruthy()
   await act(async () => useStore.getState().update(s => { s.nutrition = { ...s.nutrition, quiet: true } }))
   expect(card()).toBe(null)
+})
+
+/* ---------- held: its menu, and moving it ---------- */
+const diary = () => setS({
+  recipes: [{ id: 'P', n: 'Paella', servings: 2, items: [item({ id: '1', q: 200, g: 200, k: 720, p: 14, c: 156, f: 2 }), item({ id: '2', src: 'g:2', n: 'Oil', q: 20, g: 20, k: 180, p: 0, c: 0, f: 20 })] }],
+  foodLog: [
+    log('z', { src: 'r:P', n: 'Paella', q: 1, u: 'serv', g: 110, k: 450, p: 7, c: 78, f: 11, items: [item({ id: '1' }), item({ id: '2', src: 'g:2', n: 'Oil', q: 10, g: 10, k: 90, p: 0, c: 0, f: 10 })] }),
+    log('b', { n: 'Bread', src: 'g:5', t: 2 }),
+  ],
+})
+const held = key => document.querySelector(`[data-food-row="${key}"]`)
+const menu = key => act(async () => {
+  const el = held(key)
+  ;(el.querySelector('.food-e') || el).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+})
+const names = m => S().foodLog.filter(e => e.m === m).map(e => e.n)
+
+it('a recipe is deleted from its menu, and stays among the recipes', async () => {
+  await diary()
+  await menu('z')
+  await click(inSheet(/^Delete$/))
+  expect(names('lunch')).toEqual(['Paella', 'Bread'])   // asked first
+  await click(buttons().filter(b => b.textContent === 'Delete').pop())
+  expect(names('lunch')).toEqual(['Bread'])
+  expect(S().recipes).toHaveLength(1)
+})
+
+it('a food is cut and pasted in a recipe, which is only saved if told to', async () => {
+  await diary()
+  await menu('b')
+  expect(inSheet(/^Paste$/).disabled).toBe(true)
+  await click(inSheet(/^Cut$/))
+  expect(held('b').className).toMatch(/food-cut/)
+  await menu('z')
+  await click(inSheet(/^Paste Bread in this recipe$/))
+  expect(names('lunch')).toEqual(['Paella'])
+  expect(S().foodLog[0].items.map(i => i.n)).toEqual(['Rice', 'Oil', 'Bread'])
+  expect(S().recipes[0].items).toHaveLength(2)
+  await click(byText(/^Save in the recipe$/))
+  // Half of what was cooked was eaten: twice as much in the whole.
+  expect(S().recipes[0].items.map(i => [i.n, i.g])).toEqual([['Rice', 200], ['Oil', 20], ['Bread', 200]])
+})
+
+it('a copy goes to an empty meal from its own button', async () => {
+  await diary()
+  await menu('z/2')
+  await click(inSheet(/^Copy$/))
+  await click([...document.getElementById('food-meal-dinner').querySelectorAll('button')].find(b => /^Paste Oil here$/.test(b.textContent)))
+  expect(names('dinner')).toEqual(['Oil'])
+  expect(S().foodLog[0].items).toHaveLength(2)
+  await click(byText(/^Stop pasting$/))
+  expect(byText(/^Paste Oil here$/)).toBe(undefined)
 })

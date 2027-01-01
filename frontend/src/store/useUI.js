@@ -163,7 +163,8 @@ export const useUI = create((set, get) => ({
   resumeId: 0,         // bumped by "Resume": the workout screen re-centres the set to do next
   resumePending: false, // set with it, consumed by the workout screen once it has acted on it
 
-  foodOpen: {},        // dishes and saved meals unfolded in the food diary, by id
+  foodClip: null,      // copied or cut in the food diary: { cut, what } (lookUp in lib/food-move.js)
+  foodOpen: {},        // recipes unfolded in the food diary, by id
   openFood(id, on = true) { set(s => ({ foodOpen: { ...s.foodOpen, [id]: on } })) },
 
   resumeWorkout() { set(s => ({ resumeId: s.resumeId + 1, resumePending: true })) },

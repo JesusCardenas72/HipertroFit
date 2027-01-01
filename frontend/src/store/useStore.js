@@ -115,7 +115,7 @@ export const DEF = {
   // Nutrition (lib/nutrition-math.js, lib/food-log.js): the profile and goal the daily targets are
   // worked out from (null = never set up), the diary, the user's own foods, and per food the last
   // amount and whether it is a favourite. The catalogue is not here: see lib/food-pack.js.
-  // Recipes and saved meals are lib/recipes.js; water, ml by day, lib/food-day.js.
+  // Recipes are lib/recipes.js; water, ml by day, lib/food-day.js.
   nutrition: null, foodLog: [], myFoods: [], foodPrefs: {}, recipes: [], water: {}, steps: {},
 }
 const clone = o => JSON.parse(JSON.stringify(o))

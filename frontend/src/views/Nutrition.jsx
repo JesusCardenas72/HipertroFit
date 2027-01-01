@@ -5,6 +5,7 @@ import { BankCard } from '../components/CalorieBank.jsx'
 import { BreakBand } from '../components/DietBreak.jsx'
 import { openGuide } from '../components/Evidence.jsx'
 import { AddDock, CopyDay, DayRow, Meal, MealList, Movement, Notice, QuietSummary, Summary, Water, useNotice } from '../components/FoodDay.jsx'
+import FoodDrag from '../components/FoodDrag.jsx'
 import FoodShelf from '../components/FoodShelf.jsx'
 import FoodTrends, { openTrends } from '../components/FoodTrends.jsx'
 import { MetricsLine } from '../components/NutritionMetrics.jsx'
@@ -58,7 +59,7 @@ function DayList({ d, children }) {
     {top}
     {today && <Notice x={notice} />}
     {empty && <CopyDay S={x.S} d={d} />}
-    {meals.map(m => <Meal key={m.meal.id} {...x} {...m} />)}
+    <FoodDrag d={d}>{meals.map(m => <Meal key={m.meal.id} {...x} {...m} />)}</FoodDrag>
     {children}
     <AddDock S={x.S} d={d} meals={meals} />
   </>
@@ -94,7 +95,7 @@ function OneScreen({ d, setD }) {
     <DayRow d={d} setD={setD} />
     {top}
     {empty && <CopyDay S={x.S} d={d} />}
-    <MealList key={d} {...x} meals={meals} />
+    <FoodDrag d={d}><MealList key={d} {...x} meals={meals} /></FoodDrag>
     <div className="tiles">
       <Tile icon="folder" tint="var(--acc)" name={t('Your foods')} says={t('And recipes')} onClick={openShelf} />
       <Tile icon="chart" tint="var(--blue)" name={t('Trends')} says={notice ? t('One notice') : t('Your averages')} onClick={openTrends} />

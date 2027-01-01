@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addPart, addToGroup, changeGroup, edited, mealRows, nextAmount, partsOf, removeGroup, removePart, replaceEntry, replacePart, takeOut, withAmount } from './food-parts.js'
 import { addFood, copyDay, editEntry, foodOfEntry, partial, quickAdd, totals } from './food-log.js'
-import { itemOf, itemsOf, logMeal, recipeFood, saveRecipe } from './recipes.js'
+import { itemOf, recipeFood, saveRecipe } from './recipes.js'
 
 const rice = { src: 'g:1', n: 'Arroz', k: 360, p: 7, c: 78, f: 1, por: { cup: 200 } }
 const oil = { src: 'g:2', n: 'Aceite', k: 900, p: 0, c: 0, f: 100, por: { tbsp: 10 } }
@@ -73,13 +73,11 @@ describe('a recipe in the diary', () => {
   })
 })
 
-describe('a saved meal in the diary', () => {
+describe('a recipe logged food by food, as they once were', () => {
   const lunch = () => {
     const s = S()
     addFood(s, rice, { ...at, q: 100, u: 'g' }); addFood(s, oil, { ...at, u: 'tbsp' }); quickAdd(s, { ...at, n: 'Salsa', k: 50 })
-    const r = saveRecipe(s, { n: 'Comida', kind: 'meal', items: itemsOf(s.foodLog) })
-    s.foodLog = []
-    logMeal(s, r, { d: '2026-12-02', m: 'lunch', gid: 'G' })
+    s.foodLog = s.foodLog.map(e => ({ ...e, d: '2026-12-02', grp: { id: 'G', n: 'Comida', c: 3 } }))
     return s
   }
   it('is one row, wherever its foods are in the diary', () => {

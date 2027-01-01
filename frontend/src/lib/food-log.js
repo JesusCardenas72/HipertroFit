@@ -5,7 +5,7 @@
 // · g its grams · the rest what that amount contains. The values are a copy: correcting a food, or
 // the catalogue changing under it, never rewrites what was eaten. src 'q' is a quick add, no food.
 // items: what a logged recipe was made of, in the amounts eaten; its values are their sum. grp: the
-// saved meal it was logged with. ed: changed since. All three are lib/food-parts.js.
+// saved meal it was logged with, before they were all recipes. ed: changed since. All three are lib/food-parts.js.
 //
 // Pure: every function takes the state (or a store draft) and nothing reads the store.
 import { uid, isoOf } from './format.js'

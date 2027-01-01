@@ -169,14 +169,19 @@ training; `trainingHidden`/`coachOff` in `api/coach/core/due.js` repeat the rule
   `OwnFoodSheet`; the user checks and saves. Foods are always kept per 100 g: a label that only gives a
   serving is typed as it is and converted on save with the serving's weight, which `CalcRow.jsx` takes
   as a sum (`250/8`, parsed by `lib/calc.js`, never evaluated as code).
-- `lib/recipes.js` (`S.recipes`): recipes (one dish) and saved meals (`kind: 'meal'`, logged food by
-  food). `lib/food-day.js`: training/rest day targets — only carbs move, the Mon–Sun week keeps its
+- `lib/recipes.js` (`S.recipes`): recipes. There are no "saved meals" any more: an old one (`kind: 'meal'`) is
+  read as a recipe of one serving. `lib/food-day.js`: training/rest day targets — only carbs move, the Mon–Sun week keeps its
   mean — and `S.water`. `lib/expenditure.js` learns the real expenditure from diary + weigh-ins and
   only ever *proposes* (`S.nutrition.learned` once accepted).
-- `lib/food-parts.js` + `components/FoodParts.jsx`: a recipe or saved meal, once logged, unfolds in the
-  diary to change its foods and amounts that day only (never `S.recipes`). A recipe is one `foodLog`
-  record with `items` (its values are always their sum; its weight keeps the cooking yield); a saved
-  meal is one record per food sharing `grp`. Which are unfolded: `useUI.foodOpen`.
+- `lib/food-parts.js` + `components/FoodParts.jsx`: a recipe, once logged, unfolds in the diary to change its
+  foods and amounts that day only. It is one `foodLog` record with `items` (its values are always their sum; its
+  weight keeps the cooking yield). Days from before may hold one record per food sharing `grp` (an old saved
+  meal): none are made now, but everything must still read them. Which are unfolded: `useUI.foodOpen`.
+- `components/FoodDrag.jsx` + `lib/food-move.js` + `sheets-food-move.jsx`: hold a food or a recipe of the diary to
+  drag it (among meals, a food also in and out of a recipe; never a recipe into another) on the springs of
+  `routineMagnets.js`, or let go to delete, copy, cut or paste (`useUI.foodClip`). What can be held carries
+  `foodRow(...)`. A move keeps the order through a sync by giving the record a `t` between its neighbours'. Only
+  these gestures offer to write to `S.recipes` (`askToSave` → `saveToRecipe`), always after asking.
 - `lib/nutrition-stats.js`: the diary as averages of full days (Stats trend, mesocycle report, stall
   causes, AI digest/export, MCP). `api/coach/core/context.js` `nutritionOf` repeats the rule for the
   Coach; a parity test pins them. Assistants get it only with `S.coach.share.nutrition` on (off by

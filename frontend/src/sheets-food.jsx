@@ -7,7 +7,7 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { confirmSheet } from './sheets.jsx'
 import { t, getLang, dateLocale } from './lib/i18n.js'
-import { fmtNum, todayISO, uid } from './lib/format.js'
+import { fmtNum, todayISO } from './lib/format.js'
 import { tappable, useSheetKeyboard } from './lib/use-sheet-keyboard.js'
 import { portionLabel } from './lib/food-portions.js'
 import { plausible, kcalOf, per100 } from './lib/food-values.js'
@@ -18,7 +18,7 @@ import { findByCode, isStoreCode, sameCode, validCode } from './lib/barcode.js'
 import { canScanWeb, scanNative, scanWeb } from './lib/scanner.js'
 import { canReadLabel, photographLabel } from './lib/label-camera.js'
 import { changeGroup, mealRows, removeGroup, replaceEntry } from './lib/food-parts.js'
-import { dishWeight, itemOf, itemsOf, logMeal, recipeFood, recipeFoods, removeRecipe, savedMeals, saveRecipe } from './lib/recipes.js'
+import { dishWeight, itemOf, itemsOf, recipeFood, recipeFoods, removeRecipe, saveRecipe } from './lib/recipes.js'
 import { SIZES, estimate, proteinRich, quiet } from './lib/food-quiet.js'
 import {
   addFood, copyEntries, dayByMeal, dropFavQuick, editEntry, favFoods, favQuicks, isQuick, lastDayWith, nextDayWith, quickKey, saveFavQuick, foodOfEntry, isFav, mealName, mealsOf, ownFoods, portionOf, quickAdd, quickItem, recentFoods,
@@ -53,8 +53,8 @@ export const ActionBtn = ({ cls, icon, label, ...rest }) => <button type="button
 </button>
 
 /* ============================ how much ============================ */
-// `onItem` turns every sheet below into "pick an ingredient": the amount goes to a recipe or a
-// saved meal instead of the diary (`entry` is then the item being changed). `grams`: the amount to
+// `onItem` turns every sheet below into "pick an ingredient": the amount goes to a recipe
+// instead of the diary (`entry` is then the item being changed). `grams`: the amount to
 // start from, that of the food this one replaces.
 function AmountSheet({ food, d, meal, entry, grams, onItem, onRemove, onDone, close }) {
   const S = useStore(s => s.S)
@@ -479,9 +479,8 @@ function FoodPicker({ d, meal, onItem: give, once, title, grams, close }) {
   const extra = on?.foods?.filter(f => !listed.has(f.src))
 
   const lists = { recent: recents, fav: [...quicks, ...favFoods(S)], own, dish: dishes }
-  const sets = onItem ? [] : savedMeals(S)
   const emptyText = { recent: t('What you log shows up here, to add it again in two taps.'), fav: t('Star a food to keep it here.'), own: t('Create the foods the catalogue does not have.'),
-    dish: t('A dish you cook, or a meal you repeat. You can also save one from the diary.') }
+    dish: t('A dish you cook, or foods you eat together. You can also save one from the diary.') }
   const rows = l => <div className="sect-b">{l.map(f => <FoodRow key={f.src} food={f} onPick={pick} />)}</div>
   return <div className="food-pick">
     <div className="row between" style={{ marginBottom: 10 }}>
@@ -500,10 +499,7 @@ function FoodPicker({ d, meal, onItem: give, once, title, grams, close }) {
       <div style={{ height: 10 }} />
       {tab === 'recent' && !onItem && (S.foodLog || []).some(e => e.d !== d) && <Button size="sm" className="food-btn food-blue" icon="copy" style={{ marginBottom: 10 }} onClick={() => openCopy({ d, meal })}>{t('Copy from another day')}</Button>}
       {tab === 'dish' && !onItem && <Button size="sm" className="food-btn" icon="plus" style={{ marginBottom: 10 }} onClick={() => openRecipe({ d, meal })}>{t('New recipe')}</Button>}
-      {tab === 'dish' && sets.length > 0 && <><h4 className="sec">{t('Saved meals')}</h4>
-        <div className="sect-b" style={{ marginBottom: 10 }}>{sets.map(r => <MealRow key={r.id} r={r} onPick={() => open(c => <SavedMealSheet id={r.id} d={d} meal={meal} close={c} />)} />)}</div></>}
-      {tab === 'dish' && sets.length > 0 && dishes.length > 0 && <h4 className="sec">{t('Recipes')}</h4>}
-      {lists[tab].length ? rows(lists[tab]) : tab === 'dish' && sets.length ? null : <div className="muted small" style={{ padding: '14px 4px' }}>{emptyText[tab]}</div>}
+      {lists[tab].length ? rows(lists[tab]) : <div className="muted small" style={{ padding: '14px 4px' }}>{emptyText[tab]}</div>}
     </> : <>
       <div style={{ height: 10 }} />
       {results.length > 0 && rows(results)}
@@ -574,55 +570,11 @@ function CopySheet({ d, meal, from, close }) {
 }
 export const openCopy = props => open(close => <CopySheet {...props} close={close} />)
 
-/* ============================ recipes and saved meals ============================ */
-function MealRow({ r, onPick }) {
-  const sum = totals(r.items), hush = useQuiet()
-  return <div className="lrow tap" {...tappable(onPick)}>
-    <span className="lrow-m"><span className="lrow-t">{r.n}</span><span className="lrow-s">{r.items.map(x => x.n || t('Quick add')).join(', ')}</span></span>
-    {hush ? <Icon name="chevronRight" className="lrow-c" /> : <span className="food-k"><b>{fmtNum(sum.k)}</b><span className="dim small">kcal</span></span>}
-  </div>
-}
-
-function SavedMealSheet({ id, d, meal, close }) {
-  const S = useStore(s => s.S)
-  const update = useStore(s => s.update)
-  const [x, setX] = useState(1)
-  const [m, setM] = useState(meal)
-  const hush = useQuiet()
-  const r = savedMeals(S).find(y => y.id === id)
-  if (!r) return null
-  const sum = totals(r.items)
-  const add = () => {
-    const gid = uid()
-    let n = 0
-    update(s => { n = logMeal(s, r, { d, m, x, gid }) })
-    ui().openFood(gid)
-    close(); toast(t('{0} foods added', n))
-  }
-  return <>
-    <h3>{r.n}</h3>
-    <div className="sect-b">{r.items.map(i => <div key={i.id} className="lrow">
-      <span className="lrow-m"><span className="lrow-t">{i.n || t('Quick add')}</span><span className="lrow-s">{amountText(i)}</span></span>
-      {hush ? <ProteinTag v={i} g={i.g} /> : <span className="lrow-v">{fmtNum(Math.round(i.k))} kcal</span>}</div>)}</div>
-    <div className="chips" style={{ margin: '12px 0' }} data-nodrag>
-      {[0.5, 1, 1.5, 2].map(v => <button key={v} type="button" className={'chip nocap' + (v === x ? ' on' : '')} onClick={() => setX(v)}>× {fmtNum(v)}</button>)}
-    </div>
-    <Vals v={{ k: sum.k * x, p: sum.p * x, c: sum.c * x, f: sum.f * x }} />
-    <div className="chips" style={{ margin: '12px 0' }} data-nodrag>
-      {mealsOf(S).map(y => <button key={y.id} type="button" className={'chip nocap' + (y.id === m ? ' on' : '')} onClick={() => setM(y.id)}>{mealName(y, t)}</button>)}
-    </div>
-    <div className="food-acts">
-      <Button variant="primary" icon="check" onClick={add}>{t('Add')}</Button>
-      <Button variant="ghost" icon="pencil" onClick={() => { close(); openRecipe({ recipe: r, d, meal: m }) }}>{t('Edit')}</Button>
-    </div>
-  </>
-}
-
-/** To the diary: a saved meal, or a favourite quick add. */
-export const openSavedMeal = props => open(close => <SavedMealSheet {...props} close={close} />)
+/* ============================ recipes ============================ */
+/** To the diary: a favourite quick add. */
 export const openQuick = props => open(close => <QuickSheet {...props} close={close} />)
 
-/** A saved meal already in the diary, as a whole: more or less of it, in this meal or another. */
+/** A recipe logged food by food (`grp`, lib/food-parts.js), as a whole: more or less of it, in this meal or another. */
 function GroupSheet({ gid, close }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
@@ -649,7 +601,7 @@ function GroupSheet({ gid, close }) {
       <Button variant="primary" icon="check" onClick={() => { update(s => changeGroup(s, gid, { x, m })); close() }}>{t('Save')}</Button>
       {entries[0].d !== todayISO() && <Button variant="ghost" icon="copy" onClick={again}>{t('Copy to today')}</Button>}
       <Button variant="danger" icon="trash" onClick={() => confirmSheet({
-        title: t('Delete {0}?', name), message: t('Its foods leave the diary. The saved meal stays.'), confirmText: t('Delete'), danger: true,
+        title: t('Delete {0}?', name), message: t('It leaves the diary. The recipe stays.'), confirmText: t('Delete'), danger: true,
         onConfirm: () => { update(s => removeGroup(s, gid)); close() }
       })}>{t('Delete')}</Button>
     </div>
@@ -666,11 +618,10 @@ const Vals = ({ v }) => useQuiet() ? null : <div className="food-vals">
 // from a dish changed there.
 function RecipeSheet({ recipe, items: start, seed, d, meal, close }) {
   const update = useStore(s => s.update)
-  const [r, setR] = useState(() => recipe ? { ...recipe } : { n: '', servings: 1, items: start || [], ...(start ? { kind: 'meal' } : {}), ...seed })
+  const [r, setR] = useState(() => recipe ? { ...recipe } : { n: '', servings: 1, items: start || [], ...seed })
   const set = patch => setR(o => ({ ...o, ...patch }))
-  const isMeal = r.kind === 'meal'
   const sum = totals(r.items)
-  const per = isMeal ? 1 : r.servings > 0 ? r.servings : 1
+  const per = r.servings > 0 ? r.servings : 1
   const hush = useQuiet()
   const addItem = item => setR(o => ({ ...o, items: [...o.items, item] }))
   const editItem = i => {
@@ -681,31 +632,28 @@ function RecipeSheet({ recipe, items: start, seed, d, meal, close }) {
   const save = () => {
     if (!r.n.trim()) { toast(t('Give it a name')); return }
     if (!r.items.length) { toast(t('Add at least one food')); return }
-    if (!isMeal && !recipeFood({ id: '', ...r })) { toast(t('Enter what the finished dish weighs')); return }
     let rec
     update(s => { rec = saveRecipe(s, r) })
     close(); toast(t('{0} saved', rec.n))
   }
   return <>
-    <h3>{recipe ? (isMeal ? t('Edit this meal') : t('Edit this recipe')) : isMeal && start ? t('Save this meal') : t('New recipe')}</h3>
+    <h3>{recipe ? t('Edit this recipe') : start ? t('Save as a recipe') : t('New recipe')}</h3>
     <TextField value={r.n} maxLength={60} placeholder={t('Name')} aria-label={t('Name')} onChange={e => set({ n: e.target.value })} />
-    {!recipe && <div style={{ marginTop: 10 }}><Segmented value={isMeal ? 'meal' : 'dish'} onChange={v => set({ kind: v === 'meal' ? 'meal' : undefined })}
-      options={[{ value: 'meal', label: t('Meal') }, { value: 'dish', label: t('Recipe') }]} /></div>}
-    <div className="muted small" style={{ margin: '10px 2px' }}>{isMeal ? t('Its foods are added one by one, to change any of them on the day.') : t('One dish, added by the serving or by weight.')}</div>
-    {!isMeal && <div className="sect-b">
+    <div className="muted small" style={{ margin: '10px 2px' }}>{t('Foods that go together, added by the serving or by weight. In the diary you can change any of them that day.')}</div>
+    <div className="sect-b">
       <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('Servings')}</span></span>
         <NumField className="timef" style={{ width: 90, textAlign: 'right' }} aria-label={t('Servings')} value={r.servings ?? 1} onChange={v => set({ servings: v })} /></div>
       <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('Weight once cooked')}</span><span className="lrow-s">{t('Optional. Water lost or taken up changes what 100 g contain.')}</span></span>
         <NumField nullable className="timef" style={{ width: 90, textAlign: 'right' }} aria-label={t('Weight once cooked')} value={r.weight ?? null} placeholder={String(Math.round(dishWeight({ items: r.items })))} onChange={v => set({ weight: v })} /><span className="dim small">g</span></div>
-    </div>}
-    <h4 className="sec">{isMeal ? t('Foods') : t('Ingredients')}</h4>
+    </div>
+    <h4 className="sec">{t('Ingredients')}</h4>
     {r.items.length > 0 && <div className="sect-b">{r.items.map(i => <div key={i.id} className="lrow">
       <span className="lrow-m tap" {...tappable(() => editItem(i))}><span className="lrow-t">{i.n || t('Quick add')}</span><span className="lrow-s">{amountText(i)}{!hush && <> · {fmtNum(Math.round(i.k))} kcal</>}</span></span>
       <button className="iconbtn" aria-label={t('Remove {0}', i.n || t('Quick add'))} onClick={() => set({ items: r.items.filter(x => x.id !== i.id) })}><Icon name="xmark" /></button>
     </div>)}</div>}
     <Button variant="ghost" icon="plus" onClick={() => openFoodPicker({ onItem: addItem })}>{t('Add a food')}</Button>
     {!hush && r.items.length > 0 && <>
-      <div className="small muted" style={{ marginTop: 8 }}>{isMeal ? t('In all') : t('Per serving')}</div>
+      <div className="small muted" style={{ marginTop: 8 }}>{t('Per serving')}</div>
       <Vals v={{ k: sum.k / per, p: sum.p / per, c: sum.c / per, f: sum.f / per }} />
     </>}
     <div className="food-acts">
