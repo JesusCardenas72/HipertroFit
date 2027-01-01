@@ -74,9 +74,14 @@ function Ring({ eaten, parts }) {
 }
 
 function Macro({ label, value, max, color }) {
+  // Over the target is stated, not scolded, as in the ring: same colour, and how much.
+  const over = max > 0 ? Math.round(value - max) : 0
   return <div className="food-mac">
     <div className="row between small"><span className="muted">{label}</span><span><b>{fmtNum(value)}</b>{max != null && <span className="dim"> / {fmtNum(max)}</span>} g</span></div>
-    <div className="food-bar"><i style={{ width: (max > 0 ? Math.min(100, value / max * 100) : 0) + '%', background: color }} /></div>
+    {over > 0 ? <>
+      <div className="food-bar over" aria-hidden="true"><i style={{ width: '100%', background: color }} /><u style={{ left: max / value * 100 + '%' }} /></div>
+      <div className="small dim" style={{ textAlign: 'right' }}>{t('{0} g over', fmtNum(over))}</div>
+    </> : <div className="food-bar"><i style={{ width: (max > 0 ? Math.min(100, value / max * 100) : 0) + '%', background: color }} /></div>}
   </div>
 }
 

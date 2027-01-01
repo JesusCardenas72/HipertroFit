@@ -103,3 +103,17 @@ describe('Thumb', () => {
     expect(host.querySelector('.thumb-mus')).toBeFalsy()
   })
 })
+
+describe('pictures that do not load', () => {
+  const fail = () => act(() => { host.querySelector('img').dispatchEvent(new Event('error')) })
+
+  it('falls back from the animation to the still, then to the muscle', () => {
+    mount({})
+    expect(host.querySelector('img').src).toMatch(/bench\.gif/)
+    fail()
+    expect(host.querySelector('img').src).toMatch(/bench\.jpg/)
+    fail()
+    expect(host.querySelector('.exmedia > img')).toBeNull()
+    expect(host.querySelector('.exmedia-x').getAttribute('aria-label')).toBeTruthy()
+  })
+})

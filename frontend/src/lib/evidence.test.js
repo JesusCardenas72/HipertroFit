@@ -44,5 +44,7 @@ it('all of it is in Spanish', () => {
 })
 it('the placeholders survive the translation', () => {
   const holes = s => [...s.matchAll(/\{\d\}/g)].map(m => m[0]).sort().join()
-  for (const [k, v] of Object.entries(es)) if (/\{\d\}/.test(k) && files) expect(holes(v), k).toBe(holes(k))
+  // a count has a form for one and another for the rest
+  const texts = Object.entries(es).flatMap(([k, v]) => (typeof v === 'string' ? [v] : Object.values(v)).map(x => [k, x]))
+  for (const [k, v] of texts) if (/\{\d\}/.test(k) && files) expect(holes(v), k).toBe(holes(k))
 })

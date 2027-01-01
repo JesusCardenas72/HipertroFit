@@ -120,7 +120,8 @@ export function readSession(entry, fallback) {
       mode, goal, held,
       weight: Math.max(0, ...sets.filter(s => s.done).map(s => s.w || 0)),
       best: Math.max(0, ...held),
-      ok: goal > 0 && enough && held.length > 0 && held.every(h => h >= goal)
+      ok: goal > 0 && enough && held.length > 0 && held.every(h => h >= goal),
+      unfinished: leftUndone(sets, s => (s.sec || 0) >= goal, planned)
     }
   }
   const goal = target.reps || 0
@@ -137,8 +138,16 @@ export function readSession(entry, fallback) {
     fatigued: repsFell(sets),
     // The rep aim double progression asked for that session, when it recorded one.
     aim: entry && entry.aim > 0 ? entry.aim : 0,
-    ok: goal > 0 && enough && reps.length > 0 && reps.every(r => r >= goal)
+    ok: goal > 0 && enough && reps.length > 0 && reps.every(r => r >= goal),
+    unfinished: leftUndone(sets, s => (s.r || 0) >= goal, planned)
   }
+}
+
+// Every set that was done met its goal, and what is missing are sets: a session cut short. It earns
+// no more than a miss does, but it must not be told as one.
+function leftUndone(sets, met, planned) {
+  const done = sets.filter(s => s.done)
+  return done.length > 0 && done.length < Math.max(planned, sets.length) && done.every(met)
 }
 
 /**
@@ -318,7 +327,7 @@ export function nextPrescription(S, cfg, routine) {
         : ['Missed reps — reset to {0} {1} and work back up.', dw, unit]
     }
   }
-  return { policy, kind: 'hold', weight: w, top: last.goal || cfg.reps || undefined, stride: repStep(cfg), why: ['Missed reps last time — same weight again ({0} of {1} to go).', deloadAt - stalls, deloadAt] }
+  return { policy, kind: 'hold', weight: w, top: last.goal || cfg.reps || undefined, stride: repStep(cfg), why: [last.unfinished ? 'Sets left undone last time — same weight again ({0} of {1} to go).' : 'Missed reps last time — same weight again ({0} of {1} to go).', deloadAt - stalls, deloadAt] }
 }
 
 /**

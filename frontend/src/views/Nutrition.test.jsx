@@ -788,3 +788,15 @@ it('a copy goes to an empty meal from its own button', async () => {
   await click(byText(/^Stop pasting$/))
   expect(byText(/^Paste Oil here$/)).toBe(undefined)
 })
+
+it('says by how much a macro goes over its target, and nothing when it does not', async () => {
+  const day = c => act(async () => useStore.getState().update(s => {
+    s.nutrition = { sex: 'm', birthYear: 1990, heightCm: 178, activity: 'low', goal: 'keep' }
+    s.foodLog = [{ id: 'x', d: todayISO(), t: 1, m: 'lunch', src: 'q', n: 'x', k: 500, p: 10, c, f: 5 }]
+  }))
+  await day(20)
+  expect(box.querySelector('.food-bar.over')).toBe(null)
+  await day(900)
+  expect(box.querySelectorAll('.food-bar.over')).toHaveLength(1)
+  expect(box.querySelector('[data-testid=food-summary]').textContent).toMatch(/\d+ g over/)
+})

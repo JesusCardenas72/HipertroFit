@@ -27,8 +27,10 @@
 
   /* text */
   --label:     #ffffff;
-  --label-2:   rgba(235,235,245,.60);
-  --label-3:   rgba(235,235,245,.32);
+  /* measured on black / a card / a pressed fill: label-2 9.0, 8.0 and 6.9:1, label-3 5.4, 5.2 and
+     4.7:1. iOS's own .60/.32 left label-3 at 2.4:1. label-4 is for rings and dashes, never text. */
+  --label-2:   rgba(235,235,245,.72);
+  --label-3:   rgba(235,235,245,.55);
   --label-4:   rgba(235,235,245,.18);
 
   /* lines */
@@ -935,7 +937,10 @@ h4.sec{
 .wpos>[data-testid="rest-ex"]>span{overflow:hidden;text-overflow:ellipsis}
 /* superset: both exercises are on screen together, so the animations have to give way —
    at 180px you had to scroll a full screen between two exercises done back-to-back */
+.exmedia-x{height:160px;display:flex;align-items:center;justify-content:center;font-size:96px;background:var(--surface-2);color:var(--label-2)}
 .exmedia.compact img{height:120px}
+.exmedia.compact .exmedia-x{height:120px}
+.exmedia.mini .exmedia-x{height:84px;font-size:64px}
 .exmedia.mini img{height:84px}
 
 .sethead{
@@ -1868,7 +1873,7 @@ h4.sec{
 .exthumb{position:relative;flex:none;width:44px;height:44px;padding:0;border-radius:11px;overflow:hidden;background:#fff;
   box-shadow:inset 0 0 0 var(--hair) var(--sep);transition:box-shadow var(--fast)}
 .exthumb .thumb{display:block;width:100%;height:100%;border-radius:0;pointer-events:none}
-.exthumb .icn{position:absolute;right:2px;bottom:2px;width:16px;height:16px;padding:3px;border-radius:50%;
+.exthumb>.icn{position:absolute;right:2px;bottom:2px;width:16px;height:16px;padding:3px;border-radius:50%;
   background:rgba(0,0,0,.55);color:#fff}
 .exthumb.on{box-shadow:0 0 0 2px var(--acc)}
 /* a note folded to its first line in the drum; tapping it opens the header to read it whole */
@@ -2922,6 +2927,9 @@ body:has([data-view="board"]) #timer .skip{min-width:0;margin:0;padding:0 13px}
 .food-mac+.food-mac{margin-top:10px}
 .food-bar{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden;margin-top:4px}
 .food-bar i{display:block;height:100%;border-radius:3px}
+/* past the target: the bar is what was eaten, and the target a notch in it */
+.food-bar.over{position:relative}
+.food-bar.over u{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--surface)}
 .food-e{display:flex;align-items:center;gap:12px;margin-top:8px;padding:10px 12px;border-radius:var(--r);cursor:pointer;
   background:var(--surface-2);box-shadow:var(--lift);transition:background var(--fast)}
 .food-e:active{background:var(--surface-3)}

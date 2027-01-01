@@ -25,7 +25,7 @@ import { restExLabel } from './lib/rest-between.js'
 import { backfillEnd, completeBackfill } from './lib/backfill.js'
 import { maybeMuscleFeedback } from './components/MuscleFeedback.jsx'
 import NextTime from './components/NextTime.jsx'
-import { confirmSheet } from './sheets.jsx'
+import { confirmSheet, pauseWorkout } from './sheets.jsx'
 
 const S = () => useStore.getState().S
 const update = (...a) => useStore.getState().update(...a)
@@ -82,7 +82,9 @@ export function finishWorkout() {
   const done = setsDoneActive(A)
   const total = A.entries.reduce((n, e) => n + e.sets.length, 0)
   if (!done) { confirmSheet({ title: t('Nothing logged yet'), message: t('You haven’t checked off any sets. Finish the workout anyway?'), confirmText: t('Finish anyway'), onConfirm: forceFinishWorkout }); return }
-  if (done < total) { confirmSheet({ title: t('Finish early?'), message: t(total - done === 1 ? '{0} set still unchecked. Finish the workout now?' : '{0} sets still unchecked. Finish the workout now?', total - done), confirmText: t('Finish workout'), onConfirm: forceFinishWorkout }); return }
+  if (done < total) { confirmSheet({ title: t('Finish early?'), message: t(total - done === 1 ? '{0} set still unchecked. Finish the workout now?' : '{0} sets still unchecked. Finish the workout now?', total - done), confirmText: t('Finish workout'), onConfirm: forceFinishWorkout,
+    // A workout being logged into the past has nothing to take up later.
+    instead: A.backfill ? null : { text: t('Pause and continue later'), icon: 'pause', onClick: pauseWorkout } }); return }
   doFinishWorkout()
 }
 // Cutting a session short ends it the way its last set would have: with the exercise-end sound.
@@ -108,7 +110,8 @@ function doFinishWorkout() {
     // Each set goes to the day it was done; what was filed on pausing is there already. The
     // summary is of the whole session.
     filed = fileSession(st, A, { now, final: true, snapshotFor })
-    prs = filed.prs
+    // The records of every part: those filed on pausing are in history already.
+    prs = [...new Set([...filed.workouts.filter(x => x.session === A.id).flatMap(x => x.prs || []), ...filed.prs])]
     w = { ...wholeSession(A, now), prs }
     // A heavier estimate without a heavier top set is its own kind of progress —
     // same weight for more reps. Reported separately so it can't be read as a load PR.

@@ -34,13 +34,17 @@ export const getLang = () => lang
 export const dateLocale = () => DATE_LOCALES[lang] || 'en-GB'
 export const getVersion = () => version
 
+// The count a plural form is picked by: a number, or one already written out ("1", "+2"); never "3/20".
+const countOf = a => (typeof a === 'number' ? a : /^[+−-]?\d+$/.test(a) ? Number(String(a).replace(/^[+−-]/, '')) : null)
+
 // Translate a source string; {0},{1}… are replaced with args (also on the English fallback).
 export function t(s, ...args) {
   let v = dict[s] || s
   // A plural key (an object of forms, read by tn()) reached through plain t(): pick a form.
   if (v && typeof v === 'object') {
     const forms = v
-    v = (typeof args[0] === 'number' && forms[pluralCategory(args[0])]) || forms.other || forms.many || forms.one || s
+    const n = countOf(args[0])
+    v = (n != null && forms[pluralCategory(n)]) || forms.other || forms.many || forms.one || s
   }
   for (let i = 0; i < args.length; i++) v = v.replaceAll('{' + i + '}', args[i])
   return v

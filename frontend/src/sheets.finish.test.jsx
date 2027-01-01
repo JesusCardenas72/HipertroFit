@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { finishWorkout } from './sheets.jsx'
+import { finishWorkout, resumePausedWorkout } from './sheets.jsx'
 import { EXDB } from './lib/exercises.js'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
@@ -63,6 +63,43 @@ describe('exercise-end sound when a workout is finished', () => {
     finishWorkout()
     confirmTopSheet()
     expect(endExercise).not.toHaveBeenCalled()
+  })
+})
+
+// Cut short, a workout can be set aside instead: what was done counts and the rest waits.
+describe('pausing instead of finishing early', () => {
+  const ask = () => useUI.getState().sheets.at(-1).render(() => {}).props
+
+  it('is offered first, and keeps the session waiting', () => {
+    install([true, false])
+    finishWorkout()
+    ask().instead.onClick()
+    const S = useStore.getState().S
+    expect(S.active).toBeNull()
+    expect(S.paused).toHaveLength(1)
+    expect(S.workouts).toHaveLength(1)
+    expect(endExercise).not.toHaveBeenCalled()
+  })
+
+  it('keeps in the final summary the records filed on pausing', () => {
+    install([true, false])
+    finishWorkout()
+    ask().instead.onClick()
+    resumePausedWorkout(useStore.getState().S.paused[0].id)
+    useUI.setState({ sheets: [] })
+    finishWorkout()
+    confirmTopSheet()
+    for (let i = 0; i < 2 && !ask().prs; i++) ask().then()   // past the muscle feedback
+    expect(ask().prs).toEqual([id])
+  })
+
+  it('is not offered for a past workout, nor with nothing done', () => {
+    install([true, false], { backfill: { durationMin: 60, replaceId: null } })
+    finishWorkout()
+    expect(ask().instead).toBeFalsy()
+    install([false, false])
+    finishWorkout()
+    expect(ask().instead).toBeFalsy()
   })
 })
 

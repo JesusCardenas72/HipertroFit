@@ -18,7 +18,8 @@
 .pb-day.repeat{background:transparent;box-shadow:inset 0 0 0 1px var(--sep);border:1px dashed var(--label-3)}
 .pb-day.repeat.sel{box-shadow:inset 0 0 0 1.5px var(--acc)}
 .pb-day.repeat .r,.pb-day.empty .r{color:var(--label-2);font-weight:500}
-.pb-day.empty{background:transparent;box-shadow:none;border:1px dashed var(--label-3)}
+/* its own padding: the app's .empty (an empty list) has a far larger one */
+.pb-day.empty{padding:8px 4px 7px;background:transparent;box-shadow:none;border:1px dashed var(--label-3)}
 .pb-day.add{background:transparent;box-shadow:none;border:1px dashed var(--acc);color:var(--acc);justify-content:center}
 .pb-day.add .r{color:var(--acc)}
 .pb-hint{margin:4px 0 12px}

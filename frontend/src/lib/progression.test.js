@@ -47,6 +47,25 @@ describe('readSession', () => {
     expect(readSession({ id: LIFT, target: T, sets: [{ w: 60, r: 5, done: true }, { w: 60, r: 5, done: true }] }).ok).toBe(false)
   })
 
+  it('tells a session cut short from one that missed its reps', () => {
+    const set = (r, done = true) => ({ w: 60, r, done })
+    const read = (...sets) => readSession({ id: LIFT, target: T, sets })
+    expect(read(set(5), set(5, false), set(5, false)).unfinished).toBe(true)
+    expect(read(set(5), set(6)).unfinished).toBe(true)              // a set taken off
+    expect(read(set(5), set(5), set(5), set(5, false)).unfinished).toBe(true)   // one added and left
+    expect(read(set(5), set(3), set(5, false)).unfinished).toBe(false)
+    expect(read(set(5), set(5), set(3)).unfinished).toBe(false)
+    expect(read(set(5), set(5), set(5)).unfinished).toBe(false)
+  })
+
+  it('says so in the reason, and repeats the weight all the same', () => {
+    const plan = row => nextPrescription(hist(LIFT, [row]), { id: LIFT, sets: 3, reps: 5, weight: 60 })
+    const cut = plan([60, 5, null, null]), miss = plan([60, 5, 4, 3])
+    expect(cut.why[0]).toMatch(/^Sets left undone last time/)
+    expect(miss.why[0]).toMatch(/^Missed reps last time/)
+    expect({ ...cut, why: 0 }).toEqual({ ...miss, why: 0 })
+  })
+
   it('refuses to call a session a hit when nothing was prescribed', () => {
     expect(readSession({ id: LIFT, target: {}, sets: [{ w: 60, r: 5, done: true }] }).ok).toBe(false)
   })
