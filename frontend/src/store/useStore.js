@@ -767,9 +767,12 @@ export const useStore = create((set, get) => {
       // device was paired to a server ("connect to my server" mode, lib/remote.js), in which
       // case it behaves exactly like the signed-in web flow below, straight from here.
       if (MOBILE) {
-        const remote = await loadRemote()
+        // The three files are asked for at once: the splash waits for them. None of them rejects but
+        // the Coach's, whose failure only leaves it off.
+        const reading = nativeLoad()
+        const [remote, coach] = await Promise.all([loadRemote(), loadCoachDevice().catch(() => null)])
         // The phone's own Coach settings (a local model or a key of its own), from their file.
-        try { set({ coachLocal: coachDeviceSettings(await loadCoachDevice()) }) } catch { /* Coach stays off */ }
+        if (coach) set({ coachLocal: coachDeviceSettings(coach) })
         if (remote?.mode === 'remote') {
           setRemoteAuth(remote.base, remote.token)
           try {
@@ -785,7 +788,7 @@ export const useStore = create((set, get) => {
           set({ ready: true })
           return
         }
-        const saved = await nativeLoad()
+        const saved = await reading
         const S = get().S
         if (saved && (!hasData(S) || (saved._ts || 0) >= (S._ts || 0))) {
           persist(Object.assign(clone(DEF), saved), false)
