@@ -113,6 +113,16 @@ export function startAmount(S, food) {
   return { q: 100, u: 'g' }
 }
 
+/** The amount a food was last eaten in, which adding it with one tap repeats: null if it never was. */
+export function lastAmount(S, food) {
+  const pref = S.foodPrefs?.[food.src]
+  if (pref?.q > 0 && unitGrams(food, pref.u)) return { q: pref.q, u: pref.u || 'g' }
+  let last = null
+  for (const e of S.foodLog || []) if (e.src === food.src && e.g > 0 && (!last || (e.t || 0) >= (last.t || 0))) last = e
+  if (!last) return null
+  return last.q > 0 && last.u && unitGrams(food, last.u) ? { q: last.q, u: last.u } : { q: last.g, u: 'g' }
+}
+
 /* ---------- writing (on a store draft) ---------- */
 export function makeEntry(food, { d, m, q, u = 'g' }, now = Date.now()) {
   const g = Math.round(q * unitGrams(food, u) * 10) / 10

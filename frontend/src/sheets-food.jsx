@@ -21,7 +21,7 @@ import { changeGroup, mealRows, removeGroup, replaceEntry } from './lib/food-par
 import { dishWeight, itemOf, itemsOf, recipeFood, recipeFoods, removeRecipe, saveRecipe } from './lib/recipes.js'
 import { SIZES, estimate, proteinRich, quiet } from './lib/food-quiet.js'
 import {
-  addFood, copyEntries, dayByMeal, dropFavQuick, editEntry, favFoods, favQuicks, isQuick, lastDayWith, nextDayWith, quickKey, saveFavQuick, foodOfEntry, isFav, mealName, mealsOf, ownFoods, portionOf, quickAdd, quickItem, recentFoods,
+  addFood, copyEntries, dayByMeal, dropFavQuick, editEntry, favFoods, favQuicks, isQuick, lastDayWith, nextDayWith, quickKey, saveFavQuick, foodOfEntry, isFav, lastAmount, mealName, mealsOf, ownFoods, portionOf, quickAdd, quickItem, recentFoods,
   removeEntry, removeOwnFood, saveOwnFood, startAmount, toggleFav, totals, unitGrams, unitsOf
 } from './lib/food-log.js'
 
@@ -398,20 +398,29 @@ function OwnFoodSheet({ food, seed, note, shoot, onSaved, close }) {
 export const openOwnFood = props => open(close => <OwnFoodSheet {...props} close={close} />)
 
 /* ============================ find a food ============================ */
-function FoodRow({ food, onPick }) {
+// `again` ({ q, u, done, tap }) puts a button on the row that logs the food as it was last eaten,
+// without leaving the list: the row then shows that amount and what it comes to, not 100 g. Once
+// logged the button is a check, and takes it back.
+function FoodRow({ food, onPick, again }) {
   const own = food.src.startsWith('m:'), dish = food.src.startsWith('r:'), hush = useQuiet()
+  const g = again ? again.q * unitGrams(food, again.u) : 0
+  const v = again ? portionOf(food, g) : food
+  const much = again && amountText({ ...again, g })
   return <div className="lrow tap" {...tappable(() => onPick(food))}>
     <span className="lrow-m">
       <span className="lrow-t">{food.n}</span>
-      <span className="lrow-s">{[food.b, own && t('My food'), isQuick(food) && t('Quick add'), dish && t('Recipe'), !hush && macroLine(food)].filter(Boolean).join(' · ')}</span>
+      <span className="lrow-s">{[much, food.b, own && t('My food'), isQuick(food) && t('Quick add'), dish && t('Recipe'), !hush && macroLine(v)].filter(Boolean).join(' · ')}</span>
     </span>
-    {hush ? <ProteinTag v={food} g={isQuick(food) ? 0 : 100} /> : <span className="food-k"><b>{fmtNum(Math.round(food.k || 0))}</b><span className="dim small">{isQuick(food) ? 'kcal' : t('per 100 g')}</span></span>}
+    {hush ? <ProteinTag v={v} g={again ? g : isQuick(food) ? 0 : 100} /> : <span className="food-k"><b>{fmtNum(Math.round(v.k || 0))}</b><span className="dim small">{again || isQuick(food) ? 'kcal' : t('per 100 g')}</span></span>}
+    {again && <button type="button" className={'iconbtn food-again' + (again.done ? ' on' : '')} aria-label={again.done ? t('Undo: {0}', food.n) : t('Add {0}, {1}', food.n, much)}
+      onClick={e => { e.stopPropagation(); again.tap() }}><Icon name={again.done ? 'check' : 'plus'} /></button>}
   </div>
 }
 
 // `once` closes it with the first food picked: one food for another, not a list being filled.
 function FoodPicker({ d, meal, onItem: give, once, title, grams, close }) {
   const S = useStore(s => s.S)
+  const update = useStore(s => s.update)
   const [q, setQ] = useState('')
   const [tab, setTab] = useState('recent')
   const [gen, setGen] = useState(null)
@@ -427,7 +436,9 @@ function FoodPicker({ d, meal, onItem: give, once, title, grams, close }) {
     return () => { on = false }
   }, [lang])
 
-  const recents = useMemo(() => recentFoods(S), [S.foodLog])
+  // In the order they had on opening: a food added with one tap must not jump from under the finger.
+  const [order] = useState(() => recentFoods(S).map(f => f.src))
+  const recents = useMemo(() => recentFoods(S).sort((a, b) => order.indexOf(a.src) - order.indexOf(b.src)), [S.foodLog, order])
   const own = useMemo(() => ownFoods(S), [S.myFoods])
   const dishes = useMemo(() => recipeFoods(S), [S.recipes])
   const quicks = useMemo(() => (give ? [] : favQuicks(S)), [S.foodPrefs, give])
@@ -464,6 +475,21 @@ function FoodPicker({ d, meal, onItem: give, once, title, grams, close }) {
   const onItem = give && once ? i => { give(i); close() } : give
   const at = { d, meal, onItem, grams }   // where what is picked goes
   const pick = f => isQuick(f) ? open(c => <QuickSheet seed={f} d={d} meal={meal} close={c} />) : openAmount({ food: enrich(f), ...at })
+  // Added from here with one tap: the record each food made, and when, so that a double tap is one.
+  const [added, setAdded] = useState({})
+  const againOf = f => {
+    const amount = !give && !isQuick(f) && lastAmount(S, f)
+    if (!amount) return null
+    const was = added[f.src], done = !!was && S.foodLog.some(e => e.id === was.id)
+    const tap = () => {
+      if (was && Date.now() - was.at < 500) return
+      let made = null
+      update(s => { if (done) removeEntry(s, was.id); else made = addFood(s, f, { d, m: meal, ...amount }) })
+      if (made?.items) ui().openFood(made.id)   // a recipe shows what it is made of, as from its sheet
+      setAdded(x => ({ ...x, [f.src]: { id: made?.id, at: Date.now() } }))
+    }
+    return { ...amount, done, tap }
+  }
   const goOnline = async () => {
     const text = q.trim()
     setOnline({ q: text, busy: true })
@@ -479,9 +505,10 @@ function FoodPicker({ d, meal, onItem: give, once, title, grams, close }) {
   const extra = on?.foods?.filter(f => !listed.has(f.src))
 
   const lists = { recent: recents, fav: [...quicks, ...favFoods(S)], own, dish: dishes }
-  const emptyText = { recent: t('What you log shows up here, to add it again in two taps.'), fav: t('Star a food to keep it here.'), own: t('Create the foods the catalogue does not have.'),
+  const emptyText = { recent: t('What you log shows up here, to add it again in one tap.'), fav: t('Star a food to keep it here.'), own: t('Create the foods the catalogue does not have.'),
     dish: t('A dish you cook, or foods you eat together. You can also save one from the diary.') }
   const rows = l => <div className="sect-b">{l.map(f => <FoodRow key={f.src} food={f} onPick={pick} />)}</div>
+  const repeats = l => <div className="sect-b">{l.map(enrich).map(f => <FoodRow key={f.src} food={f} onPick={pick} again={againOf(f)} />)}</div>
   return <div className="food-pick">
     <div className="row between" style={{ marginBottom: 10 }}>
       <h3 style={{ margin: 0 }}>{title || t('Add food')}</h3>
@@ -499,7 +526,7 @@ function FoodPicker({ d, meal, onItem: give, once, title, grams, close }) {
       <div style={{ height: 10 }} />
       {tab === 'recent' && !onItem && (S.foodLog || []).some(e => e.d !== d) && <Button size="sm" className="food-btn food-blue" icon="copy" style={{ marginBottom: 10 }} onClick={() => openCopy({ d, meal })}>{t('Copy from another day')}</Button>}
       {tab === 'dish' && !onItem && <Button size="sm" className="food-btn" icon="plus" style={{ marginBottom: 10 }} onClick={() => openRecipe({ d, meal })}>{t('New recipe')}</Button>}
-      {lists[tab].length ? rows(lists[tab]) : <div className="muted small" style={{ padding: '14px 4px' }}>{emptyText[tab]}</div>}
+      {lists[tab].length ? (tab === 'recent' || tab === 'fav' ? repeats : rows)(lists[tab]) : <div className="muted small" style={{ padding: '14px 4px' }}>{emptyText[tab]}</div>}
     </> : <>
       <div style={{ height: 10 }} />
       {results.length > 0 && rows(results)}

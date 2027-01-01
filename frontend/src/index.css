@@ -3126,4 +3126,7 @@ body.resting .food-dock{bottom:calc(168px + var(--sab))}
 .food-vals span{font-size:calc(12px * var(--fs));color:var(--label-2)}
 .food-sl{margin-top:14px}
 .food-pick{min-height:70vh}
+/* Recent and favourite foods: log it again as last time, and once logged, take it back. */
+.food-again{flex:none;width:36px;height:36px;background:var(--acc-soft);color:var(--acc);transition:background var(--fast),color var(--fast)}
+.food-again.on{background:var(--acc);color:var(--on-acc)}
 .field.food-meal{flex:1;min-width:0;background:none;padding-left:0}

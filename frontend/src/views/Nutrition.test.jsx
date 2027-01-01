@@ -339,6 +339,28 @@ it('an ingredient of a logged recipe is changed for another food', async () => {
   expect(S().recipes[0].items[0].n).toBe('Rice')
 })
 
+it('a recent food is logged again with one tap, in its last amount, and taken back with another', async () => {
+  const y = shiftDay(todayISO(), -1)
+  await setS({ foodLog: [
+    log('a', { d: y, t: 2, src: 'g:7', n: 'Beans', q: 150, g: 150, k: 150, p: 13, c: 21, f: 1 }),
+    log('b', { d: y, t: 1, src: 'g:8', n: 'Plum', q: 50, g: 50, k: 23, p: 0, c: 6, f: 0 })
+  ] })
+  await click(byText(/^Add to Dinner$/))
+  const names = () => [...document.querySelectorAll('.food-pick .lrow-t')].map(x => x.textContent)
+  expect(names()).toEqual(['Beans', 'Plum'])
+  const plum = byText(/^Add Plum, 50 g$/)
+  await click(plum)
+  await click(plum)   // a double tap is one
+  expect(S().foodLog).toHaveLength(3)
+  expect(S().foodLog[2]).toMatchObject({ d: todayISO(), m: 'dinner', n: 'Plum', g: 50, k: 23 })
+  expect(names()).toEqual(['Beans', 'Plum'])
+  expect(document.querySelector('.food-amt')).toBe(null)
+  await act(async () => { await new Promise(r => setTimeout(r, 520)) })
+  await click(byText(/^Undo: Plum$/))
+  expect(S().foodLog.map(e => e.id)).toEqual(['a', 'b'])
+  expect(byText(/^Add Plum, 50 g$/)).toBeTruthy()
+})
+
 /** Four weeks of full days for someone of 80 kg, with whatever else `n` sets in the targets. */
 const month = (n, food) => act(async () => useStore.setState({ S: { ...S(),
   nutrition: { sex: 'male', birthYear: 1990, heightCm: 180, activity: 'low', goal: 'keep', ...n },

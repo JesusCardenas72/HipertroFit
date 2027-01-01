@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addFood, copyDay, dayByMeal, dayEntries, editEntry, favFoods, foodOfEntry, lastDayWith, mealNow, ownFoods, quickAdd, recentFoods, removeEntry, removeOwnFood, saveOwnFood, shareOfDay, shiftDay, startAmount, toggleFav, totals, copyEntries, nextDayWith, saveFavQuick, dropFavQuick, favQuicks, isQuick, quickKey, isFav
+  addFood, copyDay, dayByMeal, dayEntries, editEntry, favFoods, foodOfEntry, lastDayWith, mealNow, ownFoods, quickAdd, recentFoods, removeEntry, removeOwnFood, saveOwnFood, shareOfDay, shiftDay, startAmount, toggleFav, totals, copyEntries, nextDayWith, saveFavQuick, dropFavQuick, favQuicks, isQuick, quickKey, isFav, lastAmount
 } from './food-log.js'
 import { per100, plausible, valuesFor } from './food-values.js'
 
@@ -99,6 +99,17 @@ describe('foods to use again', () => {
     expect(r[0].por).toEqual({ u: 50 })
     expect(r[0].k).toBeCloseTo(143, -1)
     expect(r[1].f).toBeCloseTo(100, 0)
+  })
+  it('the amount to repeat: the last one used, else the last one logged, else none', () => {
+    const s = S()
+    expect(lastAmount(s, egg)).toBe(null)
+    addFood(s, egg, at('2026-12-01', 'lunch', 3, 'u'), 1)
+    addFood(s, egg, at('2026-12-02', 'lunch', 2, 'u'), 2)
+    expect(lastAmount(s, egg)).toEqual({ q: 2, u: 'u' })
+    s.foodPrefs = {}
+    expect(lastAmount(s, egg)).toEqual({ q: 2, u: 'u' })
+    // In a unit the food no longer has: the same grams.
+    expect(lastAmount(s, { ...egg, por: {} })).toEqual({ q: 100, u: 'g' })
   })
   it('favourites live on without the catalogue', () => {
     const s = S()
