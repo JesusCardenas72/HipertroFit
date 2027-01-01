@@ -14,6 +14,8 @@ import {
 } from '../lib/plan-builder.js'
 import { glyphOf, glyphOfMuscle } from '../lib/glyphs.js'
 import { usePersistedToggle } from '../lib/use-persisted-toggle.js'
+import { hold } from '../lib/use-hold.js'
+import { holdExercise, holdRoutine } from '../sheets-hold.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { exercisePicker, exConfigSheet, addExerciseToRoutine, confirmSheet } from '../sheets.jsx'
 import Icon from './Icon.jsx'
@@ -101,7 +103,7 @@ export default function PlanBuilder() {
         return <button key={x.k} role="listitem" type="button"
           className={'pb-day' + (x.k === k ? ' sel' : '') + (x.repeat ? ' repeat' : '') + (!x.routineId ? ' empty' : '')}
           aria-pressed={x.k === k} aria-label={t('Day {0}', x.k + 1) + ': ' + label}
-          onClick={() => (x.k === k || !x.routineId ? openSlot(x.k) : setSel(x.k))}>
+          onClick={() => (x.k === k || !x.routineId ? openSlot(x.k) : setSel(x.k))} {...(r ? hold(() => holdRoutine(r.id)) : {})}>
           <span className="n">D{x.k + 1}{x.repeat && <Icon name="reset" className="rp" />}</span>
           <span className="lrow-i sm"><Icon name={r ? glyphOf(r.emoji) : x.kind ? glyphOf(SESSION_KINDS[x.kind].glyph) : 'plus'} /></span>
           <span className="r">{label}</span>
@@ -301,7 +303,7 @@ function SessionPanel({ routine: r, slot, S, balance }) {
         const groups = VOLUME_GROUPS.filter(g => credit[g.key] > 0).sort((a, b) => credit[b.key] - credit[a.key])
         const n = Math.max(1, Math.round(e.sets) || 1)
         return <div key={i + ':' + e.id} className="pb-exr">
-          <div className="grow" {...tappable(() => configure(i))}>
+          <div className="grow" {...tappable(() => configure(i))} {...hold(() => holdExercise(exOr(e.id), e))}>
             <div className="tt">{ex ? exerciseNameFor(ex) : e.id}</div>
             <div className="pb-chips">{groups.map(g => <span key={g.key} className={'pb-chip' + (credit[g.key] < 1 ? ' minor' : '')}>
               {t(g.short || g.name)}{credit[g.key] < 1 ? ' ·' + fmtNum(credit[g.key]) : ''}</span>)}</div>
@@ -392,7 +394,7 @@ function SlotSheet({ k, close, onPick }) {
       <div className="list">
         {slotCandidates(S.routines, slot.kind, slot.day).map(r => {
           const used = usedIn(r)
-          return <div key={r.id} className="item" {...tappable(() => put(r.id))}>
+          return <div key={r.id} className="item" {...tappable(() => put(r.id))} {...hold(() => holdRoutine(r.id))}>
             <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
             <div className="grow">
               <div className="tt">{r.name}</div>

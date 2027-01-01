@@ -204,6 +204,10 @@ training; `trainingHidden`/`coachOff` in `api/coach/core/due.js` repeat the rule
 - Sending recipes and own foods (`lib/food-share.js`, `sheets-share.jsx`, from the Nutrition settings or the sheet of each):
   a file that is only ever **added** to what the receiver has. `openShared` opens that or a plan, picked by hand or
   handed over by Android (`lib/open-file.js`, `OpenFilePlugin.java`); a full backup is refused there on purpose.
+- Anything held and let go without dragging opens its menu, and the menu can share it: routines, folders and exercises
+  (`sheets-hold.jsx`), the diary (`sheets-food-move.jsx`; a meal's header, its options). What is not dragged takes the gesture
+  from `hold()` (`lib/use-hold.js`); the lists that are dragged have it in their own. One exercise is a file of its own
+  (`lib/exercise-share.js`), with its set-up when it leaves a routine; a meal or a changed recipe travels as a recipe of one serving.
 - Copying (`copyEntries` in `lib/food-log.js`) always makes new records, and one food out of a saved meal
   loses its `grp`. A quick add starred lives in `S.foodPrefs['q:<name>']` with its **totals**, not per
   100 g: `favQuicks`, never `favFoods`.

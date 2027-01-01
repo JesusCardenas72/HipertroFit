@@ -5,7 +5,10 @@
 // each ingredient also carries a copy of its values (lib/recipes.js), so nothing depends on them.
 import { uid, todayISO } from './format.js'
 import { t } from './i18n-core.js'
-import { MACROS, VALUES } from './food-values.js'
+import { MACROS, VALUES, per100 } from './food-values.js'
+import { fileSlug } from './file-slug.js'
+import { lookUp, recipeBehind } from './food-move.js'
+import { edited, partsOf } from './food-parts.js'
 import { saveOwnFood } from './food-log.js'
 import { saveRecipe } from './recipes.js'
 
@@ -65,8 +68,36 @@ export function buildFoodBundle(S, { recipes = [], foods = [] }) {
 /** hipertrofit-food-arroz-con-pollo.json for one thing alone, else with the date. */
 export function foodFileName(bundle) {
   const one = bundle.recipes.length === 1 ? bundle.recipes[0] : !bundle.recipes.length && bundle.foods.length === 1 ? bundle.foods[0] : null
-  const slug = one && one.n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
-  return `hipertrofit-food-${slug || todayISO()}.json`
+  return `hipertrofit-food-${fileSlug(one?.n) || todayISO()}.json`
+}
+
+/* ---------- out, from anywhere else ---------- */
+/** Things eaten together (diary entries) as a recipe of one serving: a whole meal, or a recipe as it
+ *  was that day. */
+export const mealBundle = (S, n, entries) => buildFoodBundle(
+  { recipes: [{ id: 'x', n: n || t('Quick add'), servings: 1, items: entries.flatMap(e => partsOf(S, e) || [e]) }], myFoods: S.myFoods }, { recipes: ['x'] })
+
+/** A food as the search gives it, per 100 g. The catalogue's goes as a food of one's own; a quick
+ *  add has no weight, so it can only be what a recipe is made of. */
+export function foodBundle(S, f) {
+  const id = String(f.src || '').slice(2), has = l => (l || []).some(x => x.id === id)
+  if (f.src?.startsWith(OWN) && has(S.myFoods)) return buildFoodBundle(S, { foods: [id] })
+  if (f.src?.startsWith('r:') && has(S.recipes)) return buildFoodBundle(S, { recipes: [id] })
+  if (!f.src || f.src === 'q' || f.src.startsWith('q:')) return mealBundle(S, f.n, [f])
+  return buildFoodBundle({ myFoods: [{ ...f, id: 'x' }] }, { foods: ['x'] })
+}
+
+/** What has this key in the diary (lib/food-move.js): a food, or a recipe, which goes as the user
+ *  has it unless that day's was changed. null if it is no longer there. */
+export function diaryBundle(S, key) {
+  const what = lookUp(S, key), e = what?.entries[0]
+  if (!what) return null
+  if (what.kind === 'recipe') {
+    const r = recipeBehind(S, key)
+    return r && !edited(e, e.grp && what.entries) ? buildFoodBundle(S, { recipes: [r.id] }) : mealBundle(S, what.n, what.entries)
+  }
+  if (!(e.g > 0)) return mealBundle(S, e.n, [e])
+  return foodBundle(S, { ...per100(e), src: e.src || 'x', n: e.n || t('Quick add'), b: e.b, por: e.q > 0 && e.u && e.u !== 'g' ? { [e.u]: Math.round(e.g / e.q * 10) / 10 } : {} })
 }
 
 /* ---------- in ---------- */

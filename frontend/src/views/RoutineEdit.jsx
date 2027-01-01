@@ -7,6 +7,7 @@ import { uid } from '../lib/format.js'
 import { t, exerciseNameFor } from '../lib/i18n.js'
 import { supersetUnits, moveSupersetUnit, cleanupSg, exLine } from '../lib/history.js'
 import { Thumb } from '../components/Media.jsx'
+import { holdExercise } from '../sheets-hold.jsx'
 import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet, addExerciseToRoutine } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { glyphOf } from '../lib/glyphs.js'
@@ -61,8 +62,9 @@ export function replaceRoutineEntry(exercises, key, id, cfg) {
    takes its whole capsule along. While it is lifted the rows behave like the dock's thumbnails
    (components/routineMagnets.js): let go over another exercise and the two become a superset,
    move it inside its capsule and only the order changes, pull it clear and it leaves. Also drives
-   the slots of a day in Plan ▸ Generate plan: anything with `id` and `sg` rows works. */
-export function useRoutineReorder(routineIdentity, exercises, onDrop) {
+   the slots of a day in Plan ▸ Generate plan: anything with `id` and `sg` rows works. With
+   `onHeld(index)`, a row let go without having moved it opens its menu. */
+export function useRoutineReorder(routineIdentity, exercises, onDrop, onHeld) {
   const listRef = useRef(null)
   const svgRef = useRef(null)
   const gooRef = useRef(null)
@@ -71,12 +73,14 @@ export function useRoutineReorder(routineIdentity, exercises, onDrop) {
   const exercisesRef = useRef(exercises)
   const routineIdentityRef = useRef(routineIdentity)
   const onDropRef = useRef(onDrop)
+  const onHeldRef = useRef(onHeld)
   const suppressClickRef = useRef(false)
   const suppressTimerRef = useRef(null)
   const [drag, setDrag] = useState(null)
   exercisesRef.current = exercises
   routineIdentityRef.current = routineIdentity
   onDropRef.current = onDrop
+  onHeldRef.current = onHeld
   const hasRows = exercises.length > 0
 
   useEffect(() => () => {
@@ -152,7 +156,10 @@ export function useRoutineReorder(routineIdentity, exercises, onDrop) {
       engineRef.current?.release()
       const rect = list.getBoundingClientRect()
       const inside = !!rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
-      if (commit && inside && gesture.intent && rowsMeasurable() && matchesSnapshot(gesture)) {
+      if (commit && !gesture.moved && onHeldRef.current) {
+        // Past the click that follows, or it would fall on the sheet's backdrop and close it.
+        window.setTimeout(() => onHeldRef.current(gesture.index), 40)
+      } else if (commit && inside && gesture.intent && rowsMeasurable() && matchesSnapshot(gesture)) {
         onDropRef.current(gesture.index, gesture.intent)
       }
     }
@@ -228,6 +235,7 @@ export function useRoutineReorder(routineIdentity, exercises, onDrop) {
       gesture.active = true
       gesture.mode = 'entry'
       gesture.grabY = gesture.lastY
+      gesture.grabX = gesture.lastX
       gesture.grabListTop = listRect.top
       gesture.scrollHost = scrollHostFor(list)
       gesture.captureTarget = gesture.downTarget
@@ -287,6 +295,7 @@ export function useRoutineReorder(routineIdentity, exercises, onDrop) {
         gesture.unitTimer = null
       }
       event.preventDefault()
+      if (Math.hypot(event.clientX - gesture.grabX, event.clientY - gesture.grabY) > ROUTINE_DRAG_SLOP) gesture.moved = true
       updateDrag(gesture, event.clientX, event.clientY)
     }
     const onPointerUp = event => {
@@ -315,7 +324,13 @@ export function useRoutineReorder(routineIdentity, exercises, onDrop) {
       event.preventDefault(); cancelActive()
     }
     const onVisibility = () => { if (document.visibilityState === 'hidden') cancelActive() }
-    const onContextMenu = event => { if (gestureRef.current?.active && event.target.closest?.('[data-routine-row]')) event.preventDefault() }
+    const onContextMenu = event => {
+      const row = event.target.closest?.('[data-routine-row]')
+      if (!row) return
+      if (gestureRef.current) { event.preventDefault(); return }
+      // A right click; a finger's is the phone's own long press.
+      if (onHeldRef.current && event.pointerType !== 'touch' && !event.target.closest('button,a,input')) { event.preventDefault(); onHeldRef.current(Number(row.dataset.exIndex)) }
+    }
     const onDragStart = event => { if (event.target.closest?.('[data-routine-row]')) event.preventDefault() }
 
     // Touch: the rows keep `touch-action: pan-y` so the list still scrolls with a finger, but once
@@ -381,7 +396,7 @@ export default function RoutineEdit() {
     if (!r || !dropRoutineEntry(r.ex.map(e => ({ ...e })), index, intent)) return
     edit(ex => { dropRoutineEntry(ex, index, intent) })
   }
-  const reorder = useRoutineReorder(r, r?.ex || [], dropEntry)
+  const reorder = useRoutineReorder(r, r?.ex || [], dropEntry, i => { const e = r?.ex[i]; if (e) holdExercise(exOr(e.id), e) })
   if (!r) return null
   const move = (i, dir) => {
     // Guard before update so a stale/boundary activation cannot trigger persistence or cleanup.

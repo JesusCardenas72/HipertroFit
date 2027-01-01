@@ -15,6 +15,8 @@ import { usePersistedToggle } from '../lib/use-persisted-toggle.js'
 
 import { Button } from '../components/ui.jsx'
 import { useCoachGate } from '../lib/use-coach-gate.js'
+import { hold } from '../lib/use-hold.js'
+import { holdFolder, holdRoutine } from '../sheets-hold.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.js'
 import { isSectionOpen, moveSection, planSectionOrder, sectionDropIntent, toggleSection } from '../lib/plan-sections.js'
@@ -28,7 +30,8 @@ const clamp = (value, low, high) => Math.max(low, Math.min(high, value))
    reorder it, over a folder's header to file it there, below the loose ones to take it out. The
    rows ride the same springs as the plan editor's exercises (components/routineMagnets.js) — the
    lifted one follows the finger, its neighbours give way, a folder it hovers leans in to meet it
-   and everything glides into its new place once it is let go. Every visible row (folder headers
+   and everything glides into its new place once it is let go. Let go without having moved it, its
+   menu opens (sheets-hold.jsx). Every visible row (folder headers
    included) is one `[data-routine-row]`, numbered top to bottom in `data-ex-index`.
 
    The sections of the screen move the same way, held by their headers: `drag` says which rows the
@@ -43,17 +46,19 @@ const SECTION_DRAG = {
 
 // `mounted` re-attaches everything when the list itself appears (the Plan's loose routines mount
 // only while unfolded).
-function usePlanReorder(rows, onDrop, cfg = ROUTINE_DRAG, mounted = true) {
+function usePlanReorder(rows, onDrop, cfg = ROUTINE_DRAG, mounted = true, onHeld) {
   const listRef = useRef(null)
   const engineRef = useRef(null)
   const gestureRef = useRef(null)
   const rowsRef = useRef(rows)
   const onDropRef = useRef(onDrop)
+  const onHeldRef = useRef(onHeld)
   const suppressClickRef = useRef(false)
   const suppressTimerRef = useRef(null)
   const [drag, setDrag] = useState(null)
   rowsRef.current = rows
   onDropRef.current = onDrop
+  onHeldRef.current = onHeld
   const hasRows = rows.length > 0
   // The engine keys its springs by entry id, so a row keeps its spring wherever it is drawn.
   const entries = useMemo(() => rows.map(row => ({ id: row.kind + ':' + row.id })), [rows])
@@ -133,7 +138,11 @@ function usePlanReorder(rows, onDrop, cfg = ROUTINE_DRAG, mounted = true) {
       // finger taken off to the side calls it off.
       const rect = list.getBoundingClientRect()
       const inside = !!rect && x >= rect.left && x <= rect.right
-      if (commit && inside && gesture.intent && rowsMeasurable() && matchesSnapshot(gesture)) {
+      if (commit && !gesture.moved) {
+        // Past the click that follows, or it would fall on the sheet's backdrop and close it.
+        const { id } = rowsRef.current[gesture.index] || {}
+        if (id && onHeldRef.current) window.setTimeout(() => onHeldRef.current(id), 40)
+      } else if (commit && inside && gesture.intent && rowsMeasurable() && matchesSnapshot(gesture)) {
         onDropRef.current(rowsRef.current[gesture.index].id, gesture.intent)
       }
       if (cfg.fold) {
@@ -205,6 +214,7 @@ function usePlanReorder(rows, onDrop, cfg = ROUTINE_DRAG, mounted = true) {
       const listRect = list.getBoundingClientRect()
       if (!src || !listRect) { finish(gesture, false); if (cfg.fold) unfoldAll(); return }
       gesture.active = true
+      gesture.liftX = gesture.lastX; gesture.liftY = gesture.lastY
       gesture.captureTarget = gesture.downTarget
       try { gesture.captureTarget.setPointerCapture?.(gesture.pointerId) } catch { /* unsupported */ }
       suppressClickRef.current = true
@@ -248,6 +258,7 @@ function usePlanReorder(rows, onDrop, cfg = ROUTINE_DRAG, mounted = true) {
         return
       }
       event.preventDefault()
+      if (Math.hypot(event.clientX - gesture.liftX, event.clientY - gesture.liftY) > ROUTINE_DRAG_SLOP) gesture.moved = true
       updateDrag(gesture, event.clientX, event.clientY)
     }
     const onPointerUp = event => {
@@ -273,7 +284,13 @@ function usePlanReorder(rows, onDrop, cfg = ROUTINE_DRAG, mounted = true) {
       event.preventDefault(); cancelActive()
     }
     const onVisibility = () => { if (document.visibilityState === 'hidden') cancelActive() }
-    const onContextMenu = event => { if (gestureRef.current?.active && event.target.closest?.(cfg.row)) event.preventDefault() }
+    const onContextMenu = event => {
+      if (gestureRef.current) { if (event.target.closest?.(cfg.row)) event.preventDefault(); return }
+      // A right click; a finger's is the phone's own long press.
+      const row = event.pointerType !== 'touch' && onHeldRef.current && !event.target.closest?.('button,a,input') && event.target.closest?.(cfg.handle)?.closest(cfg.row)
+      const id = row && rowsRef.current[Number(row.dataset.exIndex)]?.id
+      if (id) { event.preventDefault(); onHeldRef.current(id) }
+    }
     const onDragStart = event => { if (event.target.closest?.(cfg.handle)) event.preventDefault() }
     // Once a row is lifted the browser must not claim the vertical drag as a pan.
     const onTouchMove = event => { if (gestureRef.current?.active) event.preventDefault() }
@@ -344,7 +361,7 @@ export default function Plan() {
     if (!dropRoutine(dry, id, intent)) return
     update(s => { dropRoutine(s, id, intent) })
   }
-  const reorder = usePlanReorder(rows, drop, ROUTINE_DRAG, looseOpen)
+  const reorder = usePlanReorder(rows, drop, ROUTINE_DRAG, looseOpen, holdRoutine)
   const sectionOrder = planSectionOrder(S)
   const sectionRows = useMemo(() => sectionOrder.map(id => ({ kind: 'section', id })), [sectionOrder.join()])
   const stack = usePlanReorder(sectionRows, (id, intent) => {
@@ -401,7 +418,7 @@ export default function Plan() {
     {folders.map(({ folder: f, routines }) => {
       const [cls, attrs] = rowProps('folder', f.id)
       return <div key={f.id} className={'folder' + (f.open ? ' open' : '')}>
-        <div className={'item folder-hd' + cls} {...attrs} aria-expanded={!!f.open} {...tappable(() => update(s => toggleFolder(s, f.id)))}>
+        <div className={'item folder-hd' + cls} {...attrs} aria-expanded={!!f.open} {...tappable(() => update(s => toggleFolder(s, f.id)))} {...hold(() => holdFolder(f.id))}>
           <span className="lrow-i"><Icon name="folder" /></span>
           <div className="grow"><div className="tt">{f.name}</div>
             <div className="ss">{t(routines.length === 1 ? '{0} routine' : '{0} routines', routines.length)}</div></div>

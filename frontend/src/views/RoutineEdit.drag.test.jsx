@@ -14,6 +14,7 @@ vi.mock('../components/BodyMap.jsx', () => ({ default: () => null }))
 
 import RoutineEdit, { ROUTINE_DRAG_SLOP, ROUTINE_LONG_PRESS_MS, ROUTINE_UNIT_PRESS_MS } from './RoutineEdit.jsx'
 import { DEF, useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const clone = value => JSON.parse(JSON.stringify(value))
@@ -152,6 +153,26 @@ describe('routine long-press reorder', () => {
     expect(JSON.parse(localStorage.getItem('gym_state_v1')).routines[0].ex.map(e => e.id)).toEqual(['b', 'c', 'a', 'd'])
     expect(localStorage.getItem('gym_state_v1')).not.toBe(before)
     expect(writes).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the menu of an exercise held and let go without moving, and only then', () => {
+    const layout = mount([configured('1001'), configured('1002')])
+    const before = JSON.stringify(exercises())
+    useUI.setState({ sheets: [] })
+    lift(rows()[1], layout.centers[1])
+    pointer(rows()[1], 'pointermove', { y: layout.centers[1] + 3 })
+    pointer(rows()[1], 'pointerup', { y: layout.centers[1] + 3 })
+    act(() => vi.advanceTimersByTime(50))
+    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(JSON.stringify(exercises())).toBe(before)
+    expect(sheets.exConfigSheet).not.toHaveBeenCalled()
+    act(() => vi.advanceTimersByTime(300))
+    lift(rows()[1], layout.centers[1])
+    pointer(rows()[1], 'pointermove', { y: layout.centers[0] - 30 })
+    pointer(rows()[1], 'pointerup', { y: layout.centers[0] - 30 })
+    act(() => vi.advanceTimersByTime(50))
+    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(exercises().map(e => e.id)).toEqual(['1002', '1001'])
   })
 
   it('suppresses the compatibility click after a successful changed drop', () => {

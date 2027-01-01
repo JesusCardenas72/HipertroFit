@@ -7,12 +7,14 @@ import { fmtNum, todayISO } from '../lib/format.js'
 import { favFoods, favQuicks, isQuick, mealNow, ownFoods } from '../lib/food-log.js'
 import { hayOf } from '../lib/food-search.js'
 import { recipeFoods } from '../lib/recipes.js'
+import { hold } from '../lib/use-hold.js'
+import { holdFood } from '../sheets-hold.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { openAmount, openOwnFood, openQuick, openRecipe, useQuiet } from '../sheets-food.jsx'
 
 // What the user has made or kept: recipes, foods of their own and favourites, outside
 // any meal. A tap opens it to change it (a favourite has nothing to change: it is logged), the "+"
-// logs it to the meal it is now.
+// logs it to the meal it is now; held, it can be shared.
 export default function FoodShelf() {
   const S = useStore(s => s.S), hush = useQuiet()
   const [q, setQ] = useState('')
@@ -38,7 +40,7 @@ export default function FoodShelf() {
       <h2 className="sect-t">{t(name)}</h2>
       <div className="sect-b">{l.map(x => {
         const { sub, k, add, edit } = of(x)
-        return <div key={x.src || x.id} className="lrow tap" {...tappable(edit || add)}>
+        return <div key={x.src || x.id} className="lrow tap" {...tappable(edit || add)} {...hold(() => holdFood(x))}>
           <span className="lrow-m"><span className="lrow-t">{x.n}</span><span className="lrow-s">{[k, sub].filter(Boolean).join(' · ')}</span></span>
           <button type="button" className="iconbtn food-plus" aria-label={t('Log {0}', x.n)} onClick={e => { e.stopPropagation(); add() }}><Icon name="plus" /></button>
         </div>

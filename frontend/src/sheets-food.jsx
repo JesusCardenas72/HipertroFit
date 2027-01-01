@@ -7,6 +7,8 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { confirmSheet } from './sheets.jsx'
 import { shareFood } from './sheets-share.jsx'
+import { holdFood } from './sheets-hold.jsx'
+import { hold } from './lib/use-hold.js'
 import { t, getLang, dateLocale } from './lib/i18n.js'
 import { fmtNum, todayISO } from './lib/format.js'
 import { tappable, useSheetKeyboard } from './lib/use-sheet-keyboard.js'
@@ -408,7 +410,7 @@ function FoodRow({ food, onPick, again }) {
   const g = again ? again.q * unitGrams(food, again.u) : 0
   const v = again ? portionOf(food, g) : food
   const much = again && amountText({ ...again, g })
-  return <div className="lrow tap" {...tappable(() => onPick(food))}>
+  return <div className="lrow tap" {...tappable(() => onPick(food))} {...hold(() => holdFood(food))}>
     <span className="lrow-m">
       <span className="lrow-t">{food.n}</span>
       <span className="lrow-s">{[much, food.b, own && t('My food'), isQuick(food) && t('Quick add'), dish && t('Recipe'), !hush && macroLine(v)].filter(Boolean).join(' · ')}</span>

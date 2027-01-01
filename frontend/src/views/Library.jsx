@@ -17,6 +17,8 @@ import { Thumb } from '../components/Media.jsx'
 import { exerciseDetailSheet, addToRoutineSheet, customExSheet, importExercisesSheet, FavoriteStar } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
+import { hold } from '../lib/use-hold.js'
+import { holdExercise } from '../sheets-hold.jsx'
 import { tappable, useRevealActiveChip } from '../lib/use-sheet-keyboard.js'
 
 export default function Library() {
@@ -127,7 +129,7 @@ export default function Library() {
       </div>
       {f.slice(0, shown).map(e => {
         const best = bestWeightFor(S, e.id)
-        return <div key={e.id} className="item" {...tappable(() => exerciseDetailSheet(e))}>
+        return <div key={e.id} className="item" {...tappable(() => exerciseDetailSheet(e))} {...hold(() => holdExercise(e))}>
           <Thumb ex={e} muscle />
           <div className="grow"><div className="tt capitalize">{exerciseNameFor(e)}</div><div className="ss capitalize">{t(muscleLabel(e.tg || e.bp))} · {t(e.eq)}</div></div>
           <FavoriteStar st={S} id={e.id} />

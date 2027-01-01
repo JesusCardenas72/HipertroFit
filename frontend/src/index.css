@@ -2927,6 +2927,9 @@ body:has([data-view="board"]) #timer .skip{min-width:0;margin:0;padding:0 13px}
 .calc-ops{display:flex;gap:6px;flex:1;max-width:270px}
 .calc-ops button{flex:1;min-width:0;height:44px;padding:0;border:none;border-radius:8px;background:var(--surface-2);color:var(--acc);font-size:calc(19px * var(--fs))}
 .food-shot{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+/* What opens a menu when held (lib/use-hold.js). */
+[data-hold]{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+[data-held]{opacity:.6;transform:scale(.98)}
 .food-acts{display:flex;flex-direction:column;gap:8px}
 .food-sum{display:flex;align-items:center;gap:18px}
 .food-ringw{position:relative;flex:none;width:calc(112px * var(--fs));aspect-ratio:1}

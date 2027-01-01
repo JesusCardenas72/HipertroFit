@@ -99,7 +99,7 @@ function cleanIntensifier(x) {
 
 // The optional fields a custom exercise can carry (see lib/custom-exercise.js), so a shared
 // plan brings the whole exercise along — equipment, muscles, class, instructions, picture.
-const CUSTOM_FIELDS = ['desc', 'eq', 'tg', 'mg', 'sm', 'primaries', 'secondaries', 'muscleGroups', 'st', 'cls', 'pattern', 'img', 'gif', 'frame']
+const CUSTOM_FIELDS = ['desc', 'eq', 'tg', 'mg', 'sm', 'primaries', 'secondaries', 'muscleGroups', 'st', 'cls', 'pattern', 'img', 'gif', 'frame', 'credit', 'src']
 const customFields = c => {
   const out = {}
   CUSTOM_FIELDS.forEach(k => {
@@ -109,9 +109,10 @@ const customFields = c => {
   return out
 }
 
-/** Build the shareable bundle: every routine, the week schedule, referenced customs. */
-export function buildPlanBundle(S, name) {
-  const routines = (S.routines || []).map(r => ({
+/** Build the shareable bundle: every routine, the week schedule, referenced customs. With `only`
+ *  (routine ids), those and no schedule: a week with holes would not be anyone's plan. */
+export function buildPlanBundle(S, name, only) {
+  const routines = (S.routines || []).filter(r => !only || only.includes(r.id)).map(r => ({
     id: r.id, name: r.name, emoji: r.emoji,
     ...(r.prog ? { prog: r.prog } : {}),
     ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
@@ -122,7 +123,7 @@ export function buildPlanBundle(S, name) {
     .filter(c => usedIds.has(c.id))
     .map(c => ({ id: c.id, n: c.n, bp: c.bp, ...customFields(c) }))
   const week = {}
-  WEEK_ORDER.forEach(d => { if (S.week?.[d]) week[d] = S.week[d] })
+  if (!only) WEEK_ORDER.forEach(d => { if (S.week?.[d]) week[d] = S.week[d] })
   return { opengym_plan: PLAN_FMT, exported: todayISO(), name: name || '', week, routines, customEx }
 }
 
@@ -172,6 +173,23 @@ export function parsePlan(raw) {
   }
 }
 
+/** Whether two custom exercises are the same one: name and body part. */
+export const sameCustom = (a, b) => (a.n || '').toLowerCase() === (b.n || '').toLowerCase() && a.bp === b.bp
+
+/** Adds to a draft state the custom exercises it has not got; returns { their id: the id here }. */
+export function mergeCustoms(s, customEx) {
+  s.customEx = s.customEx || []
+  const ids = {}
+  customEx.forEach(c => {
+    const same = s.customEx.find(x => sameCustom(x, c))
+    if (same) { ids[c.id] = same.id; return }
+    const nid = uid()
+    ids[c.id] = nid
+    s.customEx.push({ id: nid, n: c.n, bp: c.bp, ...customFields(c), custom: true })
+  })
+  return ids
+}
+
 /**
  * Merge a parsed bundle into a draft state `s` (call inside store.update).
  *  - customs: reuse one you already have with the same name + body part, else add it fresh
@@ -180,15 +198,7 @@ export function parsePlan(raw) {
  *    leaves empty become rest days — a half-overwritten week would silently mix two plans)
  */
 export function mergePlan(s, bundle, { schedule } = {}) {
-  s.customEx = s.customEx || []
-  const exIdMap = {}
-  bundle.customEx.forEach(c => {
-    const same = s.customEx.find(x => (x.n || '').toLowerCase() === (c.n || '').toLowerCase() && x.bp === c.bp)
-    if (same) { exIdMap[c.id] = same.id; return }
-    const nid = uid()
-    exIdMap[c.id] = nid
-    s.customEx.push({ id: nid, n: c.n, bp: c.bp, ...customFields(c), custom: true })
-  })
+  const exIdMap = mergeCustoms(s, bundle.customEx)
   const ridMap = {}
   bundle.routines.forEach(r => {
     const nid = uid()

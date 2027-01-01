@@ -31,8 +31,10 @@ import { addFolder, renameFolder, moveFolder, deleteFolder, FOLDER_NAME_MAX } fr
 import { useRoutineReorder, dropRoutineEntry } from './views/RoutineEdit.jsx'
 import { rowHsl } from './components/routineMagnets.js'
 import { dockItems } from './lib/workout-dock.js'
-import { buildPlanBundle, mergePlan, printPlan } from './lib/plan-share.js'
-import { PickShared } from './sheets-share.jsx'
+import { mergePlan, printPlan } from './lib/plan-share.js'
+import { PickShared, sharePlan } from './sheets-share.jsx'
+import { hold } from './lib/use-hold.js'
+import { holdExercise } from './sheets-hold.jsx'
 import { isOn } from './lib/modules.js'
 import { estimate1RM, best1RM, REP_CAP } from './lib/onerm.js'
 import { applyPrescription, policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS } from './lib/progression.js'
@@ -44,7 +46,7 @@ import { pictureFromUrl } from './lib/image-file.js'
 import { SUPPLEMENT_SOURCES, loadSource, normName, importedFrom, importedExercise } from './lib/supplement-catalogue.js'
 import { facetSearch, ALL_DB, APP_DB, OLD_DB } from './lib/exercise-search.js'
 import { previousRoutineConfig, seedConfig, changedGlobals, applyGlobals, isGlobalField, GLOBAL_LABEL } from './lib/exercise-defaults.js'
-import { MOBILE, shareExport } from './lib/mobile.js'
+import { MOBILE } from './lib/mobile.js'
 import { isWarmupRow } from './lib/workout-model.js'
 import { isFavorite, canFavorite, toggleFavorite, favoritesFirst, favoriteMap, favoriteCount, mainExercises } from './lib/favorites.js'
 import { PATTERNS, patternOf } from './lib/movement-patterns.js'
@@ -385,6 +387,7 @@ function PatternRow({ ex }) {
 export const exerciseDetailSheet = ex => ui().openSheet(close => <ExerciseDetail ex={ex} close={close} />)
 
 /* ============================ add to routine ============================ */
+// `opts.cfg`: a set-up it comes with (a shared exercise), shown to be reviewed.
 // `opts.adj`: add it set up for those adjustable dumbbells (the Library's adjustable-dumbbell filter).
 function AddToRoutine({ ex, opts, close }) {
   const st = useStore(s => s.S)
@@ -591,7 +594,7 @@ function ExercisePicker({ onPick, ctx, others = false, query = '' }) {
         <div className="grow"><div className="tt">{t('Create your own exercise')}</div><div className="ss">{t('from scratch, or from another database')}</div></div><Icon name="plus" className="chev" />
       </div>}
       {f.slice(0, shown).map(({ key, ex: e, c }) => e
-        ? <div key={key} className="item" {...tappable(() => onPick(e))}>
+        ? <div key={key} className="item" {...tappable(() => onPick(e))} {...hold(() => holdExercise(e))}>
           <Thumb ex={e} muscle /><div className="grow"><div className="tt capitalize">{exerciseNameFor(e)}</div><div className="ss capitalize">{t(muscleLabel(e.tg || e.bp))} · {t(e.eq)}</div></div>
           <FavoriteStar st={st} id={e.id} /><Icon name="plus" className="chev" />
         </div>
@@ -1201,7 +1204,8 @@ function ReusedExercise({ ex, found, routine, onAccept, onEdit, close }) {
 // it. Never set up, the config sheet opens on the class defaults (routineExerciseConfig).
 // With `adj` (adjustable dumbbells { from, to, step }) either one is set up for them, unless it
 // already has dumbbells of its own (withAdjustable).
-export function addExerciseToRoutine(ex, routine, onAdd, { adj } = {}) {
+export function addExerciseToRoutine(ex, routine, onAdd, { adj, cfg: given } = {}) {
+  if (given) return exConfigSheet(ex, null, onAdd, null, routine, { ...given })
   const st = S()
   const seed = cfg => (adj ? withAdjustable(cfg, adj) : cfg)
   const found = previousRoutineConfig(st.routines, ex.id, routine?.id)
@@ -1244,15 +1248,7 @@ function PlanTools({ close }) {
   const user = useStore(s => s.user)
   const hasRoutines = (st.routines || []).some(r => r.ex && r.ex.length)
 
-  const exportFile = async () => {
-    const bundle = buildPlanBundle(st, user?.name ? t('{0}’s plan', user.name) : '')
-    const json = JSON.stringify(bundle, null, 2)
-    const name = 'hipertrofit-plan-' + todayISO() + '.json'
-    if (MOBILE) { try { await shareExport(json, name) } catch (e) { /* dismissed */ } close(); return }
-    const blob = new Blob([json], { type: 'application/json' })
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href)
-    close(); toast(t('Plan file saved — send it to a friend'))
-  }
+  const exportFile = async () => { await sharePlan(); close() }
 
   return <>
     <h3>{t('Share your plan')}</h3>

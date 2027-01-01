@@ -1,12 +1,14 @@
 import { Button } from './components/ui.jsx'
 import { confirmSheet } from './sheets.jsx'
 import { useStore } from './store/useStore.js'
+import { shareFoodBundle } from './sheets-share.jsx'
+import { diaryBundle } from './lib/food-share.js'
 import { useUI } from './store/useUI.js'
 import { t } from './lib/i18n.js'
 import { countIn, inside, lookUp, moveTo, pasteAt, recipeBehind, removeAt, saveToRecipe } from './lib/food-move.js'
 
-// What opens when something of the diary is held and let go (components/FoodDrag.jsx): delete, copy,
-// cut and paste; and the question, once a recipe has gained or lost a food there, of whether the
+// What opens when something of the diary is held and let go (components/FoodDrag.jsx): share, copy,
+// cut, paste and delete; and the question, once a recipe has gained or lost a food there, of whether the
 // recipe itself should too. What is copied or cut is useUI's `foodClip`, and lasts from day to day.
 
 const ui = () => useUI.getState()
@@ -86,11 +88,12 @@ function FoodMenu({ id, close }) {
   return <>
     <h3>{nameOf(what)}</h3>
     <div className="food-acts">
-      <Button variant="danger" icon="trash" onClick={go(() => remove(what))}>{t('Delete')}</Button>
+      <Button icon="upload" onClick={go(() => shareFoodBundle(diaryBundle(S, id)))}>{t('Share')}</Button>
       <Button icon="copy" onClick={take(false)}>{t('Copy')}</Button>
       <Button icon="scissors" onClick={take(true)}>{t('Cut')}</Button>
       {clip && food && what.kind === 'recipe' && clip.what.key !== id && <Button icon="clipboard" onClick={go(() => paste({ rid: id }))}>{t('Paste {0} in this recipe', nameOf(clip.what))}</Button>}
       <Button icon="clipboard" disabled={!clip} onClick={go(() => paste(below))}>{clip ? t('Paste {0} below', nameOf(clip.what)) : t('Paste')}</Button>
+      <Button variant="danger" icon="trash" onClick={go(() => remove(what))}>{t('Delete')}</Button>
     </div>
   </>
 }

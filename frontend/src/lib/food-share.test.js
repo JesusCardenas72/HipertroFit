@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildFoodBundle, foodFileName, foodNews, mergeFood, parseFood } from './food-share.js'
+import { buildFoodBundle, foodFileName, foodNews, mergeFood, parseFood, diaryBundle, foodBundle, mealBundle } from './food-share.js'
 import { itemOf, recipeFood, saveRecipe } from './recipes.js'
 import { ownFood, quickItem, saveOwnFood } from './food-log.js'
 import { readShared } from './shared-file.js'
@@ -75,5 +75,39 @@ describe('a file that was opened', () => {
   it('a backup or anything else is refused', () => {
     expect(() => readShared('{"workouts":[],"routines":[]}')).toThrow(/backup/)
     for (const x of ['', 'hello', 'null', '[]', '{"a":1}', '3']) expect(() => readShared(x)).toThrow(/HipertroFit file/)
+  })
+})
+
+describe('from the diary and the search', () => {
+  const oats = { id: 'f1', n: 'Oats', k: 380, p: 12, c: 60, f: 7, por: {} }
+  const item = { id: 'i1', src: 'm:f1', n: 'Oats', q: 50, u: 'g', g: 50, k: 190, p: 6, c: 30, f: 3.5 }
+  const egg = { id: 'e1', d: '2027-01-01', m: 'b', src: 'g:egg', n: 'Egg', q: 2, u: 'unit', g: 120, k: 180, p: 15, c: 1.2, f: 12 }
+  const dish = { id: 'e2', d: '2027-01-01', m: 'b', src: 'r:r1', n: 'Porridge', q: 1, u: 'serv', g: 50, k: 190, p: 6, c: 30, f: 3.5, items: [item] }
+  const quick = { id: 'e3', d: '2027-01-01', m: 'b', src: 'q', n: '', k: 90, p: 1, c: 2, f: 3 }
+  const S = { myFoods: [oats], recipes: [{ id: 'r1', n: 'Porridge', servings: 2, items: [{ ...item, q: 100, g: 100, k: 380, p: 12, c: 60, f: 7 }] }], foodLog: [egg, dish, quick] }
+
+  it('makes a food of the catalogue one of their own, per 100 g and with its portion', () => {
+    const b = parseFood(diaryBundle(S, 'e1'))
+    expect(b.recipes).toEqual([])
+    expect(b.foods).toMatchObject([{ n: 'Egg', k: 150, p: 12.5, c: 1, f: 10, por: { unit: 60 } }])
+  })
+  it('sends the user’s recipe, or that day’s when it was changed there', () => {
+    expect(parseFood(diaryBundle(S, 'e2')).recipes[0]).toMatchObject({ servings: 2, items: [{ g: 100 }] })
+    const day = { ...S, foodLog: [{ ...dish, ed: true }] }
+    expect(parseFood(diaryBundle(day, 'e2'))).toMatchObject({ recipes: [{ n: 'Porridge', servings: 1, items: [{ g: 50 }] }], foods: [{ n: 'Oats' }] })
+  })
+  it('sends a food inside a recipe, the user’s own by its record', () => {
+    expect(parseFood(diaryBundle(S, 'e2/i1')).foods).toMatchObject([{ id: 'f1', n: 'Oats', k: 380 }])
+  })
+  it('sends a whole meal as one recipe, recipes opened, and a quick add in one', () => {
+    expect(parseFood(mealBundle(S, 'Breakfast', S.foodLog)).recipes[0]).toMatchObject({ n: 'Breakfast', items: [{ n: 'Egg' }, { n: 'Oats' }, { k: 90 }] })
+    expect(parseFood(diaryBundle(S, 'e3')).recipes[0]).toMatchObject({ n: 'Quick add', items: [{ k: 90 }] })
+    expect(diaryBundle(S, 'gone')).toBeNull()
+  })
+  it('sends what the search lists', () => {
+    expect(foodBundle(S, { ...oats, src: 'm:f1' }).foods).toHaveLength(1)
+    expect(foodBundle(S, { src: 'r:r1', n: 'Porridge', k: 380 }).recipes).toHaveLength(1)
+    expect(foodBundle(S, { src: 'q:Coffee', n: 'Coffee', k: 20, p: 1, c: 1, f: 1 }).recipes[0].n).toBe('Coffee')
+    expect(foodBundle(S, { src: 'o:8412345678901', n: 'Milk', b: 'X', k: 45, p: 3, c: 5, f: 1.5, por: { serv: 200 } }).foods[0]).toMatchObject({ n: 'Milk', b: 'X', por: { serv: 200 } })
   })
 })

@@ -21,6 +21,9 @@ import { mealHasProtein, proteinState, quiet } from '../lib/food-quiet.js'
 import { acceptExpenditure } from '../lib/nutrition-goals.js'
 import { metricsOf } from '../lib/nutrition-metrics.js'
 import { closeTip, tipOf } from '../lib/nutrition-tips.js'
+import { hold } from '../lib/use-hold.js'
+import { mealBundle } from '../lib/food-share.js'
+import { shareFoodBundle } from '../sheets-share.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { ActionBtn, EXTRA_NAME, openCopy, openFoodPicker, openSaveMeal, openScanner } from '../sheets-food.jsx'
 import { PasteHere } from '../sheets-food-move.jsx'
@@ -230,10 +233,14 @@ const toastCopied = n => useUI.getState().toast(t('{0} foods copied', n))
 const openMeal = ({ d, meal, entries }) => useUI.getState().openSheet(close => {
   const go = f => () => { close(); f() }
   return <><h3>{mealName(meal, t)}</h3><div className="sect-b">
+    <Row icon="upload" title={t('Share')} subtitle={t('Its foods together, as a recipe.')} onClick={go(() => shareFoodBundle(mealBundle(useStore.getState().S, mealName(meal, t), entries)))} />
     <Row icon="folder" title={t('Save as a recipe')} subtitle={t('Its foods together, to log them again in one go.')} onClick={go(() => openSaveMeal(entries))} />
     {!meal.gone && <Row icon="copy" title={t('Copy from another day')} onClick={go(() => openCopy({ d, meal: meal.id }))} />}
   </div></>
 })
+
+/** The header of a meal with something in it opens its options when held. */
+const heldMeal = x => x.entries.length > 0 ? hold(() => openMeal(x)) : {}
 
 /** What a meal has in it, or the way to repeat the last one. */
 function MealBody({ S, d, meal, entries, T, day }) {
@@ -263,13 +270,13 @@ function MealTools({ S, d, meal, entries, T, more = true }) {
     {quiet(S) ? entries.length > 0 && mealHasProtein(S, sum) && <span className="food-pr">{t('Good protein')}</span>
       : (entries.length > 0 || (meal.pct > 0 && T)) && <span className="muted small food-meal-k">{fmtNum(sum.k)}{meal.pct > 0 && T ? ' / ' + fmtNum(Math.round(T.k * meal.pct / 100)) : ''} kcal</span>}
     {more && entries.length > 0 && <button className="iconbtn food-more" aria-label={t('Options of {0}', name)} onClick={e => { e.stopPropagation(); openMeal({ d, meal, entries }) }}><Icon name="more" /></button>}
-    {!meal.gone && <button className="iconbtn" aria-label={t('Add to {0}', name)} onClick={e => { e.stopPropagation(); openFoodPicker({ d, meal: meal.id }) }}><Icon name="plus" /></button>}
+    {!meal.gone && <button className="iconbtn" data-through="" aria-label={t('Add to {0}', name)} onClick={e => { e.stopPropagation(); openFoodPicker({ d, meal: meal.id }) }}><Icon name="plus" /></button>}
   </>
 }
 
 /** A meal in a card of its own. The whole header adds to it: the button's hit area covers it. */
 export const Meal = x => <section className="card food-meal-c" id={'food-meal-' + x.meal.id}>
-  <div className="food-meal-h row between" {...foodRow('meal', 'meal:' + x.meal.id, x.meal.id)}>
+  <div className="food-meal-h row between" {...foodRow('meal', 'meal:' + x.meal.id, x.meal.id)} {...heldMeal(x)}>
     <h2 style={{ margin: 0 }}>{mealName(x.meal, t)}</h2>
     <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}><MealTools {...x} /></div>
   </div>
@@ -283,7 +290,7 @@ export function MealList({ meals, ...x }) {
     {meals.map(({ meal, entries }) => {
       const on = open === meal.id, id = 'food-line-' + meal.id
       return <div key={meal.id} className="food-line" id={'food-meal-' + meal.id}>
-        <div className="food-line-h" {...foodRow('meal', 'meal:' + meal.id, meal.id, on)} aria-expanded={on} aria-controls={id} {...tappable(() => setOpen(on ? null : meal.id))}>
+        <div className="food-line-h" {...foodRow('meal', 'meal:' + meal.id, meal.id, on)} aria-expanded={on} aria-controls={id} {...tappable(() => setOpen(on ? null : meal.id))} {...heldMeal({ d: x.d, meal, entries })}>
           <Icon name={on ? 'chevronDown' : 'chevronRight'} />
           <div className="grow"><b>{mealName(meal, t)}</b>{!on && <span className="small muted">{entries.length ? entries.map(e => e.n || t('Quick add')).join(', ') : t('Nothing logged')}</span>}</div>
           <MealTools {...x} meal={meal} entries={entries} more={on} />
