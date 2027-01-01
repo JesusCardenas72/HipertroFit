@@ -94,10 +94,13 @@ signed Android APK, and deploys the demo/docs site. The Gitea and GitHub workflo
   Admin, Login, RoutineEdit), routed by `react-router-dom` from `App.jsx`.
 - The running workout has five views of the same sets (`S.setView`, `SET_VIEWS` in `views/WorkoutSets.jsx`):
   drum, list, table, session (`components/SessionFlow.jsx`) and board (`components/WorkoutBoard.jsx` +
-  `lib/board-view.js`: every exercise a row with its sets as squares, and the card of the set in front). They only
+  `lib/board-view.js`: every exercise a row with its sets as squares, over the wheels of the set in front). They only
   draw: logging always goes through the handlers of `views/Workout.jsx`. Dragging exercises up and down a column is
   `lib/use-entry-drag.js`, shared by session and board.
-  Under each exercise the board draws its last sessions as steps (`components/ExerciseMarks.jsx`); what a session comes
+  The board's card (`BoardNow`) is the main part of its screen and never changes place: its wheels are always
+  there, on the set tapped or on one of its drops or bursts (`setParts`/`partFocus`), with no sheet; only the
+  exercise in front is drawn whole, and the rest timer takes the foot's place at its very height.
+  Under the exercise in front the board draws its last sessions as steps (`components/ExerciseMarks.jsx`); what a session comes
   to and whether it went over the one before is `lib/exercise-marks.js`, which the progress sheet's full history also reads.
 - Settings (`views/Settings.jsx`) is a short menu by topic plus one page per topic (`/settings/<page>`, the
   `PAGES` table). A new setting goes on the page of what it changes, never loose in the menu (only the module

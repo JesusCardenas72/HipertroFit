@@ -801,6 +801,8 @@ export default {
   'The weight steppers, progression, warm-ups and deloads only land on these weights.': 'Gewichtstasten, Progression, Aufwärmsätze und Deloads verwenden nur diese Gewichte.',
   'Normal': 'Normal',
   'Failure': 'Versagen',
+  'Rest-P.': 'Rest-P.',
+  'Add': 'Hinzuf.',
   'Saved when you tick the set': 'Wird gespeichert, wenn du den Satz abhakst',
   'Delete set': 'Satz löschen',
   'Secondary muscle value': 'Wert für Hilfsmuskeln',

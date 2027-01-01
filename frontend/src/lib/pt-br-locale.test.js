@@ -32,11 +32,12 @@ describe('Brazilian Portuguese locale', () => {
     // + 7 for cross-device sync and the AI history export.
     // + 2 for the workout's board view.
     // + 19 for the Settings menu and its pages.
-    expect(Object.keys(PT_BR_OVERRIDES)).toHaveLength(1593)
-    expect(inherited).toHaveLength(572)
+    // + 1 for the rest-pause tab of the board ("Add" is inherited).
+    expect(Object.keys(PT_BR_OVERRIDES)).toHaveLength(1594)
+    expect(inherited).toHaveLength(573)
     // If this fails, review the changed keys and wording before accepting a new hash. From
     // frontend/: node scripts/pt-br-inheritance-fingerprint.mjs --list
-    expect(fingerprint, 'pt-PT inheritance changed; review the inherited pt-BR wording').toBe('bcc175377c616723a4e62be726545ac7b34942f9361431be29afc306216b63cf')
+    expect(fingerprint, 'pt-PT inheritance changed; review the inherited pt-BR wording').toBe('77d5d74b63dabaeff91cf0e76517bf99bebcf179b9a00136c89b629907022986')
   })
 
   test('does not leak European Portuguese UI terms', () => {

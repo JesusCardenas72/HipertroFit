@@ -784,6 +784,8 @@ export default {
   'The weight steppers, progression, warm-ups and deloads only land on these weights.': 'Przyciski ciężaru, progresja, rozgrzewki i deloady użyją tylko tych ciężarów.',
   'Normal': 'Normalna',
   'Failure': 'Do upadku',
+  'Rest-P.': 'Rest-P.',
+  'Add': 'Dodaj',
   'Saved when you tick the set': 'Zapisuje się po odhaczeniu serii',
   'Delete set': 'Usuń serię',
   'Secondary muscle value': 'Wartość mięśni pomocniczych',

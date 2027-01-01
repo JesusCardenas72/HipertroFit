@@ -1334,6 +1334,7 @@ export default {
   'Warmup': 'Calent.',
   'Normal': 'Normal',
   'Failure': 'Fallo',
+  'Rest-P.': 'Rest-P.',
   'last {0}': 'anterior {0}',
   'Saved when you tick the set': 'Se guarda al marcar la serie',
   'Delete set': 'Borrar serie',

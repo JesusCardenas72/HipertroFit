@@ -784,6 +784,8 @@ export default {
   'The weight steppers, progression, warm-ups and deloads only land on these weights.': '重量按钮、进阶、热身和减载只会使用这些重量。',
   'Normal': '普通',
   'Failure': '力竭',
+  'Rest-P.': '间歇',
+  'Add': '添加',
   'Saved when you tick the set': '勾选该组时保存',
   'Delete set': '删除该组',
   'Secondary muscle value': '辅助肌群的权重',

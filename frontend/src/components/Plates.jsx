@@ -29,6 +29,22 @@ export function PlatesLine({ S, exId, w, className = '' }) {
   </div>
 }
 
+/** The same in a few characters, for the board's line: "25 per side", in orange with what no plate
+    on hand makes up. The full sentence is its accessible name. */
+export function PlatesSide({ S, exId, w }) {
+  const load = platesFor(S, exOr(exId), w)
+  if (!load || !(Number(w) > 0)) return null
+  const side = sideLabel(load.side, fmtNum)
+  const missing = load.rest > 0 && !load.short
+  const says = load.short ? t('Below the empty bar ({0})', fmtNum(load.bar) + ' ' + S.unit)
+    : !side ? t('Empty bar ({0})', fmtNum(load.bar) + ' ' + S.unit) : t('Per side:') + ' ' + side
+  const text = load.short ? '< ' + fmtNum(load.bar) : (side || '0') + (missing ? ' + ' + fmtNum(load.rest) + '?' : '')
+  return <span className={'bd-side' + (missing || load.short ? ' off' : '')} data-testid="plates-side" role="note"
+    aria-label={says + (missing ? ', ' + t('{0} per side has no plate', fmtNum(load.rest) + ' ' + S.unit) : '')}>
+    <Icon name="dumbbell" /><span className="full">{load.short ? text : t('{0} per side', text)}</span><span className="brief">{text}</span>
+  </span>
+}
+
 /** Settings ▸ Bar and plates: the straight bar's weight and the plates on hand. */
 export function PlatesSettings({ S, update }) {
   const u = S.unit === 'lb' ? 'lb' : 'kg'

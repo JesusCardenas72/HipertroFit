@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { exOr } from '../lib/exercises.js'
 import { exerciseNameFor, t } from '../lib/i18n.js'
-import { boardFocus, boardPick, boardScroll, boardSquares, boardUnits } from '../lib/board-view.js'
+import { boardFocus, boardPick, boardScroll, boardSquares, boardUnits, rowAim } from '../lib/board-view.js'
+import { useStore } from '../store/useStore.js'
 import { LIFT_SCALE, useEntryDrag } from '../lib/use-entry-drag.js'
 import ExerciseMarks from './ExerciseMarks.jsx'
 import Icon from './Icon.jsx'
@@ -9,14 +10,16 @@ import { Thumb } from './Media.jsx'
 
 const LETTERS = 'ABCDEFGH'
 
-/* The "Board" view: the whole workout at a glance. Every exercise is a row — its picture and name on
-   the left, its sets as numbered squares on the right, its last sessions as steps under them — with the members of a superset boxed
-   together in the dock's colour, and under them, always on screen, the card of the set in front
-   (`renderNow`). A tap on a square brings that set to the card and opens its wheels; a tap on an
-   exercise moves the session to it, and on the one in front unfolds its tools (`renderBlock`, the
-   header every other view has). Rows are reordered as in the dock: hold one by its name to lift it.
+/* The "Board" view: the whole workout at a glance, over the wheels of the set in front (`renderNow`),
+   which are the main part of the screen and never leave it. Every exercise is a row — its picture and
+   name on the left, its sets as numbered squares on the right — with the members of a superset boxed
+   together in the dock's colour. Only the one in front is drawn whole, with what each set is made of,
+   the square that adds one, its last sessions as steps and its notes; the rest are a single thin line.
+   A tap on a square puts that set on the wheels; a tap on an exercise moves the session to it, and on
+   the one in front unfolds its tools (`renderBlock`, the header every other view has). Rows are reordered as in the dock: hold one by its name to lift it.
    `start` is the set the previous view was on ({ entry, set }), `onFocus` reports the one here. */
-export default function WorkoutBoard({ entries, cur, start, renderBlock, renderNow, onSelect, onReorder, onOpenSet, onAddSet, onLift, onFocus, disabled, headOpen, onToggleHead, bindExRef }) {
+export default function WorkoutBoard({ entries, cur, start, renderBlock, renderNow, onSelect, onReorder, onAddSet, onLift, onFocus, disabled, headOpen, onToggleHead, bindExRef }) {
+  const weightUnit = useStore(s => s.S.unit)
   const units = boardUnits(entries, cur)
   const [pick, setPick] = useState(() => (start ? boardPick(entries, start.entry, start.set) : null))
   const set = boardFocus(entries, cur, pick)
@@ -52,7 +55,6 @@ export default function WorkoutBoard({ entries, cur, start, renderBlock, renderN
   const tapSet = (idx, i) => {
     if (idx !== cur) onSelect(idx)
     setPick(boardPick(entries, idx, i))
-    onOpenSet(idx, i)
   }
 
   const row = (m, unit) => {
@@ -66,7 +68,7 @@ export default function WorkoutBoard({ entries, cur, start, renderBlock, renderN
     const lean = drag?.leans?.[m.idx]
     const move = lifted ? `translateY(${drag.dy}px) scale(${1 + (LIFT_SCALE - 1) / 3})` : lean ? `translateY(${lean}px)` : null
     return <div key={m.idx} data-exidx={m.idx} ref={el => bindExRef(entry, el)} style={move ? { transform: move } : undefined}
-      className={'bd-row' + (linked ? ' m' + (m.pos % 4) : '') + (m.current ? ' cur' : '') + (m.done ? ' done' : '')
+      className={'bd-row' + (linked ? ' m' + (m.pos % 4) : '') + (m.current ? ' cur' : ' mini') + (m.done ? ' done' : '')
         + (lifted ? ' lifted' : '') + (drag?.join === m.idx ? ' magnet' : '')}>
       <div className="bd-line">
         <button type="button" className="bd-ex" data-exidx={m.idx} aria-expanded={unfolded} aria-current={m.current ? 'step' : undefined}
@@ -77,22 +79,26 @@ export default function WorkoutBoard({ entries, cur, start, renderBlock, renderN
             {m.done && <span className="bd-ok"><Icon name="check" /></span>}
           </span>
           <span className="bd-nm">{exerciseNameFor(ex)}</span>
+          {!m.current && <small className="bd-aim">{rowAim(entry, weightUnit)}</small>}
         </button>
-        <div className="bd-sqs">
+        <div className={'bd-sqs' + (squares.length >= 4 ? ' tight' : '') + (squares.length >= 6 ? ' dense' : '')}>
           {squares.map(q => <button type="button" key={q.set} data-set={q.set}
             className={'bd-sq' + (q.warm ? ' warm' : '') + (q.done ? ' done' : '') + (q.fail ? ' fail' : '') + (m.current && q.set === set ? ' on' : '')}
             aria-current={m.current && q.set === set ? 'true' : undefined}
             aria-label={(q.warm ? t('Warm-up') + ' ' + q.num : t('Set {0}', q.num)) + ', ' + q.label + (q.done ? ', ' + t('Set done') : '')}
             onClick={() => tapSet(m.idx, q.set)}>
             <strong>{q.warm ? <Icon name="flame" /> : q.num}</strong>
-            <small>{q.label}</small>
+            {m.current && <small>{q.label}</small>}
             {q.drops + q.bursts > 0 && <em className={q.drops ? 'drop' : 'burst'} aria-hidden="true">+{q.drops + q.bursts}</em>}
           </button>)}
-          <button type="button" className={'bd-sq add' + (squares.length % 4 ? '' : ' line')} aria-label={t('Add set')} onClick={() => onAddSet(m.idx, unit.members.map(x => x.idx))}><Icon name="plus" /></button>
+          {m.current && <button type="button" className="bd-sq add" aria-label={t('Add set')} onClick={() => onAddSet(m.idx, unit.members.map(x => x.idx))}><Icon name="plus" /></button>}
         </div>
       </div>
-      <ExerciseMarks entry={entry} />
-      {unfolded && <div className="bd-open">{renderBlock(m.idx, true)}</div>}
+      {m.current && <ExerciseMarks entry={entry} />}
+      {/* The notes and the progression's question of the exercise in front, as under the name in the
+          drum: here and not in the card, so the wheels stay where they are. */}
+      {unfolded ? <div className="bd-open">{renderBlock(m.idx, true)}</div>
+        : m.current && <div className="bd-notes">{renderBlock(m.idx, false)}</div>}
     </div>
   }
 
@@ -107,9 +113,6 @@ export default function WorkoutBoard({ entries, cur, start, renderBlock, renderN
       {drag?.joinSpan && <div className="bd-join" data-testid="board-join" aria-hidden="true"
         style={{ top: drag.joinSpan.top + 'px', height: drag.joinSpan.bottom - drag.joinSpan.top + 'px', '--ss': `hsl(${drag.joinSpan.hue},70%,55%)` }} />}
     </div>
-    {/* The notes and the progression's question of the exercise in front ride in its card while its
-        row is folded, as they do under the name in the drum. */}
-    {front && set >= 0 && renderNow({ entry: cur, set, member: front.pos, members: open.members.length },
-      headOpen(cur) ? null : renderBlock(cur, false))}
+    {front && set >= 0 && renderNow({ entry: cur, set, member: front.pos, members: open.members.length })}
   </div>
 }

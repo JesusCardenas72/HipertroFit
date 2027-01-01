@@ -46,6 +46,13 @@ describe('withSetKind', () => {
     expect(dropsOf(withSetKind({ w: 20, r: 10 }, 'drop', { dropWeight: 14.5 }))[0].w).toBe(14.5)
   })
 
+  it('grows a first burst of half the reps on top of the set, and only changes a drop-set for it', () => {
+    expect(withSetKind({ w: 60, r: 10, rir: 1, done: true }, 'restpause', { restSec: 20 }))
+      .toEqual({ w: 60, r: 15, rir: 1, done: true, type: 'restpause', clusters: [{ r: 5, restSec: 20 }] })
+    expect(withSetKind({ w: 60, r: 8, type: 'dropset', drops: [{ w: 45, r: 8 }] }, 'restpause'))
+      .toEqual({ w: 60, r: 12, type: 'restpause', clusters: [{ r: 4, restSec: 15 }] })
+  })
+
   it('gives a rest-pause row its activation reps back when it changes kind', () => {
     const rp = { w: 60, r: 14, type: 'restpause', clusters: [{ r: 3, restSec: 15 }, { r: 1, restSec: 15 }] }
     expect(withSetKind(rp, 'normal')).toEqual({ w: 60, r: 10 })

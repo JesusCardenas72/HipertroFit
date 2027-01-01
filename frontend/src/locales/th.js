@@ -797,6 +797,8 @@ export default {
   'The weight steppers, progression, warm-ups and deloads only land on these weights.': 'ปุ่มปรับน้ำหนัก การเพิ่มน้ำหนัก การวอร์มอัพ และดีโหลด จะใช้เฉพาะน้ำหนักเหล่านี้',
   'Normal': 'ปกติ',
   'Failure': 'จนหมดแรง',
+  'Rest-P.': 'เรสต์พอส',
+  'Add': 'เพิ่ม',
   'Saved when you tick the set': 'บันทึกเมื่อคุณติ๊กเซ็ต',
   'Delete set': 'ลบเซ็ต',
   'Secondary muscle value': 'ค่ากล้ามเนื้อรอง',

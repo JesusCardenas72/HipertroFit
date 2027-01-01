@@ -819,8 +819,8 @@ function ActiveWorkout() {
     const running = useUI.getState().timer
     if (closes && running && running.forIdx === idx) startRest(running.total, idx, running.kind)
   }
-  // The set sheet's top bar: the row becomes a work set, a warm-up, a set to failure or a
-  // drop-set, keeping its numbers. A new drop is DROP_PCT lighter (the planned cut on an
+  // The set sheet's top bar: the row becomes a work set, a warm-up, a set to failure, a drop-set or
+  // (on the board) a rest-pause, keeping its numbers. A new drop is DROP_PCT lighter (the planned cut on an
   // exercise that has one), on a weight the exercise can load.
   const setKind = (idx, i, kind) => mutEntry(idx, e => {
     const row = e.sets[i]
@@ -831,22 +831,12 @@ function ActiveWorkout() {
     e.sets[i] = withSetKind(row, kind, {
       dropWeight: lad ? Math.min(row.w || 0, snapLoad(w, lad, 'floor')) : w,
       failure: eff === 'rir' ? { f: 'rir', v: 0 } : eff === 'rpe' ? { f: 'rpe', v: 10 } : null,
+      restSec: e.target?.intensifier?.type === 'restpause' ? e.target.intensifier.restSec : (S.restPauseSec || 15),
     })
   })
   const openSet = (idx, i) => useUI.getState().openSheet(close => (
     <SetSheet entryIdx={idx} i={i} close={close} onField={(si, f, v) => setField(idx, si, f, v)}
       onKind={(si, k) => setKind(idx, si, k)} onRemoveSetAt={si => removeSetAt(idx, si)} />
-  ))
-
-  // The same sheet from the board, where it is also where a set grows a drop or a warm-up and is
-  // ticked off. Those act through the latest render (`live`): a tap on another exercise's square
-  // moves the session there and opens the sheet at once, before this one has caught up.
-  const live = useRef({})
-  live.current = { toggle, addWarmup }
-  const openBoardSet = (idx, i) => useUI.getState().openSheet(close => (
-    <SetSheet entryIdx={idx} i={i} close={close} onField={(si, f, v) => setField(idx, si, f, v)}
-      onKind={(si, k) => setKind(idx, si, k)} onRemoveSetAt={si => removeSetAt(idx, si)}
-      onAddWarmup={() => { close(); live.current.addWarmup(idx) }} onComplete={() => { close(); live.current.toggle(idx, i) }} />
   ))
 
   // The session's own rests (between sets for every exercise, between exercises), from the header.
@@ -923,7 +913,7 @@ function ActiveWorkout() {
     if (!drumView && !sessionView) setRefs.current.get(A.entries[carry.entry])?.get(carry.set)?.scrollIntoView?.({ block: 'center' })
     setCarry(null)
   }, [S.setView])
-  const slimTop = !(topOpen ?? !drumView)
+  const slimTop = !(topOpen ?? !(drumView || boardView))
   const position = isSuperset ? t('Superset {0} / {1}', unitIdx + 1, units.length) : t('Exercise {0} / {1}', unitIdx + 1, units.length)
   // The set to do next is marked on the exercise you are on, never on a neighbour's preview.
   const blockFor = (idx, preview, extra) => <ExerciseBlock entryIdx={idx}
@@ -1077,7 +1067,7 @@ function ActiveWorkout() {
     {/* Pinned for the whole session. Mid-workout you are scrolled deep into a list of sets,
         and the session name, its progress, the running order and where you are in it are
         exactly the things that have to stay on screen while you scroll. */}
-    {/* In the drum the set in front is what the screen is for, so the header folds down to its
+    {/* In the drum and the board the set in front is what the screen is for, so the header folds down to its
         title bar: the name, the clock, the sets done and where you are stay; the session note,
         the rest between exercises and the rest of it are one tap on the title away. */}
     <div className={'wtop' + (isDeloadWorkout(A) ? ' deload' : '') + (slimTop ? ' slim' : '')}>
@@ -1164,10 +1154,10 @@ function ActiveWorkout() {
       {boardView
         ? <WorkoutBoard entries={A.entries} cur={cur} start={carry} onFocus={at => { drumAt.current = at }}
           renderBlock={boardBlock} onSelect={selectExercise} onReorder={dropEntry} disabled={!!work}
-          onOpenSet={openBoardSet} onAddSet={askAddSet} onLift={() => { if (swipe.current) endSwipe(swipe.current.id) }}
+          onAddSet={askAddSet} onLift={() => { if (swipe.current) endSwipe(swipe.current.id) }}
           headOpen={idx => !!openHeads[idx]} onToggleHead={toggleHead} bindExRef={bindExRef}
-          renderNow={(chamber, notes) => <BoardNow chamber={chamber} notes={notes} onToggle={toggle} onToggleDrop={toggleDrop}
-            onOpenSet={openBoardSet} onField={setField} onStartTimed={startTimed} />} />
+          renderNow={chamber => <BoardNow chamber={chamber} onToggle={toggle} onToggleDrop={toggleDrop} onField={setField}
+            onKind={setKind} onRemoveSetAt={removeSetAt} onAddWarmup={addWarmup} onStartTimed={startTimed} />} />
         : sessionView
         ? <SessionFlow entries={A.entries} cur={cur} renderBlock={sessionBlock} onSelect={selectExercise}
           onReorder={dropEntry} disabled={!!work}
@@ -1194,9 +1184,9 @@ function ActiveWorkout() {
       {A.entries.length
         ? <div className="wtools" role="toolbar" aria-label={t('Exercises')}>
           <button type="button" className="wtool" aria-label={t('Add exercise')} onClick={addExercise}>
-            <Icon name="plus" /><span>{t('Add exercise')}</span></button>
+            <Icon name="plus" /><span>{boardView ? t('Add') : t('Add exercise')}</span></button>
           <button type="button" className="wtool del" aria-label={t('Remove exercise')} disabled={!!work} onClick={removeExerciseSheet}>
-            <Icon name="trash" /><span>{t('Remove exercise')}</span></button>
+            <Icon name="trash" /><span>{boardView ? t('Remove') : t('Remove exercise')}</span></button>
         </div>
         : <Button onClick={addExercise} icon="plus">{t('Add exercise')}</Button>}
     </div>

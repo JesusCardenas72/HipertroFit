@@ -784,6 +784,8 @@ export default {
   'The weight steppers, progression, warm-ups and deloads only land on these weights.': '무게 조절 버튼, 진행, 워밍업, 디로드는 이 무게만 사용합니다.',
   'Normal': '일반',
   'Failure': '실패 지점',
+  'Rest-P.': '레스트포즈',
+  'Add': '추가',
   'Saved when you tick the set': '세트를 체크하면 저장됩니다',
   'Delete set': '세트 삭제',
   'Secondary muscle value': '보조 근육 반영값',

@@ -49,7 +49,11 @@ const row = i => $(`.bd-row[data-exidx="${i}"]`)
 const squares = i => [...row(i).querySelectorAll('.bd-sq:not(.add)')]
 const now = () => $('[data-testid="board-now"]')
 const front = () => $$('.bd-sq.on').map(el => [Number(el.closest('.bd-row').dataset.exidx), Number(el.dataset.set)])
-const sheetButton = label => [...document.querySelectorAll('.setsheet button')].find(b => b.textContent.trim() === label || b.getAttribute('aria-label') === label)
+const button = label => [...now().querySelectorAll('button')].find(b => b.textContent.trim() === label || b.getAttribute('aria-label') === label)
+const wheel = label => now().querySelector(`.wheel-scroll[aria-label="${label}"]`)
+const onWheels = () => [...now().querySelectorAll('.wheel-it.on')].map(n => n.textContent)
+const turn = (label, text) => click([...wheel(label).children].find(n => n.textContent === text))
+const parts = () => [...now().querySelectorAll('.bd-parts button')].map(n => n.textContent)
 
 beforeEach(() => {
   localStorage.clear()
@@ -67,7 +71,7 @@ afterEach(() => {
 
 describe('the board', () => {
   it('shows every exercise with a numbered square per set, supersets boxed together', () => {
-    renderWorkout()
+    renderWorkout({ cur: 2 })
     expect($$('.bd-unit').map(u => u.querySelectorAll('.bd-row').length)).toEqual([2, 1, 1])
     expect($$('.bd-unit').map(u => u.classList.contains('ss'))).toEqual([true, false, false])
     expect(squares(2).map(q => q.querySelector('strong').textContent)).toEqual(['1', '2', '3'])
@@ -86,22 +90,47 @@ describe('the board', () => {
     renderWorkout({ cur: 2 })
     expect(front()).toEqual([[2, 0]])
     expect(now().textContent).toContain('Set 1')
-    expect(now().querySelector('.bd-vals').textContent).toBe('30kg10reps')
+    expect(onWheels()).toEqual(['30', '10'])
   })
 
-  it('opens the wheels on the square tapped, of any exercise, and moves the session to it', () => {
+  it('draws only the exercise in front whole, the rest as one line with what comes next in them', () => {
+    renderWorkout({ cur: 2 })
+    expect($$('.bd-row.mini')).toHaveLength(3)
+    expect($$('.bd-sq.add')).toHaveLength(1)
+    expect(row(0).querySelector('.bd-aim').textContent).toBe('10 kg × 10')
+    expect(row(0).querySelector('.bd-sq small')).toBeNull()
+    expect(row(2).querySelector('.bd-aim')).toBeNull()
+  })
+
+  it('puts the square tapped on the wheels, of any exercise, with no sheet, and moves the session to it', () => {
     renderWorkout()
     click(squares(2)[1])
     expect(active().cur).toBe(2)
     expect(front()).toEqual([[2, 1]])
-    expect(document.querySelectorAll('.setsheet .wheel')).toHaveLength(2)
-    expect($('.setsheet h3').textContent).toBe('Set 2')
+    expect(document.querySelector('.setsheet')).toBeNull()
+    expect(now().textContent).toContain('Set 2')
+    expect(onWheels()).toEqual(['30', '10'])
   })
 
-  it('opens the same wheels from a value of the card', () => {
+  it('writes what the wheels are turned to, a weight carrying on to the sets that had the same', () => {
+    vi.useFakeTimers()
     renderWorkout({ cur: 2 })
-    click(now().querySelector('.bd-vals button'))
-    expect($('.setsheet h3').textContent).toBe('Set 1')
+    wheel('Weight (kg)').scrollTop = 40 * [...wheel('Weight (kg)').children].findIndex(n => n.textContent === '32.5')
+    act(() => { wheel('Weight (kg)').dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(200) })
+    expect(active().entries[2].sets.map(s => s.w)).toEqual([32.5, 32.5, 32.5])
+  })
+
+  it('logs the value under the band when the button is pressed with the wheel still turning', () => {
+    vi.useFakeTimers()
+    renderWorkout({ cur: 2 })
+    wheel('Reps').scrollTop = 40 * 12
+    act(() => { wheel('Reps').dispatchEvent(new Event('scroll')) })
+    expect(active().entries[2].sets[0].r).toBe(10)
+    act(() => { now().querySelector('.dh-go').dispatchEvent(new Event('pointerdown', { bubbles: true })) })
+    click(now().querySelector('.dh-go'))
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(active().entries[2].sets.map(s => s.r)).toEqual([12, 10, 10])
+    expect(active().entries[2].sets[0].done).toBe(true)
   })
 
   it('takes a superset round by round, resting once it is whole', () => {
@@ -115,44 +144,97 @@ describe('the board', () => {
     expect(squares(0)[0].classList.contains('done')).toBe(true)
   })
 
-  it('ticks a set of another exercise off from its sheet, then moves on to that exercise’s next', () => {
+  it('ticks a set of another exercise off, then moves on to that exercise’s next', () => {
     renderWorkout()
     click(squares(2)[0])
-    click(sheetButton('Complete set'))
+    click(button('Complete set'))
     expect(active().entries[2].sets.map(s => s.done)).toEqual([true, false, false])
-    expect(document.querySelector('.setsheet')).toBeNull()
     expect(active().cur).toBe(2)
     expect(front()).toEqual([[2, 1]])
   })
 
-  it('adds a warm-up from the sheet, ahead of the work sets', () => {
+  it('adds a warm-up from the card, ahead of the work sets', () => {
     renderWorkout()
     click(squares(2)[0])
-    click(sheetButton('Add warm-up set'))
+    click(button('Add warm-up set'))
     expect(active().entries[2].sets).toHaveLength(4)
     expect(squares(2)[0].classList.contains('warm')).toBe(true)
     expect(front()).toEqual([[2, 0]])
   })
 
-  it('waits on a drop-set until its drops are ticked', () => {
+  it('removes the set in front, never the last one', () => {
     renderWorkout({ cur: 2 })
-    click(squares(2)[0])
-    click(sheetButton('Drop'))
+    click(squares(2)[1])
+    click(button('Remove set'))
+    expect(active().entries[2].sets).toHaveLength(2)
+    click(button('Remove set'))
+    expect(button('Remove set').disabled).toBe(true)
+  })
+
+  it('moves the wheels on to the drops of a set once it is ticked, and rests after the last', () => {
+    renderWorkout({ cur: 2 })
+    click(button('Drop'))
     expect(active().entries[2].sets[0].drops).toHaveLength(1)
-    click(sheetButton('Done'))
     expect(squares(2)[0].querySelector('em.drop').textContent).toBe('+1')
-    click(now().querySelector('.dh-go'))
+    expect(onWheels()).toEqual(['30', '10'])
+    click(button('Complete set'))
     expect(front()).toEqual([[2, 0]])
     expect(squares(2)[0].classList.contains('done')).toBe(false)
-    click(now().querySelector('.bd-int .st-ck'))
+    expect(useUI.getState().timer).toBeNull()
+    expect(onWheels()).toEqual(['22.5', '10'])
+    click(now().querySelector('.dh-go'))
     expect(squares(2)[0].classList.contains('done')).toBe(true)
+    expect(useUI.getState().timer).not.toBeNull()
     expect(front()).toEqual([[2, 1]])
   })
 
+  it('adds another drop, turns it on the same wheels and takes it away', () => {
+    vi.useFakeTimers()
+    renderWorkout({ cur: 2 })
+    click(button('Drop'))
+    click(button('+ Drop'))
+    expect(parts()).toHaveLength(4)
+    expect(now().querySelector('.bd-parts .on').textContent).toContain('Drop 2')
+    const before = active().entries[2].sets[0].drops[1].r
+    wheel('Reps').scrollTop = 40 * 15
+    act(() => { wheel('Reps').dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(200) })
+    expect(before).toBe(10)
+    expect(active().entries[2].sets[0].drops.map(d => d.r)).toEqual([10, 15])
+    expect(active().entries[2].sets[0].r).toBe(10)
+    click(button('Remove drop'))
+    expect(active().entries[2].sets[0].drops).toHaveLength(1)
+    expect(active().entries[2].sets).toHaveLength(3)
+  })
+
+  it('turns a set into a rest-pause, its own reps and each burst apart, the row keeping the total', () => {
+    vi.useFakeTimers()
+    renderWorkout({ cur: 2 })
+    click(button('Rest-P.'))
+    expect(active().entries[2].sets[0]).toMatchObject({ r: 15, type: 'restpause', clusters: [{ r: 5 }] })
+    expect(onWheels()).toEqual(['30', '10'])
+    wheel('Reps').scrollTop = 40 * 12
+    act(() => { wheel('Reps').dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(200) })
+    expect(active().entries[2].sets[0].r).toBe(17)
+    click(now().querySelectorAll('.bd-parts button')[1])
+    expect(onWheels()).toEqual(['30', '5'])
+  })
+
+  it('follows a value that comes from outside the wheels, even one not among theirs', () => {
+    renderWorkout({ cur: 2 })
+    act(() => useStore.getState().update(s => { s.active.entries[2].sets[0].w = 31.1 }))
+    expect(onWheels()[0]).toBe('31.1')
+  })
+
+  it('offers a hold only the kinds it can be', () => {
+    renderWorkout({ cur: 3 })
+    expect([...now().querySelectorAll('.bd-kind button')].map(b => b.textContent)).toEqual(['Normal', 'Warmup'])
+  })
+
   it('adds a set with the dashed square, and asks how far on a superset', () => {
-    renderWorkout()
+    renderWorkout({ cur: 2 })
     click(row(2).querySelector('.bd-sq.add'))
     expect(active().entries[2].sets).toHaveLength(4)
+    click(row(0).querySelector('.bd-ex'))
     click(row(0).querySelector('.bd-sq.add'))
     expect(active().entries[0].sets).toHaveLength(2)
     expect(document.body.textContent).toContain('Every exercise in the superset')
@@ -175,11 +257,11 @@ describe('the board', () => {
     expect($$('.bd-unit')).toHaveLength(4)
   })
 
-  it('keeps the note of the exercise in front in sight, in its card', () => {
+  it('keeps the note of the exercise in front in sight, in its row', () => {
     const entries = plan()
     entries[2].target.note = 'Slow on the way down'
     renderWorkout({ cur: 2, entries })
-    expect(now().querySelector('.bd-notes').textContent).toContain('Slow on the way down')
+    expect(row(2).querySelector('.bd-notes').textContent).toContain('Slow on the way down')
   })
 
   it('times a hold from the card', () => {
@@ -192,7 +274,9 @@ describe('the board', () => {
 
   it('shows the effort only where it is logged', () => {
     renderWorkout({ cur: 2, effort: 'rir' })
-    expect(now().querySelectorAll('.bd-vals button')).toHaveLength(3)
+    expect(now().querySelectorAll('.wheel')).toHaveLength(3)
+    click(button('Warmup'))
+    expect(now().querySelectorAll('.wheel')).toHaveLength(2)
   })
 
   it('lifts a row held by its name, never by its squares', () => {
@@ -217,7 +301,6 @@ describe('the board', () => {
   it('hands the set in front over to the drum, and takes it from the session', () => {
     renderWorkout({ cur: 2 })
     click(squares(2)[2])
-    act(() => useUI.setState({ sheets: [] }))
     click($('[data-testid="set-view"]'))
     expect(useStore.getState().S.setView).toBe('drum')
     expect($('.drum-ch.hero .dh-kind').textContent).toContain('Set 3')
@@ -228,7 +311,7 @@ describe('the last sessions under an exercise', () => {
   const past = (n, entries, extra) => ({ id: 'p' + n, d: `2026-08-0${n}`, entries, ...extra })
   const did = (w, r, rir) => Array.from({ length: 3 }, () => ({ w, r, rir, done: true }))
   const withHistory = workouts => {
-    renderWorkout()
+    renderWorkout({ cur: 2 })
     act(() => useStore.getState().update(s => { s.workouts = workouts }))
   }
   const steps = i => [...row(i).querySelectorAll('.bd-step')]
@@ -246,6 +329,6 @@ describe('the last sessions under an exercise', () => {
     click(row(2).querySelector('.bd-marks'))
     expect(document.querySelectorAll('.exmarks li')).toHaveLength(9)
     expect(document.querySelector('.exmarks li b').textContent).toBe('3×28×10R2')
-    expect(active().cur).toBe(0)
+    expect(active().cur).toBe(2)
   })
 })

@@ -784,6 +784,8 @@ export default {
   'The weight steppers, progression, warm-ups and deloads only land on these weights.': 'Les boutons de charge, la progression, les échauffements et les décharges n’utilisent que ces charges.',
   'Normal': 'Normale',
   'Failure': 'Échec',
+  'Rest-P.': 'Rest-P.',
+  'Add': 'Ajouter',
   'Saved when you tick the set': 'Enregistré quand tu coches la série',
   'Delete set': 'Supprimer la série',
   'Secondary muscle value': 'Valeur des muscles secondaires',

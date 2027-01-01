@@ -784,6 +784,8 @@ export default {
   'The weight steppers, progression, warm-ups and deloads only land on these weights.': 'Кнопки веса, прогрессия, разминка и разгрузка будут использовать только эти веса.',
   'Normal': 'Обычный',
   'Failure': 'Отказ',
+  'Rest-P.': 'Rest-P.',
+  'Add': 'Добавить',
   'Saved when you tick the set': 'Сохраняется, когда отмечаешь подход',
   'Delete set': 'Удалить подход',
   'Secondary muscle value': 'Вклад вспомогательных мышц',

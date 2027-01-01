@@ -2621,12 +2621,10 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .sf-rm .g .rough{opacity:.5}
 
 /* --- the board: the whole workout as rows of numbered squares (components/WorkoutBoard.jsx) ---
-   The screen is exactly as tall as the phone: the rows scroll in the middle, and the card of the
-   set in front and the foot stay put. --bd-foot is what is left under the foot: the page's own
-   margin, or the timer while one runs. */
-.app:has([data-view="board"]){--bd-top:calc(var(--sat) + 8px);--bd-foot:16px}
-body.resting .app:has([data-view="board"]){--bd-foot:calc(84px + 50px * var(--fs))}
-body.resting:has(#timer.working) .app:has([data-view="board"]){--bd-foot:calc(56px + 34px * var(--fs))}
+   The screen is exactly as tall as the phone: the rows scroll in what is left, and the wheels of
+   the set in front — the main part — and the foot stay put. --bd-foot is the page's own margin under
+   the foot; a timer takes the foot's place, at its very height, so nothing moves when one starts. */
+.app:has([data-view="board"]){--bd-top:calc(var(--sat) + 8px);--bd-foot:12px;--bd-bar:calc(22px + 22px * var(--fs))}
 .app:has([data-view="board"]),body.resting .app:has([data-view="board"]){padding-bottom:calc(var(--bd-foot) + var(--sab))}
 .narrow[data-view="board"]{display:flex;flex-direction:column;min-height:460px;
   height:calc(100 * var(--dvh) - var(--bd-top) - var(--bd-foot) - var(--sab))}
@@ -2663,6 +2661,24 @@ body.resting:has(#timer.working) .app:has([data-view="board"]){--bd-foot:calc(56
   font-size:10px;--icon-stroke:2.8;color:var(--label);background:var(--surface-3);box-shadow:0 0 0 2px var(--surface)}
 /* four squares to a line — three sets and the one that adds another — and the rest under them */
 .bd-sqs{flex:none;width:calc(4 * var(--sq) + 18px);display:flex;flex-wrap:wrap;gap:6px}
+.bd-row.cur .bd-sqs.tight{--sq:clamp(33px,9.4vw,44px);width:calc(5 * var(--sq) + 20px);gap:6px 5px}
+.bd-sqs.tight .bd-sq small{font-size:calc(9.5px * var(--fs));letter-spacing:-.05em}
+/* the exercises not in front: one thin line each */
+.bd-unit:not(:has(.cur)){padding:5px 8px}
+.bd-row.mini .bd-ex{min-height:34px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;align-content:center}
+.bd-row.mini .bd-th{width:30px;height:30px;grid-row:1/3}
+.bd-row.mini .bd-th .thumb{border-radius:9px}
+.bd-row.mini :is(.bd-let,.bd-ok){width:15px;height:15px;font-size:calc(10px * var(--fs));border-radius:5px}
+.bd-row.mini .bd-ok{border-radius:50%;font-size:9px}
+.bd-row.mini .bd-nm{display:block;white-space:nowrap;text-overflow:ellipsis;align-self:end}
+.bd-aim{min-width:0;align-self:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(11.5px * var(--fs));line-height:1.2;color:var(--label-2);font-variant-numeric:tabular-nums}
+.bd-row.mini .bd-sqs{--sq:34px;width:auto;max-width:190px;gap:5px;justify-content:flex-end}
+.bd-row.mini .bd-sqs.tight{--sq:30px;gap:4px}
+.bd-row.mini .bd-sqs.dense{--sq:25px}
+.bd-row.mini .bd-sq{height:34px;border-radius:10px}
+.bd-row.mini .bd-sq::before{content:'';position:absolute;inset:-5px -2px}
+.bd-row.mini .bd-sq strong{font-size:calc(15px * var(--fs))}
+.bd-row.mini .bd-sq em{min-width:15px;height:15px;padding:0 3px;border-radius:5px;font-size:calc(9.5px * var(--fs))}
 .bd-sq{position:relative;width:var(--sq);height:calc(var(--sq) + 7px);border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   background-color:var(--surface-2);box-shadow:var(--lift);color:var(--label);transition:transform var(--fast) var(--ease),box-shadow var(--med) var(--ease)}
 .bd-sq:active{transform:scale(.95)}
@@ -2682,8 +2698,6 @@ body.resting:has(#timer.working) .app:has([data-view="board"]){--bd-foot:calc(56
   font-style:normal;font-size:calc(10.5px * var(--fs));font-weight:700;color:#fff;background:color-mix(in srgb,var(--purple) 62%,#000);box-shadow:0 0 0 1.5px var(--surface)}
 .bd-sq em.burst{background:color-mix(in srgb,var(--blue) 72%,#000)}
 .bd-sq.add{background:none;box-shadow:none;border:1.5px dashed var(--label-4);color:var(--label-2);font-size:calc(17px * var(--fs))}
-/* after a full line of squares it is a strip under them, not a line with a single square */
-.bd-sq.add.line{width:100%;height:30px;border-radius:10px}
 /* the last sessions, as steps: laid out from the right, newest first, on a single line — the older
    ones that do not fit wrap under it, out of sight */
 .bd-step,.exmarks li{--tc:var(--label-3)}
@@ -2713,33 +2727,71 @@ body.resting:has(#timer.working) .app:has([data-view="board"]){--bd-foot:calc(56
 .bd-open .iconbtn:not(.danger){background-color:var(--surface-2)}
 .bd-marker{position:absolute;left:8px;right:8px;height:3px;margin-top:-1.5px;border-radius:3px;background:var(--acc);box-shadow:0 0 10px var(--acc);pointer-events:none;z-index:4}
 .bd-join{position:absolute;left:6px;width:4px;border-radius:4px;background:var(--ss);box-shadow:0 0 10px var(--ss);pointer-events:none;z-index:6}
-/* the set in front */
-.bd-now{--hc:var(--mc);--halo-c:var(--mc);border-radius:20px;padding:11px 14px 14px;margin-top:2px}
-.bd-now.warm{--mc:var(--orange)}
-.bd-now .dh-top{min-height:24px}
-.bd-now .dh-ref{margin:4px 0 0}
-/* the clock alone says "last time", so it all fits on one line */
-.bd-now .dh-tag{min-width:0;font-size:0;gap:0}
-.bd-now .dh-tag .icn{font-size:calc(14px * var(--fs))}
-.bd-now .dh-go,.bd-now .dh-play{height:52px}
-.bd-now .dh-play{width:60px}
 .bd-notes:has(.exnote,.dpask){margin-top:6px}
 .bd-notes .exrecap{display:none}
 .bd-notes .exnote.fold{margin-bottom:0}
-.bd-vals{display:flex;gap:8px;margin-top:9px}
-.bd-vals button{flex:1;min-width:0;height:54px;border-radius:14px;display:flex;align-items:baseline;justify-content:center;gap:4px;line-height:54px;
-  font-size:calc(24px * var(--fs));font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;background-color:var(--surface-2);box-shadow:var(--lift)}
-.bd-vals button:active{background-color:var(--surface-3)}
-.bd-vals small{font-size:calc(12px * var(--fs));font-weight:500;letter-spacing:0;color:var(--label-2)}
-.bd-int{margin-top:8px;max-height:calc(17 * var(--vh));overflow-y:auto;overscroll-behavior:contain}
-/* while a timer runs, the foot gives up its labels to it: one row of icons */
-.narrow[data-view="board"] .wfoot{margin-top:0}
-body.resting .narrow[data-view="board"] :is(.dh-act,.wtools,.wview){margin-top:8px}
-body.resting .narrow[data-view="board"] .wtool{padding:8px 4px}
-body.resting .narrow[data-view="board"] .wtool span{display:none}
-body.resting .narrow[data-view="board"] .wtool .icn{font-size:calc(17px * var(--fs))}
-/* the board's version of the set sheet: the set's tools and its button, under the wheels */
-.setsheet{--hc:var(--acc)}
+/* the set in front: what it is, its wheels and its button */
+.bd-now{--hc:var(--mc);--halo-c:var(--mc);border-radius:22px;padding:11px 12px 12px;margin:2px 0 8px;display:flex;flex-direction:column;gap:8px}
+.bd-now.warm{--mc:var(--orange)}
+.bd-top{display:flex;align-items:center;gap:8px}
+.bd-tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.bd-l1,.bd-l2{display:flex;align-items:center;gap:7px;min-width:0;height:calc(19px * var(--fs));white-space:nowrap;font-size:calc(13px * var(--fs));color:var(--label-2)}
+.bd-l1 .dh-kind{letter-spacing:.06em}
+.bd-who{min-width:0;overflow:hidden;text-overflow:ellipsis;text-transform:capitalize}
+.bd-l1 .dh-apply{position:relative;margin-left:0;min-width:0;height:calc(20px * var(--fs));min-height:0;padding:0 8px}
+.bd-l1 .dh-apply::before{content:'';position:absolute;inset:-12px -4px}
+.bd-l2 b{flex:none;font-weight:500;font-variant-numeric:tabular-nums}
+.bd-last{flex:none;display:flex;margin-right:-3px;font-size:calc(13px * var(--fs));color:var(--label-3)}
+.bd-l2 .dh-delta{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bd-side{flex:none;display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.bd-side.off{color:var(--orange)}
+.bd-side .brief{display:none}
+@media (max-width:379px){.bd-side .full{display:none}.bd-side .brief{display:inline}}
+.bd-ic{position:relative;flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:calc(17px * var(--fs));
+  color:var(--orange);background-color:var(--surface-2);box-shadow:var(--lift)}
+.bd-ic::before{content:'';position:absolute;inset:-4px}
+.bd-ic.del{color:var(--red)}
+.bd-ic:disabled{opacity:.32}
+.bd-kind button{padding:6px 2px;font-size:calc(13px * var(--fs))}
+.bd-kind button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the set, its drops or bursts, and one more: what the wheels are on */
+.bd-parts{--pc:var(--purple);display:flex;gap:6px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}
+.bd-parts.burst{--pc:var(--blue)}
+.bd-parts::-webkit-scrollbar{display:none}
+.bd-parts button{flex:none;display:flex;align-items:center;gap:4px;height:calc(32px * var(--fs));padding:0 11px;border-radius:99px;
+  font-size:calc(13px * var(--fs));font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--label-2);background-color:var(--surface-2)}
+.bd-parts button.on{color:var(--label);box-shadow:inset 0 0 0 1.5px var(--pc)}
+.bd-parts button.done .icn{font-size:11px;--icon-stroke:2.8;color:var(--acc)}
+/* larger wheels than the sheet's: these are read at arm's length, and the weight has the longest numbers */
+.bd-wheels{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.bd-wheels.n2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.bd-wheels.n3{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr)}
+.bd-wheels .ss-hd{margin-bottom:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd-wheels .wheel{height:var(--wh,200px)}
+.bd-wheels .wheel-band{top:calc(50% - 23px);height:46px;border-radius:14px}
+.bd-wheels .wheel-scroll{padding:calc(var(--wh,200px) / 2 - 20px) 0}
+.bd-wheels .wheel-it.on{font-size:calc(29px * var(--fs));letter-spacing:-.03em}
+@media (max-height:719px){.bd-wheels{--wh:160px}}
+@media (max-height:619px){.bd-wheels{--wh:120px}}
+.bd-now .dh-act{margin-top:0}
+.bd-now .dh-go,.bd-now .dh-play{height:54px}
+.bd-now .dh-play{width:60px}
+/* the foot: one low bar, and the timer over it while one runs */
+.narrow[data-view="board"] .wfoot{display:flex;gap:8px;height:var(--bd-bar);margin-top:0}
+.narrow[data-view="board"] :is(.wview,.wtools){margin-top:0}
+.narrow[data-view="board"] .wview{flex:1}
+.narrow[data-view="board"] .wtools{flex:2}
+.narrow[data-view="board"] .wtool{flex-direction:row;justify-content:center;gap:6px;padding:0 6px;font-size:calc(12.5px * var(--fs))}
+.narrow[data-view="board"] .wtool span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.narrow[data-view="board"] .wtool .icn{flex:none;font-size:calc(17px * var(--fs))}
+.narrow[data-view="board"] .wfoot>.btn{flex:1;height:100%;padding-top:0;padding-bottom:0}
+body.resting .narrow[data-view="board"] .wfoot{visibility:hidden}
+body:has([data-view="board"]) #timer{height:var(--bd-bar,44px);bottom:calc(12px + var(--sab));flex-direction:row;align-items:center;gap:8px;padding:0 4px 0 12px;border-radius:14px;animation:none}
+body:has([data-view="board"]) #timer .t{min-width:0;font-size:calc(23px * var(--fs))}
+body:has([data-view="board"]) #timer .head{flex:1;min-width:0;gap:10px}
+body:has([data-view="board"]) #timer .acts{gap:5px}
+body:has([data-view="board"]) #timer .btn{height:calc(100% - 8px);min-height:36px;padding:0 9px}
+body:has([data-view="board"]) #timer .skip{min-width:0;margin:0;padding:0 13px}
 @media (min-width:700px){.board{--sq:60px}}
 
 /* ------------------------------------------------- exercise picker volume gaps -- */
@@ -2800,7 +2852,7 @@ body.resting .narrow[data-view="board"] .wtool .icn{font-size:calc(17px * var(--
   background-image:radial-gradient(130% 85% at 100% 0%,color-mix(in srgb,var(--hc) 13%,transparent),transparent 62%),var(--sheen-box);
 }
 :root[data-theme] :is(.stp,.st-cell:not(.rest),.st-row .chk.st-ck:not(.on),.st-add,.st-del,.dh-play,.dh-go.on,.setgo,
-  .setrow .n,.wdock-thumb,.wdock-add,.bd-sq:not(.done,.add),.bd-vals button,.dh-bar,.wtools,.wview,.giftoggle.inline){background-image:var(--sheen-ctl)}
+  .setrow .n,.wdock-thumb,.wdock-add,.bd-sq:not(.done,.add),.bd-ic,.bd-parts button,.dh-bar,.wtools,.wview,.giftoggle.inline){background-image:var(--sheen-ctl)}
 :root[data-theme] :is(.chk.on,.ck.on,.wdock-check,.bd-sq.done,.bd-ok,.drum-strip .ds-ok,.dh-go.on .dh-go-ic){background-image:var(--gloss)}
 
 /* Way out of a closed sheet (components/Modals.jsx plays it on an inert copy): the panel drops

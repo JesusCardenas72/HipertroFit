@@ -41,6 +41,57 @@ export function squareLabel(entry, row) {
 }
 
 /**
+ * What an exercise that is not in front says under its name: the next work set to do (the last one
+ * once all are done), as "70 kg × 10 · RIR 2", "+10 kg × 8", "×12", "0:45", "20 min · 8 km/h".
+ */
+export function rowAim(entry, unit = 'kg') {
+  const sets = entry?.sets || []
+  const work = sets.filter(s => !isWarmupRow(s))
+  const s = work.find(setPending) || work[work.length - 1] || sets[sets.length - 1]
+  if (!s) return ''
+  const cfg = { ...(entry.target || {}), id: entry.id }
+  const mode = modeOf(cfg)
+  if (mode === 'cardio') return `${fmtNum(s.min || 0)} min` + (s.speed > 0 ? ` · ${fmtNum(s.speed)} km/h` : '')
+  if (mode === 'time') return fmtSec(s.sec) + (s.w > 0 ? ` · ${fmtNum(s.w)} ${unit}` : '')
+  const load = isBw(cfg) ? (s.w > 0 ? `+${fmtNum(s.w)} ${unit} ` : '') : `${fmtNum(s.w || 0)} ${unit} `
+  const effort = s.rir != null ? ` · RIR ${fmtNum(s.rir)}` : s.rpe != null ? ` · RPE ${fmtNum(s.rpe)}` : ''
+  return `${load}×${load ? ' ' : ''}${s.r || 0}${effort}`
+}
+
+/**
+ * What the wheels can turn in one set: the set itself, then each of its drops or bursts, as
+ * `{ kind: 'set' | 'drop' | 'burst', at, w, r, done }`. A rest-pause row logs the reps of the whole
+ * set, so its own part is what is left without the bursts; a burst is ticked with its set.
+ */
+export function setParts(row) {
+  const bursts = clustersOf(row)
+  return [
+    { kind: 'set', at: 0, w: row?.w, r: bursts.length ? Math.max(0, (row.r || 0) - burstReps(row)) : row?.r, done: !!row?.done },
+    ...dropsOf(row).map((d, at) => ({ kind: 'drop', at, w: d.w, r: d.r, done: !!d.done })),
+    ...bursts.map((c, at) => ({ kind: 'burst', at, w: row.w, r: c.r, done: !!row.done })),
+  ]
+}
+
+/** The reps a rest-pause row's bursts add to its first part; 0 for any other. */
+export const burstReps = row => clustersOf(row).reduce((n, c) => n + (c.r || 0), 0)
+
+const partState = row => setParts(row).map(p => p.kind + (p.done ? '1' : '0')).join()
+
+/** Remember the part of a set tapped on its card, with enough to tell later whether it still stands. */
+export const partPick = (row, part) => ({ part, state: partState(row) })
+
+/**
+ * The part of the set the wheels are on: the one tapped until something of the set is ticked, added
+ * or removed; else the first drop waiting once the set itself is ticked (they follow with no rest),
+ * else the set.
+ */
+export function partFocus(row, pick) {
+  const parts = setParts(row)
+  if (pick && parts[pick.part] && pick.state === partState(row)) return pick.part
+  return row?.done ? Math.max(0, parts.findIndex(p => p.kind === 'drop' && !p.done)) : 0
+}
+
+/**
  * One square per set: `{ set, num, warm, done, fail, label, drops, bursts }`. Numbering restarts
  * per phase, as in every other view: after two warm-ups the first work set is still 1.
  */

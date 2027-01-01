@@ -784,6 +784,8 @@ export default {
   'The weight steppers, progression, warm-ups and deloads only land on these weights.': 'वज़न बटन, प्रोग्रेशन, वार्म-अप और डीलोड केवल इन्हीं वज़नों का उपयोग करेंगे।',
   'Normal': 'सामान्य',
   'Failure': 'फ़ेलियर',
+  'Rest-P.': 'रेस्ट-पॉज़',
+  'Add': 'जोड़ें',
   'Saved when you tick the set': 'सेट पर टिक करने पर सेव होता है',
   'Delete set': 'सेट हटाएँ',
   'Secondary muscle value': 'सहायक मांसपेशियों का मान',

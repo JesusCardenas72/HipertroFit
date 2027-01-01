@@ -789,6 +789,8 @@ export default {
   'The weight steppers, progression, warm-ups and deloads only land on these weights.': 'A súlyléptetők, a progresszió, a bemelegítés és a tehermentesítés csak ezeket a súlyokat használja.',
   'Normal': 'Normál',
   'Failure': 'Bukás',
+  'Rest-P.': 'Rest-P.',
+  'Add': 'Hozzáadás',
   'Saved when you tick the set': 'A sorozat kipipálásakor mentődik',
   'Delete set': 'Sorozat törlése',
   'Secondary muscle value': 'A segédizmok értéke',

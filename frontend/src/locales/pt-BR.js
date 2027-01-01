@@ -395,6 +395,7 @@ export const PT_BR_OVERRIDES = {
   'The weight steppers, progression, warm-ups and deloads only land on these weights.': 'Os botões de peso, a progressão, os aquecimentos e os deloads usarão só esses pesos.',
   'Normal': 'Normal',
   'Failure': 'Falha',
+  'Rest-P.': 'Rest-P.',
   'Saved when you tick the set': 'Salvo quando você marca a série',
   'Delete set': 'Excluir série',
   'Secondary muscle value': 'Valor dos músculos secundários',

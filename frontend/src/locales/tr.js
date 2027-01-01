@@ -784,6 +784,8 @@ export default {
   'The weight steppers, progression, warm-ups and deloads only land on these weights.': 'Ağırlık düğmeleri, ilerleme, ısınmalar ve deload yalnızca bu ağırlıkları kullanır.',
   'Normal': 'Normal',
   'Failure': 'Tükeniş',
+  'Rest-P.': 'Rest-P.',
+  'Add': 'Ekle',
   'Saved when you tick the set': 'Seti işaretlediğinde kaydedilir',
   'Delete set': 'Seti sil',
   'Secondary muscle value': 'Yardımcı kasların değeri',

@@ -28,7 +28,8 @@ import { isWarmupRow, isDropSet, isRestPauseSet, dropsOf, clustersOf, addDrop, a
 import { setKindOf, dropCutPct, wheelValues, DROP_PCT } from '../lib/set-kind.js'
 import Wheel from '../components/Wheel.jsx'
 import { exerciseProgressSheet } from '../components/ExerciseProgress.jsx'
-import { PlatesLine } from '../components/Plates.jsx'
+import { PlatesLine, PlatesSide } from '../components/Plates.jsx'
+import { burstReps, partFocus, partPick, setParts } from '../lib/board-view.js'
 import { workIndexOf, referenceSet, suggestionFor, targetFor, overloadOf, extraSetsWanted, topWeight } from '../lib/set-reference.js'
 import { exerciseRecap } from '../lib/exercise-recap.js'
 import { rowOffset, rowArmed } from '../lib/swipe.js'
@@ -722,8 +723,18 @@ const SET_KIND_TABS = [
   { value: 'failure', label: 'Failure' },
   { value: 'drop', label: 'Drop' },
 ]
+// The board's card is the only place to turn a set into a rest-pause, so there it is one tab more.
+const BOARD_KIND_TABS = [...SET_KIND_TABS, { value: 'restpause', label: 'Rest-P.' }]
+const kindTabs = (tabs, mode) => tabs.filter(k => mode === 'reps' || k.value === 'normal' || k.value === 'warmup')
+  .map(k => ({ ...k, label: t(k.label) }))
 // Where each wheel stops, in the unit it is logged in — far enough that nobody runs out.
 const WHEEL_TOP = { w: 300, r: 50, min: 180, speed: 30, sec: 600 }
+// What a column's wheel turns through (see wheelValues).
+const wheelSpec = (col, { ladder, loadStep, unit }) => col.eff ? { step: col.step, min: col.min, max: col.max, empty: true }
+  // Weight turns in the finest plate the exercise can load: its ladder, or half a step (1,25 kg).
+  : col.f === 'w' ? { step: ladder || Math.min(stepOf(loadStep) || 2.5, unit === 'lb' ? 2.5 : 1.25), max: unit === 'lb' ? 2 * WHEEL_TOP.w : WHEEL_TOP.w }
+    : { step: col.step, max: WHEEL_TOP[col.f] || 100 }
+const wheelText = v => v == null ? '–' : v.toLocaleString(dateLocale(), { maximumFractionDigits: 2 })
 
 export function SetSheet({ entryIdx, i, close, ...rest }) {
   const row = useStore(s => s.S.active?.entries[entryIdx]?.sets[i])
@@ -732,9 +743,7 @@ export function SetSheet({ entryIdx, i, close, ...rest }) {
   return row ? <SetSheetBody entryIdx={entryIdx} i={i} close={close} {...rest} /> : null
 }
 
-// `onAddWarmup` and `onComplete` are the board's, where the sheet is the set's only place to act:
-// they add the set's tools and the button that ticks it off.
-function SetSheetBody({ entryIdx, i, close, onField, onKind, onRemoveSetAt, onAddWarmup, onComplete }) {
+function SetSheetBody({ entryIdx, i, close, onField, onKind, onRemoveSetAt }) {
   const S = useStore(s => s.S)
   const working = useUI(s => s.work)
   const { entry, mode, cfg, prevSets, ladder, loadStep, col1, col2, col3 } = useSetColumns(entryIdx, onField)
@@ -745,15 +754,11 @@ function SetSheetBody({ entryIdx, i, close, onField, onKind, onRemoveSetAt, onAd
   const ref = warm ? null : referenceSet(prevSets, workIndexOf(entry.sets, i))
   // A warm-up logs no effort, so it has no effort wheel.
   const cols = [col1, col2, warm ? null : col3].filter(Boolean)
-  const spec = col => col.eff ? { step: col.step, min: col.min, max: col.max, empty: true }
-    // Weight turns in the finest plate the exercise can load: its ladder, or half a step (1,25 kg).
-    : col.f === 'w' ? { step: ladder || Math.min(stepOf(loadStep) || 2.5, S.unit === 'lb' ? 2.5 : 1.25), max: S.unit === 'lb' ? 2 * WHEEL_TOP.w : WHEEL_TOP.w }
-      : { step: col.step, max: WHEEL_TOP[col.f] || 100 }
+  const spec = col => wheelSpec(col, { ladder, loadStep, unit: S.unit })
   // The list each wheel turns through is fixed when the sheet opens — a value slotted in off the
   // grid would otherwise vanish as soon as the wheel left it and shift every row under the band.
   const [lists] = useState(() => Object.fromEntries([col1, col2, col3].filter(Boolean).map(col => [col.f, wheelValues(s[col.f], spec(col))])))
-  const tabs = SET_KIND_TABS.filter(k => mode === 'reps' || k.value === 'normal' || k.value === 'warmup')
-    .map(k => ({ ...k, label: t(k.label) }))
+  const tabs = kindTabs(SET_KIND_TABS, mode)
   return <div className="setsheet">
     <div className="ss-head">
       <div className="ss-title">
@@ -767,12 +772,10 @@ function SetSheetBody({ entryIdx, i, close, onField, onKind, onRemoveSetAt, onAd
       {cols.map(col => <div className="ss-col" key={col.f}>
         <div className="ss-hd">{col.hd}</div>
         <Wheel values={lists[col.f]} value={s[col.f] ?? null} label={col.hd}
-          format={v => v == null ? '–' : v.toLocaleString(dateLocale(), { maximumFractionDigits: 2 })} onChange={v => onField(i, col.f, v)} />
+          format={wheelText} onChange={v => onField(i, col.f, v)} />
       </div>)}
     </div>
     {mode === 'reps' && <PlatesLine S={S} exId={entry.id} w={s.w} />}
-    {onAddWarmup && <SetBar entryIdx={entryIdx} i={i} onAddWarmup={onAddWarmup} />}
-    {onComplete && <SetAct s={s} onToggle={onComplete} />}
     <div className="ss-foot">
       <span>{t('Saved when you tick the set')}</span>
       <button type="button" className="ss-del" disabled={entry.sets.length <= 1 || !!working}
@@ -853,7 +856,8 @@ function SetBar({ entryIdx, i, onAddWarmup, onAddSet, onRemove }) {
 }
 
 // The big button that ticks the set off, with the hold's timer before it on a timed one.
-function SetAct({ s, timed, onToggle, onStartTimed }) {
+// `label` names what it ticks when that is a part of the set (a drop, on the board).
+function SetAct({ s, timed, label, onToggle, onStartTimed }) {
   const working = useUI(st => st.work)
   return <div className="dh-act">
     {timed && <button className="dh-play" aria-label={t('Start set')} disabled={s.done || !!working}
@@ -861,48 +865,107 @@ function SetAct({ s, timed, onToggle, onStartTimed }) {
     <button type="button" role="checkbox" aria-checked={!!s.done} className={'dh-go' + (s.done ? ' on' : '')}
       onClick={onToggle}>
       <span className="dh-go-ic"><Icon name="check" /></span>
-      <span>{s.done ? t('Done · tap to undo') : t('Complete set')}</span>
+      <span>{s.done ? t('Done · tap to undo') : label || t('Complete set')}</span>
     </button>
   </div>
 }
 
-/* ---------- the board's card: the set in front, its numbers one tap from the wheels ---------- */
-const VALUE_UNIT = { min: 'min', speed: 'km/h', sec: 's' }
-export function BoardNow({ chamber, notes, onToggle, onToggleDrop, onOpenSet, onField, onStartTimed }) {
-  const unit = useStore(s => s.S.unit)
-  const dbl = useDoubleTap()
+/* ---------- the board's card: the set in front on its wheels, always there ---------- */
+// One wheel of the card. Its values are fixed while it is on the same number of the same set (see
+// SetSheetBody), until one arrives from outside that is not among them: the plan's target, a hold
+// just timed, another unit.
+function BoardWheel({ col, spec, value, onChange }) {
+  const list = useRef(null)
+  const v = value === '' || value == null ? null : Number(value)
+  if (!list.current || (v != null && !list.current.includes(v))) list.current = wheelValues(v, spec)
+  return <div className="ss-col">
+    <div className="ss-hd">{col.hd}</div>
+    <Wheel values={list.current} value={v} label={col.hd} format={wheelText} onChange={onChange} />
+  </div>
+}
+
+/* The main part of the board: what the set is, its wheels and the button that ticks it off. A set
+   with drops or bursts names each of them above the wheels, and the same wheels turn the one
+   picked; ticking the set moves them on to its first drop, which follows with no rest. */
+export function BoardNow({ chamber, onToggle, onToggleDrop, onField, onKind, onRemoveSetAt, onAddWarmup, onStartTimed }) {
+  const S = useStore(s => s.S)
+  const working = useUI(s => s.work)
+  const [pick, setPick] = useState(null)
   const { entry: entryIdx, set: i, member, members } = chamber
-  const { entry, mode, timed, cfg, last, prevSets, prevTop, loadStep, plan, kind, col1, col2, col3 } = useSetColumns(entryIdx, (row, f, v) => onField(entryIdx, row, f, v))
+  const { entry, mode, timed, cfg, last, prevSets, prevTop, loadStep, ladder, plan, kind, col1, col2, col3 } = useSetColumns(entryIdx, (row, f, v) => onField(entryIdx, row, f, v))
+  const { addDropRow, addBurstRow, removeDrop, removeCluster, setDropField, setClusterField } = useRowEditors(entryIdx)
   const s = entry.sets[i]
   if (!s) return null
   const warm = isWarmupRow(s)
   const phase = entry.sets.filter(x => isWarmupRow(x) === warm)
   const ref = warm ? null : referenceSet(prevSets, workIndexOf(entry.sets, i))
   const sug = warm ? null : suggestionFor({ mode, plan, reference: ref, effort: col3 ? kind : null, base: prevTop, step: loadStep, row: s })
-  // A warm-up logs no effort, as in every other view.
-  const cols = [col1, col2, warm ? null : col3].filter(Boolean)
+  const moved = ref ? overloadOf(s, ref) : []
+  const held = plan?.feel?.verdict === 'brake' ? 'No overload — your feedback says hold' : plan?.fatigue ? 'No overload — accumulated fatigue' : 'No overload'
+
+  const parts = setParts(s)
+  const where = entryIdx + '.' + i
+  const at = partFocus(s, pick?.where === where ? pick : null)
+  const part = parts[at]
+  const goTo = (row, n) => setPick({ ...partPick(row, n), where })
+  const grow = () => {
+    if (isDropSet(s)) addDropRow(i); else addBurstRow(i)
+    goTo(useStore.getState().S.active.entries[entryIdx].sets[i], parts.length)
+  }
+  // A warm-up logs no effort, as in every other view, and a burst shares its set's.
+  const cols = [col1, col2, warm || part.kind === 'burst' ? null : col3].filter(Boolean)
+  const valueOf = f => f === 'r' ? part.r : part.kind === 'drop' ? dropsOf(s)[part.at][f] : s[f]
+  const turn = (f, v) => {
+    if (part.kind === 'drop') return setDropField(i, part.at, f, v)
+    if (part.kind === 'burst' && f === 'r') return setClusterField(i, part.at, v)
+    onField(entryIdx, i, f, f === 'r' ? v + burstReps(s) : v)
+  }
+  const partName = p => p.kind === 'set' ? t('Set')
+    : p.kind === 'drop' ? t('Drop {0}', p.at + 1) + ' · ' + fmtNum(p.w || 0) + '×' + (p.r || 0)
+      : t('Burst {0}', p.at + 1) + ' · ' + (p.r || 0)
+  const remove = part.kind === 'drop' ? () => removeDrop(i, part.at) : part.kind === 'burst' ? () => removeCluster(i, part.at) : () => onRemoveSetAt(entryIdx, i)
+
   return <div className={'bd-now halo' + (members > 1 ? ' m' + (member % 4) : '') + (warm ? ' warm' : '')} data-testid="board-now">
-    <div className="dh-top">
-      {members > 1 && <span className="dh-let">{DRUM_LETTERS[member]}</span>}
-      <span className={'dh-kind' + (s.fail === true && !warm ? ' fail' : '')}>
-        {warm ? <><Icon name="flame" />{t('Warm-up')}</> : t('Set {0}', phase.indexOf(s) + 1)}<small> / {phase.length}</small>
-      </span>
-      <div className="dh-ex">{exerciseNameFor(exOr(entry.id))}</div>
+    <div className="bd-top">
+      <div className="bd-tt">
+        <div className="bd-l1">
+          {members > 1 && <span className="dh-let sm">{DRUM_LETTERS[member]}</span>}
+          <span className={'dh-kind' + (s.fail === true && !warm ? ' fail' : '')}>
+            {warm ? <><Icon name="flame" />{t('Warm-up')}</> : t('Set {0}', phase.indexOf(s) + 1)}<small> / {phase.length}</small>
+          </span>
+          {/* The exercise is already the one lit in the rows, so its name gives way to the plan's
+              target once the wheels have left it. */}
+          {sug ? <button type="button" className="chip add nocap dh-apply" onClick={() => Object.keys(sug).forEach(f => onField(entryIdx, i, f, sug[f]))}
+            aria-label={t('Use the suggested weight and reps')} title={t('Use the suggested weight and reps')}>
+            <Icon name="sparkles" />{setLabel(entry.id, { ...s, ...sug }, cfg)}</button>
+            : <span className="bd-who">{exerciseNameFor(exOr(entry.id))}</span>}
+        </div>
+        <div className="bd-l2">
+          {/* Its effort is in the steps of the row, so the line has room for the plates. */}
+          {ref && <><span className="bd-last" role="img" aria-label={t('Last')}><Icon name="history" /></span>
+            <b>{setLabel(entry.id, { ...ref, rir: null, rpe: null }, last.target)}</b>
+            {moved.length ? moved.map(m => <span className="dh-delta" key={m.f}>{deltaLabel(m)}</span>)
+              : <span className="dh-delta none">{t(held)}</span>}</>}
+          {mode === 'reps' && <PlatesSide S={S} exId={entry.id} w={part.w} />}
+        </div>
+      </div>
+      <button type="button" className="bd-ic" aria-label={t('Add warm-up set')} title={t('Add warm-up set')} onClick={() => onAddWarmup(entryIdx)}><Icon name="flame" /></button>
+      <button type="button" className="bd-ic del" disabled={part.kind === 'set' && (entry.sets.length <= 1 || !!working)} onClick={remove}
+        aria-label={part.kind === 'drop' ? t('Remove drop') : part.kind === 'burst' ? t('Remove burst') : t('Remove set')}><Icon name="trash" /></button>
     </div>
-    {notes && <div className="bd-notes">{notes}</div>}
-    <SetAim entry={entry} s={s} refSet={ref} last={last} plan={plan} cfg={cfg} sug={sug}
-      onApply={() => Object.keys(sug).forEach(f => onField(entryIdx, i, f, sug[f]))} />
-    <div className="bd-vals">
-      {cols.map(col => <button type="button" key={col.f} aria-label={col.hd + ': ' + (s[col.f] == null ? '–' : fmtNum(s[col.f]))} onClick={() => onOpenSet(entryIdx, i)}>
-        {s[col.f] == null || s[col.f] === '' ? '–' : fmtNum(s[col.f])}<small>{col.eff ? col.hd : col.f === 'w' ? unit : VALUE_UNIT[col.f] || t('reps')}</small>
-      </button>)}
-    </div>
-    {/* The drops and bursts of this set, each with its own numbers and tick, as in the drum. */}
-    {!warm && mode === 'reps' && (dropsOf(s).length > 0 || clustersOf(s).length > 0) && <div className="bd-int">
-      <IntensifierRows entryIdx={entryIdx} i={i} cols={cols} onToggleDrop={(si, di) => onToggleDrop(entryIdx, si, di)}
-        onBadge={key => { if (dbl(key)) onOpenSet(entryIdx, i) }} />
+    <Segmented className="bd-kind" options={kindTabs(BOARD_KIND_TABS, mode)} value={setKindOf(s)} onChange={k => onKind(entryIdx, i, k)} />
+    {parts.length > 1 && <div className={'bd-parts ' + parts[1].kind} role="group" aria-label={t('Set')}>
+      {parts.map((p, n) => <button type="button" key={n} className={(n === at ? 'on' : '') + (p.done ? ' done' : '')} aria-pressed={n === at} onClick={() => goTo(s, n)}>
+        {p.done && <Icon name="check" />}{partName(p)}</button>)}
+      <button type="button" onClick={grow}>{parts[1].kind === 'drop' ? t('+ Drop') : t('+ Burst')}</button>
     </div>}
-    <SetAct s={s} timed={timed} onToggle={() => onToggle(entryIdx, i)} onStartTimed={() => onStartTimed(entryIdx, i)} />
+    {/* A wheel turned with a slant is still a turn, never a swipe of the screen. */}
+    <div className={'bd-wheels n' + cols.length} data-swipe-ignore>
+      {cols.map(col => <BoardWheel key={[entry.id, where, at, col.f].join()} col={col} spec={wheelSpec(col, { ladder, loadStep, unit: S.unit })}
+        value={valueOf(col.f)} onChange={v => turn(col.f, v)} />)}
+    </div>
+    <SetAct s={part} timed={timed} label={part.kind === 'drop' ? t('Drop {0}', part.at + 1) : null}
+      onToggle={() => (part.kind === 'drop' ? onToggleDrop(entryIdx, i, part.at) : onToggle(entryIdx, i))} onStartTimed={() => onStartTimed(entryIdx, i)} />
   </div>
 }
 

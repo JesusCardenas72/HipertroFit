@@ -1,11 +1,11 @@
 // What one row of a session is, as the set sheet's top bar names it: a normal work set, a
-// warm-up, a set taken to failure or a drop-set (a rest-pause row keeps its own kind — the bar
-// has no tab for it, so it stays as it is until another tab is picked).
+// warm-up, a set taken to failure, a drop-set or a rest-pause (only the board has a tab for the
+// last one: in the sheet such a row stays as it is until another tab is picked).
 //
 // A warm-up is prep: it counts for no volume, record or progression (isWarmupRow everywhere
 // else), so turning a row into one strips what only a work set carries — its drops, bursts,
 // effort and failure mark.
-import { isWarmupRow, isDropSet, isRestPauseSet, clustersOf, nextDropWeight } from './workout-model.js'
+import { isWarmupRow, isDropSet, isRestPauseSet, addCluster, clustersOf, nextBurstReps, nextDropWeight } from './workout-model.js'
 
 export const SET_KINDS = ['normal', 'warmup', 'failure', 'drop']
 // The live drop cuts this much off the weight before it, with no rest in between.
@@ -25,9 +25,10 @@ export function setKindOf(set) {
  * `dropWeight` is the first drop's weight when the row becomes a drop-set without one (the
  * caller snaps it to what the exercise can load; DROP_PCT lighter by default). `failure` is the
  * effort a set to failure logs — { f: 'rir', v: 0 } or { f: 'rpe', v: 10 } — written only when
- * the row has none of its own.
+ * the row has none of its own. `restSec` is the pause before the first burst of a rest-pause, whose
+ * reps come on top of the row's: `r` is the total across the bursts, as everywhere else.
  */
-export function withSetKind(set, kind, { dropWeight, failure } = {}) {
+export function withSetKind(set, kind, { dropWeight, failure, restSec = 15 } = {}) {
   const src = objectOf(set)
   if (setKindOf(src) === kind) return src
   const { phase, warmup, type, drops, clusters, fail, ...rest } = src
@@ -46,6 +47,10 @@ export function withSetKind(set, kind, { dropWeight, failure } = {}) {
   if (kind === 'drop') {
     const w = dropWeight ?? nextDropWeight(rest.w, DROP_PCT)
     return { ...rest, type: 'dropset', drops: [{ w, r: Number(rest.r) || 0 }] }
+  }
+  if (kind === 'restpause') {
+    const r = nextBurstReps(rest.r)
+    return { ...addCluster(rest, { r, restSec }), r: (Number(rest.r) || 0) + r }
   }
   return rest
 }

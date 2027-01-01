@@ -21,6 +21,8 @@ const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matc
  * value — and the choice is reported once the scroll settles, not on every frame it passes.
  * On top of that the values are drawn on a drum (each tilted and placed by its angle from the
  * band) that is magnetised to its slots and gives a little overshoot when it lands.
+ * A touch anywhere but on a wheel while it still turns stops it there and reports that value first, so a button
+ * pressed right after a flick acts on the number under the band and not on the one before.
  * Tapping a value turns the wheel to it. `data-nodrag` keeps a sheet's swipe-to-dismiss off it.
  */
 export default function Wheel({ values, value, onChange, format = String, label }) {
@@ -71,11 +73,34 @@ export default function Wheel({ values, value, onChange, format = String, label 
     if (st.dir && !still()) { st.kickAt = performance.now(); st.kickDir = st.dir; draw() }
     st.dir = 0
   }
+  // The value under the band, reported if it is a new one. Kept fresh for the listener below.
+  const commit = () => {
+    const el = ref.current
+    clearTimeout(settle.current)
+    settle.current = 0
+    if (!el) return 0
+    const i = Math.min(values.length - 1, Math.max(0, Math.round(el.scrollTop / ITEM)))
+    if (i !== at) onChange(values[i])
+    return i
+  }
+  const live = useRef(commit)
+  live.current = commit
   // scrollend straight from the element: React doesn't hand it on as a prop
   useLayoutEffect(() => {
     const el = ref.current
+    const elsewhere = e => {
+      if (!el || e.target.closest?.('.wheel-scroll')) return
+      // Asked of the scroll itself: its event may still be waiting for the next frame.
+      const i = live.current()
+      if (el.scrollTop !== i * ITEM) el.scrollTop = i * ITEM
+    }
     el?.addEventListener('scrollend', land)
-    return () => { el?.removeEventListener('scrollend', land); cancelAnimationFrame(m.current.raf) }
+    window.addEventListener('pointerdown', elsewhere, true)
+    return () => {
+      el?.removeEventListener('scrollend', land)
+      window.removeEventListener('pointerdown', elsewhere, true)
+      cancelAnimationFrame(m.current.raf)
+    }
   }, [])
   const onScroll = () => {
     const el = ref.current, st = m.current
@@ -87,11 +112,8 @@ export default function Wheel({ values, value, onChange, format = String, label 
     draw()
     clearTimeout(settle.current)
     settle.current = setTimeout(() => {
-      const el = ref.current
-      if (!el) return
-      const i = Math.min(values.length - 1, Math.max(0, Math.round(el.scrollTop / ITEM)))
-      if (!('onscrollend' in window)) land()
-      if (values[i] !== value) onChange(values[i])
+      if (ref.current && !('onscrollend' in window)) land()
+      live.current()
     }, 110)
   }
   return <div className="wheel" data-nodrag>

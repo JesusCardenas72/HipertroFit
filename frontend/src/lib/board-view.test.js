@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardFocus, boardPick, boardScroll, boardSquares, boardUnits, setPending, squareLabel } from './board-view.js'
+import { boardFocus, boardPick, boardScroll, boardSquares, boardUnits, setPending, squareLabel, burstReps, partFocus, partPick, rowAim, setParts } from './board-view.js'
 
 const set = (extra = {}) => ({ w: 100, r: 8, done: false, ...extra })
 const entry = (sets, extra = {}) => ({ id: 'a', target: { sets: sets.length, reps: 8 }, sets, ...extra })
@@ -113,5 +113,47 @@ describe('boardScroll', () => {
   it('never asks for less than the top', () => {
     expect(boardScroll({ box: at(2, 50), row: at(2, 50), scroll: 20, view: 200 })).toBe(0)
     expect(boardScroll({ box: null, row: null, scroll: 0, view: 200 })).toBeNull()
+  })
+})
+
+describe('rowAim', () => {
+  it('says the next work set to do, past the warm-ups, and the last one once all are done', () => {
+    const e = entry([set({ phase: 'warmup', w: 40 }), set({ done: true }), set({ w: 72.5, r: 9, rir: 2 })])
+    expect(rowAim(e)).toBe('72.5 kg × 9 · RIR 2')
+    e.sets[2].done = true
+    expect(rowAim(e, 'lb')).toBe('72.5 lb × 9 · RIR 2')
+    expect(rowAim(entry([]))).toBe('')
+  })
+  it('speaks of each kind of exercise in its own units', () => {
+    expect(rowAim(entry([{ sec: 45, w: 10 }], { target: { mode: 'time' } }))).toBe('0:45 · 10 kg')
+    expect(rowAim(entry([{ min: 20, speed: 8 }], { target: { mode: 'cardio' } }))).toBe('20 min · 8 km/h')
+    expect(rowAim(entry([set({ w: 0, r: 12 })], { target: { bodyweight: true } }))).toBe('×12')
+    expect(rowAim(entry([set({ w: 10, r: 12, rpe: 8 })], { target: { bodyweight: true } }))).toBe('+10 kg × 12 · RPE 8')
+  })
+})
+
+describe('the parts of a set', () => {
+  const drop = (o = {}) => set({ type: 'dropset', drops: [{ w: 80, r: 8 }, { w: 60, r: 6 }], ...o })
+  it('lists the set and what hangs off it, a rest-pause without its bursts’ reps', () => {
+    expect(setParts(set()).map(p => p.kind)).toEqual(['set'])
+    expect(setParts(drop()).map(p => [p.kind, p.at, p.w, p.r])).toEqual([['set', 0, 100, 8], ['drop', 0, 80, 8], ['drop', 1, 60, 6]])
+    const rp = set({ r: 15, type: 'restpause', clusters: [{ r: 4, restSec: 15 }, { r: 2, restSec: 15 }] })
+    expect(burstReps(rp)).toBe(6)
+    expect(setParts(rp).map(p => [p.kind, p.w, p.r])).toEqual([['set', 100, 9], ['burst', 100, 4], ['burst', 100, 2]])
+  })
+  it('goes from the set to the first drop waiting, and back to the set once all are ticked', () => {
+    expect(partFocus(drop(), null)).toBe(0)
+    expect(partFocus(drop({ done: true }), null)).toBe(1)
+    expect(partFocus(drop({ done: true, drops: [{ w: 80, r: 8, done: true }, { w: 60, r: 6 }] }), null)).toBe(2)
+    expect(partFocus(drop({ done: true, drops: [{ w: 80, r: 8, done: true }, { w: 60, r: 6, done: true }] }), null)).toBe(0)
+  })
+  it('stays on the part tapped while its numbers change, until something is ticked or removed', () => {
+    const row = drop(), pick = partPick(row, 2)
+    expect(partFocus(row, pick)).toBe(2)
+    row.drops[1].w = 55
+    expect(partFocus(row, pick)).toBe(2)
+    row.done = true
+    expect(partFocus(row, pick)).toBe(1)
+    expect(partFocus(set(), pick)).toBe(0)
   })
 })
