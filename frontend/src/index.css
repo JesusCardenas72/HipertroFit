@@ -2448,37 +2448,31 @@ body:has(.wfoot) #timer{bottom:calc(12px + var(--sab))}
 .item.free .lrow-i{--tint:var(--blue)}
 .item.free .tt{color:var(--blue);font-weight:500}
 .item.free .tag{background:color-mix(in srgb,var(--blue) 22%,transparent);color:var(--blue)}
-/* The same freestyle colour under the home screen's "Today" row and in the check-in sheet. */
-.today-row.free{margin-top:8px;background:color-mix(in srgb,var(--blue) 16%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 35%,transparent),var(--lift)}
-.today-row.free:hover,:root[data-theme="light"] .today-row.free:hover{background-color:color-mix(in srgb,var(--blue) 21%,var(--surface))}
-.today-row.free:active{background:color-mix(in srgb,var(--blue) 26%,var(--surface))}
-.today-row.free .lrow-i{--tint:var(--blue)}
-.today-row.free .ttl{color:var(--blue);text-transform:none}
-.today-row.free .tag{background:color-mix(in srgb,var(--blue) 22%,transparent);color:var(--blue)}
-/* Home: "Log extra work" under the freestyle row — the same row in the neutral surface. */
-/* Log extra work: the same blue tile as the freestyle workout beside it. */
-.today-row.extra{margin-top:8px;background:color-mix(in srgb,var(--blue) 16%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 35%,transparent),var(--lift)}
-.today-row.extra:hover,:root[data-theme="light"] .today-row.extra:hover{background-color:color-mix(in srgb,var(--blue) 21%,var(--surface))}
-.today-row.extra:active{background:color-mix(in srgb,var(--blue) 26%,var(--surface))}
-.today-row.extra .ttl{color:var(--blue);text-transform:none}
-.today-row.extra .chev{color:var(--blue)}
-/* Today's session, the main row of the three: the same tinted look in the colour of its state
-   (--main, set inline by MicrocycleCard), a step stronger — more tint, a firmer edge, bolder title. */
+/* Home: the two other ways to log, under today's session — plain surface, one line of text and
+   the blue of freestyle only in the glyph, so that only today's row asks to be started. */
+.today-row.alt{margin-top:8px;padding:10px 12px;justify-content:flex-start}
+.today-row.alt .lrow-i{--tint:var(--blue);flex:none}
+.today-row.alt .ttl{margin:0;text-transform:none;white-space:normal;font-weight:450;font-size:calc(15px * var(--fs));color:var(--label-2)}
+/* Today's session, the main row of the three: tinted in the colour of its state
+   (--main, set inline by MicrocycleCard), with a firm edge and a bolder title. */
 .today-row.main{background:color-mix(in srgb,var(--main) 22%,var(--surface));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--main) 55%,transparent),var(--lift)}
 .today-row.main:hover,:root[data-theme="light"] .today-row.main:hover{background-color:color-mix(in srgb,var(--main) 27%,var(--surface))}
 .today-row.main:active{background:color-mix(in srgb,var(--main) 32%,var(--surface))}
 .today-row.main .lbl2{color:color-mix(in srgb,var(--main) 75%,var(--label))}
 .today-row.main .ttl{font-weight:650}
-.today-row.main .tag.acc{background:color-mix(in srgb,var(--main) 24%,transparent);color:var(--main)}
-:root[data-theme="light"] .today-row.main .tag.acc,:root[data-theme="light"] .today-row.main .lbl2{color:color-mix(in srgb,var(--main) 62%,#000)}
-/* Home: the freestyle and extra-work rows side by side, as two tiles — icon on top, the title
-   free to wrap to two lines, the action pinned to the top-right corner. Same height either way. */
+/* "Start", filled: the one thing on the card that asks to be pressed. */
+.today-row.main .tag.acc{background:var(--main);color:#04180b;font-weight:650;font-size:calc(14px * var(--fs));padding:7px 14px;border-radius:99px}
+:root[data-theme="light"] .today-row.main .lbl2{color:color-mix(in srgb,var(--main) 62%,#000)}
 .today-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.today-pair>.today-row{margin-top:0;position:relative;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:12px}
-.today-pair>.today-row>.row{flex-direction:column;align-items:flex-start;gap:8px!important}
-.today-pair .lrow-i{width:36px;height:36px}
-.today-pair .ttl{white-space:normal;font-size:calc(16px * var(--fs))}
-.today-pair>.today-row>.tag,.today-pair>.today-row>.chev{position:absolute;top:12px;right:12px}
+.today-pair>.today-row{margin-top:0}
+/* Home: what waits for an answer, first thing in the card, a hairline apart from the rest. */
+.home-notice{margin-bottom:12px;padding-bottom:12px;border-bottom:var(--hair) solid var(--sep)}
+/* Home: under the week, where the block stands and the way to the whole month. */
+.week-foot{margin-top:4px;gap:10px;flex-wrap:nowrap;align-items:center}
+.month-toggle{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 2px 0 10px;color:var(--acc);font-size:calc(14px * var(--fs))}
+.month-toggle .icn{font-size:calc(13px * var(--fs))}
+.week-foot+.today-row{margin-top:4px}
+.week-month{margin:4px 0 14px}
 /* Day detail (calendar): the bin beside each exercise and each set, quiet until pressed. */
 .hist-del{width:30px;height:30px;flex:none;font-size:calc(14px * var(--fs));background:transparent;color:var(--label-3)}
 .hist-del.sm{width:26px;height:26px;font-size:calc(12.5px * var(--fs))}

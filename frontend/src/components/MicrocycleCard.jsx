@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { t } from '../lib/i18n.js'
 import { todayISO, mondayOf, DAYS, fmtDate } from '../lib/format.js'
@@ -31,33 +32,26 @@ import { Button } from './ui.jsx'
 // sessions are what complete a microcycle; complete, it runs on through its rest days and, once
 // they are over, asks to open the next one (lib/microcycle.js). Tapping a day opens its
 // reschedule sheet — or, on a day with a session left paused (the pause glyph), resumes it.
+//
+// What waits for an answer (a deload due, a microcycle over) goes first, above everything else;
+// today's session is the card's only "Start", with the other two ways to log under it, quieter.
+// The month unfolds under the week when asked for, and starts folded each time.
 export default function MicrocycleCard() {
   const S = useStore(s => s.S)
   const nav = useNavigate()
+  const [month, setMonth] = useState(false)
   const today = todayISO()
   const pos = cyclePosition(S)
   // History up to today, the sequence carried on from there (lib/sequence-days.js).
   const days = sequenceDays(S, 7, mondayOf(today), today)
   const meso = mesoState(S)
-  const freeRow = <div className="today-row free" data-testid="home-free" {...tappable(() => startFlow(null))}>
-    <div className="row" style={{ gap: 9, minWidth: 0 }}>
-      <span className="lrow-i"><Icon name="freeWorkout" /></span>
-      <div style={{ minWidth: 0 }}>
-        <div className="ttl">{t('Freestyle workout')}</div>
-        <div className="muted small">{t('Pick exercises as you go')}</div>
-      </div>
-    </div>
-    <span className="tag">{t('Start')}</span>
+  const freeRow = <div className="today-row alt" data-testid="home-free" {...tappable(() => startFlow(null))}>
+    <span className="lrow-i sm"><Icon name="freeWorkout" /></span>
+    <div className="ttl">{t('Freestyle workout')}</div>
   </div>
-  const extraRow = <div className="today-row extra" data-testid="home-extra" {...tappable(logExtraSheet)}>
-    <div className="row" style={{ gap: 9, minWidth: 0 }}>
-      <span className="lrow-i"><Icon name="extraWork" /></span>
-      <div style={{ minWidth: 0 }}>
-        <div className="ttl">{t('Log extra work')}</div>
-        <div className="muted small">{t('Sets done outside a session')}</div>
-      </div>
-    </div>
-    <Icon name="plus" className="chev" />
+  const extraRow = <div className="today-row alt" data-testid="home-extra" {...tappable(logExtraSheet)}>
+    <span className="lrow-i sm"><Icon name="extraWork" /></span>
+    <div className="ttl">{t('Log extra work')}</div>
   </div>
   // Complete, the block runs on through its rest days; past its last day it is over and waits
   // for the user to open the next one (lib/microcycle.js).
@@ -77,7 +71,7 @@ export default function MicrocycleCard() {
   const pausedNow = S.active ? null : next && pausedFor(S, next.id)
   const pausedRest = S.active ? [] : pausedList(S).filter(p => p !== pausedNow && p.id !== pausedNow?.id)
   // The colour of the "Today" row, as its tag says it: running or paused, done, deload, to start.
-  // Green to start, not the accent: with a blue accent it would melt into the blue tiles below.
+  // Green to start, whatever the accent.
   const mainTint = S.active || pausedNow ? 'var(--orange)' : doneToday ? 'var(--green)'
     : next ? (meso.deload ? 'var(--deload)' : 'var(--green)') : null
   const onToday = () => {
@@ -98,6 +92,8 @@ export default function MicrocycleCard() {
   </div>
 
   return <div className={'card halo' + (meso.deload ? ' deload' : '')}>
+    {meso.suggest && <DeloadBanner meso={meso} />}
+    {over && <CycleOverBanner S={S} number={meso.number} />}
     <DeloadStatus />
     {/* The deload / close / programming buttons live in the row under this card (MicrocycleActions). */}
     <div className="row between" style={{ marginBottom: 8, flexWrap: 'nowrap', alignItems: 'center' }}>
@@ -145,16 +141,20 @@ export default function MicrocycleCard() {
     {meso.deload && <div className="small row" style={{ justifyContent: 'center', gap: 4, color: 'var(--deload)', fontWeight: 600, marginTop: 4 }}>
       <Icon name="arrowDown" />{t('Deload session')}
     </div>}
-    <div className="muted small" style={{ textAlign: 'center', marginTop: 2 }}>
-      {pos.complete
+    <div className="row between week-foot">
+      <div className="muted small">{pos.complete
         ? <>{t('Complete — {0} of {1} sessions', pos.sessions, pos.len)}{!over && <> · {t('until {0}', fmtDate(end, true))}</>}</>
         : t('Session {0} of {1}', pos.step + 1, pos.len)}
-      {meso.deload ? <b style={{ color: 'var(--deload)' }}> · {t('Deload')}</b> : ''}
+      {meso.deload ? <b style={{ color: 'var(--deload)' }}> · {t('Deload')}</b> : ''}</div>
+      <button type="button" className="month-toggle" aria-expanded={month} onClick={() => setMonth(!month)}>
+        {month ? t('Hide month') : t('Show month')}<Icon name={month ? 'chevronUp' : 'chevronDown'} />
+      </button>
     </div>
+    {month && <div className="week-month" data-testid="home-month"><Calendar /></div>}
 
     {/* Once today's session is logged the row stops asking for it — the strip already knows.
-        The main row of the three: tinted like the two tiles under it, in the colour of its state
-        and a step stronger (.today-row.main); a rest day keeps the plain surface. */}
+        The main row of the three, tinted in the colour of its state (.today-row.main); a rest day
+        keeps the plain surface. */}
     <div className={'today-row' + (mainTint ? ' main' : '')} style={mainTint ? { '--main': mainTint } : undefined} {...tappable(onToday)}>
       <div className="row" style={{ gap: 9, minWidth: 0 }}>
         <span className="lrow-i" style={{ background: S.active || pausedNow ? 'var(--orange)' : doneToday ? 'var(--surface-3)' : next ? 'var(--acc)' : 'var(--surface-3)' }}>
@@ -189,22 +189,14 @@ export default function MicrocycleCard() {
         and the sets done outside a session, which show up in the Volume card below. With no
         session to start the freestyle tile goes and the other one takes the full row. */}
     {!S.active && next ? <div className="today-pair">{freeRow}{extraRow}</div> : extraRow}
-
-    {/* Under today's rows: the month with its trained and planned days. */}
-    <div style={{ marginTop: 14 }}>
-      <Calendar />
-    </div>
-
-    {over && <CycleOverBanner S={S} number={meso.number} />}
-    {meso.suggest && <DeloadBanner meso={meso} />}
   </div>
 }
 
 // All the days of the microcycle have gone by: the next one opens when the user says so.
 function CycleOverBanner({ S, number }) {
   const next = carriedBase(S) + 1
-  return <div style={{ marginTop: 12, borderTop: 'var(--hair) solid var(--sep)', paddingTop: 12 }}>
-    <div className="row" style={{ gap: 8, marginBottom: 4 }}>
+  return <div className="home-notice" data-testid="cycle-over">
+    <div className="row" style={{ gap: 8, marginBottom: 4, flexWrap: 'nowrap' }}>
       <Icon name="flag" style={{ color: 'var(--orange)' }} />
       <b>{t('Microcycle #{0} is over', number)}</b>
     </div>
@@ -212,8 +204,8 @@ function CycleOverBanner({ S, number }) {
       {t('All its days, rest days included, have passed. Start microcycle #{0}?', next)}
     </div>
     <div className="row" style={{ gap: 8 }}>
-      <Button variant="primary" icon="flag" onClick={startNextCycle}>{t('Start microcycle #{0}', next)}</Button>
-      <Button icon="target" onClick={closeMicrocycleSheet}>{t('Change strategy')}</Button>
+      <Button variant="tinted" size="sm" icon="flag" onClick={startNextCycle}>{t('Start microcycle #{0}', next)}</Button>
+      <Button size="sm" icon="target" onClick={closeMicrocycleSheet}>{t('Change strategy')}</Button>
     </div>
   </div>
 }
@@ -224,8 +216,8 @@ function DeloadBanner({ meso }) {
   const accept = () => useStore.getState().update(s => { s.meso = acceptDeload(s) })
   const postpone = () => useStore.getState().update(s => { s.meso = postponeDeload(s) })
   const color = meso.mandatory ? 'var(--red)' : 'var(--yellow)'
-  return <div style={{ marginTop: 12, borderTop: 'var(--hair) solid var(--sep)', paddingTop: 12 }}>
-    <div className="row" style={{ gap: 8, marginBottom: 4 }}>
+  return <div className="home-notice" data-testid="deload-due">
+    <div className="row" style={{ gap: 8, marginBottom: 4, flexWrap: 'nowrap' }}>
       <Icon name="flame" style={{ color }} />
       <b>{meso.mandatory ? t('Time to deload') : t('Deload suggested')}</b>
     </div>
@@ -235,8 +227,8 @@ function DeloadBanner({ meso }) {
         : t('{0} loading microcycles done. Make the next one a deload?', meso.streak)}
     </div>
     <div className="row" style={{ gap: 8 }}>
-      <Button variant="primary" icon="check" onClick={accept}>{t('Deload next')}</Button>
-      {!meso.mandatory && <Button onClick={postpone}>{t('Not yet')}</Button>}
+      <Button variant="primary" size="sm" className="deload-btn" icon="check" onClick={accept}>{t('Deload next')}</Button>
+      {!meso.mandatory && <Button size="sm" onClick={postpone}>{t('Not yet')}</Button>}
     </div>
     {meso.streak >= DELOAD_AFTER && !meso.mandatory && <div className="dim small" style={{ marginTop: 8 }}>
       {t('Asked again next microcycle.')}
