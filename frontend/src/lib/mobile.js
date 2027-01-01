@@ -14,25 +14,42 @@ import { isoOf, todayISO } from './format.js'
 import { effectiveRoutineId } from './history.js'
 import { mesoState } from './mesocycle.js'
 import { isOn } from './modules.js'
+import { liveText, onlyLive, withLive } from './live-state.js'
 import { nextBackupName, backupsToPrune as pruneNumbered } from './backup-name.js'
 
 export const MOBILE = import.meta.env.VITE_MOBILE === '1'
 
 const FILE = 'opengym-state.json'
+const LIVE_FILE = 'opengym-live.json'   // the running workout since FILE was written (lib/live-state.js)
 
 export async function nativeLoad() {
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-    const r = await Filesystem.readFile({ path: FILE, directory: Directory.Data, encoding: Encoding.UTF8 })
-    return JSON.parse(r.data)
+    const read = path => Filesystem.readFile({ path, directory: Directory.Data, encoding: Encoding.UTF8 })
+    const [r, live] = await Promise.all([read(FILE), read(LIVE_FILE).catch(() => null)])
+    return withLive(JSON.parse(r.data), live?.data)
   } catch (e) { return null }   // first launch, or unreadable — localStorage copy takes over
 }
 
+// What FILE holds for certain: null from the moment it starts being written until that is over, and
+// after two writes that overlapped, since there is no telling which of them landed last.
+let inFile = null, writing = 0, overlap = false
+
 export async function nativeSave(state) {
+  const base = inFile
+  const live = onlyLive(base, state)
+  if (!live) { inFile = null; overlap = writing > 0 || overlap; writing++ }
+  let ok = false
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-    await Filesystem.writeFile({ path: FILE, directory: Directory.Data, data: JSON.stringify(state), encoding: Encoding.UTF8 })
+    await Filesystem.writeFile({ path: live ? LIVE_FILE : FILE, directory: Directory.Data, data: live ? liveText(state, base) : JSON.stringify(state), encoding: Encoding.UTF8 })
+    ok = true
   } catch (e) { /* keep the localStorage copy */ }
+  if (live) { if (!ok && inFile === base) inFile = null; return }   // the next one writes it whole
+  writing--
+  if (writing) return
+  inFile = ok && !overlap ? state : null
+  overlap = false
 }
 
 // "Connect to my server" mode (lib/remote.js): which of local-only / a paired remote account this

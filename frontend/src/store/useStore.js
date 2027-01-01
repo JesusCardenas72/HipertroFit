@@ -8,6 +8,7 @@ import { DEFAULT_SECONDARY, setSecondaryWeight } from '../lib/muscles.js'
 import { setVolumeSplit, setVolumeMethod } from '../lib/volume.js'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { guestAllowed } from '../lib/guest.js'
+import { liveText, onlyLive, withLive } from '../lib/live-state.js'
 import { MOBILE, initReminderSync, nativeLoad, nativeSave, syncReminder, writeAutoBackup } from '../lib/mobile.js'
 import { loadRemote, chooseLocal, forgetRemote, connect } from '../lib/remote.js'
 import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/coach-device.js'
@@ -19,6 +20,7 @@ import { BUDGET, joinLog, monthOf, monthsToMove, splitLog } from '../lib/cold-di
 import { clearMonths, readMonths, writeMonths } from '../lib/diary-db.js'
 
 const KEY = 'gym_state_v1'
+const LIVE_KEY = 'gym_live_v1'   // the running workout since KEY was written (lib/live-state.js)
 export const DEF = {
   unit: 'kg', restSec: 90, restPauseSec: 15, sound: true, timerFlash: false, keepAwake: true, lang: 'en',
   // Rest after finishing an exercise, before the next one: null = same as the rest between sets,
@@ -125,7 +127,7 @@ function loadState() {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
-      const { _cold, ...S } = JSON.parse(raw)
+      const { _cold, ...S } = withLive(JSON.parse(raw), localStorage.getItem(LIVE_KEY))
       return { S: Object.assign(clone(DEF), S), cold: new Set(Object.keys(_cold || {})) }
     }
   } catch (e) { /* ignore */ }
@@ -244,6 +246,10 @@ export const useStore = create((set, get) => {
   // logging a set no longer rebuilds the catalogue overlays or re-serialises years of history.
   let saved = { S: null, json: {} }
   let customRegistered = null
+  // The state localStorage holds whole for certain, or null: then the next write is a whole one.
+  let whole = null
+  // Another tab wrote it, or it was cleared.
+  window.addEventListener('storage', e => { if (e.key === KEY || e.key === null) whole = null })
   const jsonOf = (S, k) => saved.S === S && k in saved.json ? saved.json[k] : JSON.stringify(S[k])
 
   /* ---------------- the diary's old months (lib/cold-diary.js) ---------------- */
@@ -297,8 +303,20 @@ export const useStore = create((set, get) => {
     // on the old data — a restored backup simply did not show — and skipped the file mirror,
     // which on the mobile build is the durable copy boot() reads back anyway.
     // The older copy is left where it is: its older _ts loses to the file mirror on the next boot.
-    try { localStorage.setItem(KEY, out) } catch (e) { /* quota — see above */ }
+    whole = null
+    try {
+      localStorage.setItem(KEY, out)
+      whole = S
+      localStorage.removeItem(LIVE_KEY)   // only to tidy up: it is not this state's, so nobody reads it
+    } catch (e) { /* quota — see above */ }
     if (out.length > BUDGET && !coldBusy && !coldOff) storeMonths(monthsToMove(log, new Set([...stored.keys(), ...awaiting]), out.length - BUDGET, todayISO()))
+  }
+
+  // A set ticked off: only the running workout is written, beside the whole state (lib/live-state.js).
+  // False when there is more to write than that, or it did not fit.
+  const writeLive = S => {
+    if (!onlyLive(whole, S)) return false
+    try { localStorage.setItem(LIVE_KEY, liveText(S, whole)); return true } catch (e) { return false }
   }
 
   // Bring the months in the database back into S. boot() waits for it, and so does anything that
@@ -363,7 +381,7 @@ export const useStore = create((set, get) => {
     setVolumeSplit(S.volumeSplit)
     setVolumeMethod(S.volumeMethod, S.volumePriority)
     saved = { S, json }
-    writeLocal()
+    if (!writeLive(S)) writeLocal()
     set({ S })
     if (MOBILE) nativePersist()
     if (prev && !driveApplying && driveOn() && syncRelevantChange(prev, S)) driveChanged(prev, S)
@@ -458,6 +476,8 @@ export const useStore = create((set, get) => {
     localStorage.removeItem('gym_dirty')
     localStorage.removeItem(BASE_KEY)
     localStorage.removeItem(KEY)
+    localStorage.removeItem(LIVE_KEY)
+    whole = null
     forgetCold()
     stored = new Map()
     coldChain = coldChain.then(clearMonths).catch(() => {})
